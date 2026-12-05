@@ -15,6 +15,7 @@ const PAQUETES := {
 	"puentes": preload("res://scripts/niveles/puentes.gd"),
 	"laboratorio": preload("res://scripts/niveles/laboratorio.gd"),
 	"troll": preload("res://scripts/niveles/troll.gd"),
+	"cumbres": preload("res://scripts/niveles/cumbres.gd"),
 	"prismas": preload("res://scripts/niveles/prismas.gd"),
 	"derrumbe": preload("res://scripts/niveles/derrumbe.gd"),
 	"mania6": preload("res://scripts/niveles/mania6.gd"),

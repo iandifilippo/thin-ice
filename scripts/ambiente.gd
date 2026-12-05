@@ -22,6 +22,7 @@ const AURORAS := {
 	"resbaloso": [Color(0.5, 0.9, 1.0), Color(0.8, 0.9, 1.0), 1.0],
 	"deshielo": [Color(1.0, 0.65, 0.2), Color(1.0, 0.2, 0.45), 1.0],
 	"forja": [Color(1.0, 0.45, 0.15), Color(1.0, 0.85, 0.3), 1.0],
+	"cumbres": [Color(0.9, 0.9, 1.0), Color(0.4, 0.5, 1.0), 1.1],
 	"prismas": [Color(1.0, 0.3, 0.6), Color(0.3, 0.6, 1.0), 1.2],
 	"derrumbe": [Color(1.0, 0.35, 0.25), Color(1.0, 0.7, 0.2), 1.1],
 	"mania6": [Color(0.2, 0.9, 0.8), Color(0.2, 0.5, 1.0), 0.9],
