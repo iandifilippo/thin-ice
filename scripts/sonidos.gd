@@ -12,8 +12,10 @@ const ARCHIVOS := {
 	"estrella": "res://sonidos/estrella.wav",
 	"interruptor": "res://sonidos/interruptor.wav",
 	"puente": "res://sonidos/puente.wav",
+	"prisma": "res://sonidos/prisma.wav",
+	"derrumbe": "res://sonidos/derrumbe.wav",
 }
-const VOLUMEN := {"golpe": -10.0, "grieta": -4.0, "rotura": -3.0, "salpicadura": -2.0, "volteo": -14.0, "estrella": -6.0, "interruptor": -8.0, "puente": -6.0}
+const VOLUMEN := {"golpe": -10.0, "grieta": -4.0, "rotura": -3.0, "salpicadura": -2.0, "volteo": -14.0, "estrella": -6.0, "interruptor": -8.0, "puente": -6.0, "prisma": -7.0, "derrumbe": -5.0}
 
 var _jugadores := {}
 

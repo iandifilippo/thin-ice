@@ -1,5 +1,5 @@
 # GENERADOR DE SONIDOS DE THIN ICE
-# HECHO POR CLAUDE (ANTHROPIC). SOLO USA PYTHON, SIN LIBRERÍAS EXTRA.
+# SOLO USA PYTHON, SIN LIBRERÍAS EXTRA.
 # USO: python3 herramientas/generar_sonidos.py
 
 import math
@@ -150,6 +150,31 @@ def puente():
     return out
 
 
+# CAMPANITA CRISTALINA AL RECOGER UN PRISMA (EL JUEGO LE SUBE EL TONO CON CADA UNO)
+def prisma():
+    n = int(SR * 0.5)
+    out = [0.0] * n
+    for k, (f, peso) in enumerate([(1760.0, 1.0), (2637.0, 0.45), (3520.0, 0.25)]):
+        for j in range(n):
+            t = j / SR
+            out[j] += math.sin(2 * math.pi * f * t + 0.3 * math.sin(2 * math.pi * 7 * t)) * env(t, 0.003, 0.14 - k * 0.03) * peso
+    return out
+
+
+# RETUMBO DEL HIELO QUE SE HUNDE DETRÁS DEL BLOQUE
+def derrumbe():
+    out, fase, lp = [], 0.0, 0.0
+    n = int(SR * 0.6)
+    for i in range(n):
+        t = i / SR
+        f = 48 + 30 * math.exp(-t / 0.15)
+        fase += 2 * math.pi * f / SR
+        lp += 0.04 * (ruido() - lp)
+        cruje = ruido() * (1.0 if (i // 90) % 7 == 0 else 0.0) * math.exp(-t / 0.2)
+        out.append(math.sin(fase) * env(t, 0.01, 0.25) * 0.7 + lp * 3.5 * env(t, 0.02, 0.3) + cruje * 0.25)
+    return out
+
+
 if __name__ == "__main__":
     os.makedirs(CARPETA, exist_ok=True)
     guardar("golpe", golpe())
@@ -159,3 +184,5 @@ if __name__ == "__main__":
     guardar("estrella", estrella())
     guardar("interruptor", interruptor())
     guardar("puente", puente())
+    guardar("prisma", prisma())
+    guardar("derrumbe", derrumbe())

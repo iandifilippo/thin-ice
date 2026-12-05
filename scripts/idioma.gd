@@ -134,6 +134,10 @@ const TEXTOS := {
 	"msg_tamano": ["Embers melt the block, frost makes it grow. The hole only takes the right size", "La brasa derrite el bloque y la escarcha lo hace crecer. El hoyo solo acepta el tamaño justo"],
 	"tamano": ["Size: %d   ·   the hole needs: %d", "Tamaño: %d   ·   el hoyo pide: %d"],
 	"no_cabe": ["Wrong size for the hole!", "¡Ese tamaño no entra en el hoyo!"],
+	"msg_prismas": ["Collect every prism before going into the hole", "Recoge todos los prismas antes de entrar al hoyo"],
+	"faltan_prismas": ["%d prisms missing!", "¡Faltan %d prismas!"],
+	"prismas_listos": ["All prisms! Go to the hole", "¡Todos los prismas! Ve al hoyo"],
+	"msg_derrumbe": ["The ice sinks behind you from your first move. Don't stop!", "El hielo se hunde detrás de ti desde el primer movimiento. ¡No pares!"],
 	"controles": ["R restart   ·   F11 fullscreen", "R reiniciar   ·   F11 pantalla completa"],
 	"pantalla": ["Fullscreen", "Pantalla completa"],
 	"si": ["On", "Sí"],
@@ -231,6 +235,10 @@ const NIVELES_EN := {
 	"Cambio de talla": "Size change", "Fundición": "Smelting", "Forja": "Forge",
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
+	# NIVELES DE LOS PAQUETES NUEVOS
+	"Tablero 1": "Board 1", "Tablero 2": "Board 2", "Tablero 3": "Board 3", "Tablero 4": "Board 4", "Tablero 5": "Board 5", "Tablero 6": "Board 6", "Tablero 7": "Board 7", "Tablero 8": "Board 8", "Tablero 9": "Board 9", "Tablero 10": "Board 10", "Tablero 11": "Board 11", "Tablero 12": "Board 12", "Tablero 13": "Board 13", "Tablero 14": "Board 14", "Tablero 15": "Board 15", "Tablero 16": "Board 16", "Tablero 17": "Board 17", "Tablero 18": "Board 18", "Tablero 19": "Board 19", "Tablero 20": "Board 20", "Tablero 21": "Board 21", "Tablero 22": "Board 22", "Tablero 23": "Board 23", "Tablero 24": "Board 24", "Tablero 25": "Board 25", "Tablero 26": "Board 26", "Tablero 27": "Board 27", "Tablero 28": "Board 28", "Tablero 29": "Board 29", "Tablero 30": "Board 30",
+	"Primer temblor": "First tremor", "Corre": "Run", "Sin pausa": "No pause", "Detrás de ti": "Behind you", "Pisadas": "Footsteps", "Marea": "Tide", "No mires atrás": "Don't look back", "Ola": "Wave", "Hundimiento": "Sinking", "Rápido": "Quick", "Carrera": "Race", "Alud": "Avalanche", "Fuga": "Getaway", "Huida": "Escape", "Cuenta atrás": "Countdown", "Desplome": "Cave-in", "Suelo que cede": "Giving ground", "Vértigo": "Vertigo", "Sin freno": "No brakes", "Temblor": "Tremor", "Apurado": "In a hurry", "A todo vapor": "Full steam", "Sobre la marcha": "On the go", "Último suspiro": "Last breath", "Grieta viva": "Living crack", "Deslave": "Landslide", "Zancada": "Stride", "Tras los pasos": "After the steps", "Grieta final": "Final crack", "Adiós, hielo": "Goodbye, ice",
+	"Primer destello": "First glint", "Dos luces": "Two lights", "Tres gemas": "Three gems", "Lucero": "Morning star", "Centella": "Spark", "Cristal": "Crystal", "Faro": "Beacon", "Joyas": "Jewels", "Rubí": "Ruby", "Zafiro": "Sapphire", "Esmeralda": "Emerald", "Ámbar": "Amber", "Prisma doble": "Double prism", "Brillo": "Shine", "Fulgor": "Glow", "Luciérnagas": "Fireflies", "Caleidoscopio": "Kaleidoscope", "Constelación": "Constellation", "Resplandor": "Radiance", "Diamante": "Diamond", "Cosecha de luz": "Light harvest", "Tesoro": "Treasure", "Gema perdida": "Lost gem", "Cofre": "Chest", "Collar": "Necklace", "Corona": "Crown", "Todas las luces": "Every light",
 }
 
 static func t(clave: String) -> String:

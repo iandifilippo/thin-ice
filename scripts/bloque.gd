@@ -266,6 +266,18 @@ func _forma(alto: float) -> void:
 	m.scale = Vector3(ancho, alto * medio, ancho)
 	m.position = Vector3(0, (alto - 1.0) * medio, 0)
 
+# AL RECOGER UN PRISMA EL GRABADO DEL ACERO SE ENCIENDE UN INSTANTE
+var _destello: Tween
+func destellar() -> void:
+	var mat := ($Malla as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	if mat == null:
+		return
+	if _destello and _destello.is_valid():
+		_destello.kill()
+	mat.set_shader_parameter("fuerza_grabado", 4.0)
+	_destello = create_tween()
+	_destello.tween_method(func(v: float) -> void: mat.set_shader_parameter("fuerza_grabado", v), 4.0, 1.2, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
 # EL ACERO NO SE DEFORMA: AL CAER SE ASIENTA (BAJA UN PELO Y VUELVE), COMO ALGO MUY PESADO
 func aplastar() -> void:
 	var m: Node3D = $Malla

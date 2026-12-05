@@ -30,6 +30,7 @@ var _par: Label
 var _estrellas: Array[Estrella] = []
 var _ganadas := 3
 var _marca: Label
+var _prismas: Label
 var _abajo: VBoxContainer
 var _capa_derrota: Control
 var _caja_derrota: VBoxContainer
@@ -116,6 +117,11 @@ func _crear_derecha() -> void:
 	_marca = Estilo.texto("", 13, Color(Estilo.TENUE, 0.65))
 	_marca.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(_marca)
+	# PRISMAS RECOGIDOS (SOLO EN LOS NIVELES QUE TIENEN)
+	_prismas = Estilo.texto("", 18, Color(1.0, 0.6, 0.85), Estilo.FUERTE)
+	_prismas.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_prismas.visible = false
+	v.add_child(_prismas)
 
 # ---------- ABAJO: AVISOS DEL NIVEL ----------
 
@@ -240,6 +246,18 @@ func marca(m: Dictionary) -> void:
 		return
 	var seg := int(m["tiempo"])
 	_marca.text = Idioma.t("h_mejor") % [int(m["volteos"]), seg / 60, seg % 60]
+
+# PRISMAS: "◆ 2 / 5". CUANDO ESTÁN TODOS SE PONE BLANCO Y DA UN GOLPECITO
+func prismas(n: int, total: int) -> void:
+	_prismas.visible = total > 0
+	if total == 0:
+		return
+	_prismas.text = "◆ %d / %d" % [n, total]
+	_prismas.add_theme_color_override("font_color", Color.WHITE if n == total else Color(1.0, 0.6, 0.85))
+	if n > 0:
+		_prismas.pivot_offset = Vector2(_prismas.size.x, _prismas.size.y / 2.0)
+		_prismas.scale = Vector2(1.25, 1.25)
+		_prismas.create_tween().tween_property(_prismas, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # AVISO DEL NIVEL AL EMPEZAR: APARECE DESPACIO
 func mensaje(texto: String) -> void:

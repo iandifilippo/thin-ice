@@ -9,6 +9,7 @@ extends Node3D
 # F FRÁGIL (NARANJA): AGUANTA EL BLOQUE ACOSTADO, PERO SI SE PARA ENCIMA SE DESPLOMA
 # PRUEBAS IAN: R HIELO RESBALOSO, W PORTAL, C PINTURA, K PUERTA DE COLOR
 # D BRASA (DERRITE EL BLOQUE: PIERDE UNA CASILLA DE LARGO), E ESCARCHA (LO CONGELA: GANA UNA)
+# Y PRISMA (COMO EN EDGE): UN CUBITO DE LUZ FLOTANDO SOBRE LA NIEVE; HAY QUE RECOGERLOS TODOS
  
 @export var mat_nieve: Material
 @export var mat_hielo: Material
@@ -69,6 +70,9 @@ func configurar(t: String) -> void:
 		_hacer_portal()
 	elif tipo == "C" or tipo == "K":
 		malla.material_override = mat_nieve   # EL COLOR SE PONE DESPUÉS CON poner_color()
+	elif tipo == "Y":
+		malla.material_override = mat_nieve
+		_hacer_prisma()
 	elif tipo == "P":
 		# PARED ALTA QUE NO SE PUEDE PASAR
 		malla.mesh = Bisel.caja(Vector3(0.96, 1.6, 0.96), 0.06)
@@ -512,3 +516,91 @@ static func _fijar(mat: Material) -> void:
 	if mat is BaseMaterial3D:
 		mat.set("disable_fog", true)
 		mat.set("disable_ambient_light", true)
+
+# ---------- PRISMAS (EDGE) ----------
+
+var prisma := false            # TODAVÍA TIENE SU PRISMA
+var _prisma: MeshInstance3D
+var _mat_prisma: StandardMaterial3D
+var _halo_prisma: StandardMaterial3D
+var _gira: Tween
+static var _malla_prisma: ArrayMesh
+
+# UN CUBITO BISELADO QUE FLOTA, GIRA Y CAMBIA DE COLOR COMO UN ARCOÍRIS LENTO
+func _hacer_prisma() -> void:
+	prisma = true
+	if _malla_prisma == null:
+		_malla_prisma = Bisel.caja(Vector3(0.34, 0.34, 0.34), 0.05, 2)
+	_prisma = MeshInstance3D.new()
+	_prisma.mesh = _malla_prisma
+	_mat_prisma = StandardMaterial3D.new()
+	_mat_prisma.albedo_color = Color(0.1, 0.1, 0.12)
+	_mat_prisma.metallic = 0.3
+	_mat_prisma.roughness = 0.3
+	_mat_prisma.emission_enabled = true
+	_mat_prisma.emission = Color(1.0, 0.4, 0.7)
+	_mat_prisma.emission_energy_multiplier = 1.8
+	_prisma.material_override = _mat_prisma
+	_prisma.position.y = 0.62
+	_prisma.rotation = Vector3(0.6, 0.0, 0.5)
+	add_child(_prisma)
+	# UN HALO SUAVE ALREDEDOR, QUE SUMA LUZ
+	var halo := MeshInstance3D.new()
+	var cuadro := QuadMesh.new()
+	cuadro.size = Vector2(1.1, 1.1)
+	var mat_halo := Efectos.material_mota(Color(1.0, 0.6, 0.85, 0.3))
+	mat_halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat_halo.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	cuadro.material = mat_halo
+	halo.mesh = cuadro
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_prisma.add_child(halo)
+	_halo_prisma = mat_halo
+	Casilla.al_tablero(_prisma)
+	_gira = create_tween().set_loops()
+	_gira.tween_property(_prisma, "rotation:y", TAU, 4.0).from(0.0)
+	_gira.parallel().tween_property(_prisma, "position:y", 0.72, 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_gira.parallel().tween_property(_prisma, "position:y", 0.62, 1.3).set_delay(1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# EL COLOR DA LA VUELTA AL ARCOÍRIS
+	var arco := create_tween().set_loops()
+	arco.tween_method(_tenir_prisma, 0.0, 1.0, 6.0)
+
+func _tenir_prisma(h: float) -> void:
+	if _mat_prisma:
+		_mat_prisma.emission = Color.from_hsv(h, 0.75, 1.0)
+	if _halo_prisma:
+		_halo_prisma.albedo_color = Color(Color.from_hsv(h, 0.6, 1.0), 0.3)
+
+# EL BLOQUE PASÓ POR ENCIMA: EL PRISMA SE INFLA, SE PONE BLANCO Y DESAPARECE EN CHISPAS
+func recoger_prisma() -> bool:
+	if not prisma:
+		return false
+	prisma = false
+	if _gira:
+		_gira.kill()
+	_mat_prisma.emission = Color.WHITE
+	_mat_prisma.emission_energy_multiplier = 5.0
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_prisma, "scale", Vector3(1.8, 1.8, 1.8), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_prisma, "position:y", 1.3, 0.25)
+	tw.chain().tween_property(_prisma, "scale", Vector3.ZERO, 0.12)
+	tw.chain().tween_callback(_prisma.queue_free)
+	Efectos.polvo(self, Vector3(0, 0.7, 0))
+	return true
+
+# ---------- DERRUMBE (TNT RUN) ----------
+
+var dist := -1   # A CUÁNTOS PASOS DEL INICIO ESTÁ (LO CALCULA juego.gd): EL FRENTE LAS HUNDE EN ESE ORDEN
+
+# EL FRENTE LLEGÓ: LA PLACA SE LADEA Y SE VA AL AGUA CON UNA ONDA
+func hundir_derrumbe() -> void:
+	if roto:
+		return
+	roto = true
+	if _cede and _cede.is_valid():
+		_cede.kill()
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "position:y", Caida.AGUA - 0.8, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "rotation:x", randf_range(-0.6, 0.6), 0.7)
+	tw.tween_property(self, "rotation:z", randf_range(-0.6, 0.6), 0.7)
+	tw.chain().tween_callback(hide)
