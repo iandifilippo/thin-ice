@@ -47,6 +47,8 @@ func _ready() -> void:
 	bloque.se_hundio.connect(_al_hundirse)
 	bloque.se_atasco.connect(_al_atascarse)
 	bloque.solido = _firme
+	bloque.tope = func(c: Vector2i) -> float: return float(casillas[c].altura) if casillas.has(c) else 0.0
+	bloque.aterrizo.connect(_al_aterrizar)
 	# EL AGUA VA A LA ALTURA QUE USA LA CAÍDA (UN SOLO NÚMERO PARA LAS DOS COSAS)
 	($Agua as Node3D).position.y = Caida.AGUA
 	hud.victoria.estrella_mostrada.connect(_al_mostrar_estrella)
@@ -71,10 +73,17 @@ func _ready() -> void:
 	# LOS EFECTOS SE DIBUJAN UNA VEZ AL EMPEZAR: ASÍ LA PRIMERA CAÍDA NO SE TRABA
 	Efectos.precalentar(self)
 
-# EL BLOQUE CAE AL EMPEZAR: GOLPE Y TEMBLOR
+# EL BLOQUE CAE AL EMPEZAR: GOLPE, POLVO Y TEMBLOR
 func _al_aparecer_bloque() -> void:
-	camara.sacudir(0.05)
-	sonidos.tocar("golpe", 0.85)
+	camara.sacudir(0.06)
+	sonidos.tocar("golpe", 0.8)
+	Efectos.polvo(tablero, Vector3(bloque.bx + 0.5, bloque.altura + 0.02, bloque.bz + 0.5))
+
+# CUMBRES: BAJÓ A UN PISO MÁS BAJO. MIENTRAS MÁS ALTO CAYÓ, MÁS FUERTE EL GOLPE
+func _al_aterrizar(caida: float) -> void:
+	camara.sacudir(0.015 + 0.012 * caida)
+	sonidos.tocar("golpe", 1.0 - 0.06 * minf(caida, 3.0))
+	Efectos.polvo(tablero, Vector3(bloque.bx + 0.5, bloque.altura + 0.02, bloque.bz + 0.5))
 
 # SALPICADURA CUANDO EL BLOQUE ENTRA AL AGUA
 func _al_tocar_agua(donde: Vector3) -> void:
@@ -211,7 +220,8 @@ func cargar_nivel() -> void:
 		mas_alta = maxi(mas_alta, k.altura)
 	camara.enfocar(Vector3(ancho / 2.0, mas_alta * 0.35, alto / 2.0), ancho, alto + mas_alta * 0.9)
 	# CUMBRES (EDGE): LA CÁMARA VA DE LADO, MÁS CERCA, Y SIGUE AL CUBO
-	camara.seguir(bloque if Niveles.pack == "cumbres" else null)
+	var caja := AABB(Vector3(0, -0.3, 0), Vector3(ancho, mas_alta + 1.3, alto))
+	camara.seguir(bloque if Niveles.pack == "cumbres" else null, caja)
 	bloque.arcoiris(Niveles.pack == "cumbres")
 
 	volteos = 0
@@ -272,7 +282,7 @@ func _process(delta: float) -> void:
 		_mover_fluido(delta)
 		if not moviles.is_empty() and not plataformas_manual:
 			_reloj_tic += delta
-			if _reloj_tic >= PERIODO_TIC and not _en_movimiento():
+			if _reloj_tic >= PERIODO_TIC and not bloque.moviendo and not _plataformas_en_camino:
 				_reloj_tic = 0.0
 				avanzar_plataformas()
 	quieto += delta
@@ -446,6 +456,19 @@ func _mover_bloque(dir: Vector2i) -> void:
 		sonidos.tocar("golpe", 0.6)
 		bloque.topar(dir)
 		return
+
+	# EL CUBO (LARGO 1) HACIA EL VACÍO: NO RUEDA ENTERO SOBRE EL AIRE; SE VUELCA SOBRE EL BORDE Y CAE GIRANDO
+	if cae and bloque.largo == 1:
+		volteos += 1
+		_mostrar_info()
+		sonidos.tocar("volteo", randf_range(0.9, 1.1))
+		estado = "caido"
+		_soltar(bloque.celdas())
+		bloque.caer_del_borde(dir)
+		return
+	# SI EL DESTINO ES UNA PLATAFORMA QUE VA LLEGANDO, ESPERA A QUE TERMINE DE LLEGAR
+	while _plataformas_en_camino and _es_movil(nuevas):
+		await get_tree().process_frame
 
 	var viejas := bloque.celdas()
 	volteos += 1
@@ -788,7 +811,7 @@ func avanzar_plataformas() -> void:
 	tic += 1
 	var encima := Vector2i(bloque.bx, bloque.bz)
 	var lleva: Dictionary = {}
-	ocupado = true
+	_plataformas_en_camino = true
 	var tw := create_tween().set_parallel()
 	for m in moviles:
 		var ruta: Array = m["ruta"]
@@ -800,16 +823,28 @@ func avanzar_plataformas() -> void:
 		casillas.erase(antes)
 		casillas[ahora] = placa
 		var destino := Vector3(ahora.x + 0.5, placa.position.y, ahora.y + 0.5)
-		tw.tween_property(placa, "position", destino, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		if not partido and bloque.largo == 1 and antes == encima:
+		# DESLIZA SUAVE: ARRANCA Y FRENA DESPACIO Y DESCANSA UN RATO EN CADA CASILLA
+		tw.tween_property(placa, "position", destino, MOVIMIENTO_PLATAFORMA).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if not partido and bloque.largo == 1 and antes == encima and not bloque.moviendo:
 			lleva = {"de": antes, "a": ahora}
-			tw.tween_property(bloque, "position", bloque.position + Vector3(ahora.x - antes.x, 0, ahora.y - antes.y), 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	sonidos.tocar("puente", 1.4)
+			ocupado = true
+			tw.tween_property(bloque, "position", bloque.position + Vector3(ahora.x - antes.x, 0, ahora.y - antes.y), MOVIMIENTO_PLATAFORMA).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	if not lleva.is_empty():
 		var a: Vector2i = lleva["a"]
 		bloque.colocar(a.x, a.y, "S")
-	ocupado = false
+		ocupado = false
+	_plataformas_en_camino = false
+
+const MOVIMIENTO_PLATAFORMA := 0.7
+var _plataformas_en_camino := false
+
+func _es_movil(celdas: Array[Vector2i]) -> bool:
+	for m in moviles:
+		for c in celdas:
+			if casillas.get(c) == m["casilla"]:
+				return true
+	return false
 
 # ---------- PRISMAS (EDGE) ----------
 

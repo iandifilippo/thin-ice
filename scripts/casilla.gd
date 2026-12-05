@@ -121,7 +121,6 @@ func elevar(h: int) -> void:
 		(hijo as Node3D).position.y += h / 2.0
 	if _prisma:
 		_flotar_prisma()
-	_y = position.y
  
 func capacidad() -> int:
 	if tipo == "H":
