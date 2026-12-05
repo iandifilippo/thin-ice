@@ -22,7 +22,11 @@ const AURORAS := {
 }
 const AURORA_MENU := [Color(0.2, 1.0, 0.6), Color(0.55, 0.3, 1.0), 1.9]
 
+static var actual: Ambiente   # EL QUE ESTÁ EN PANTALLA (EL MENÚ LE CAMBIA LA NIEVE Y LA CALIDAD EN VIVO)
+
 var _nieve: CPUParticles3D
+var _luz_principal: DirectionalLight3D
+var _entorno: Environment
 var _camara: CamaraJuego
 var _luz_borde: DirectionalLight3D
 var _halo: MeshInstance3D
@@ -34,6 +38,7 @@ static func aurora(pack: String) -> Array:
 	return AURORAS.get(pack, AURORA_MENU)
 
 func _ready() -> void:
+	actual = self
 	var padre := get_parent()
 	_camara = padre.get_node_or_null("Camara") as CamaraJuego
 	var mundo := padre.get_node_or_null("WorldEnvironment") as WorldEnvironment
@@ -44,6 +49,7 @@ func _ready() -> void:
 		agua = (malla.mesh as PlaneMesh).material as ShaderMaterial
 	var a := aurora(Niveles.pack if _camara else "")
 	if mundo and mundo.environment:
+		_entorno = mundo.environment
 		preparar_entorno(mundo.environment, a)
 	if agua:
 		preparar_agua(agua, a)
@@ -59,9 +65,26 @@ func _ready() -> void:
 	_crear_halo(a)
 	_crear_nieve()
 	_seguir()
+	refrescar_opciones()
+	get_viewport().size_changed.connect(func() -> void: Opciones.aplicar(get_viewport()))
 
 func _process(_delta: float) -> void:
 	_seguir()
+
+func _exit_tree() -> void:
+	if actual == self:
+		actual = null
+
+# LA NIEVE Y LA CALIDAD SE PUEDEN CAMBIAR DESDE AJUSTES SIN SALIR DEL MENÚ
+func refrescar_opciones() -> void:
+	if _nieve:
+		_nieve.emitting = Opciones.activa("nieve")
+		_nieve.visible = _nieve.emitting
+	if _luz_principal:
+		_luz_principal.shadow_enabled = Opciones.sombras()
+	if _entorno:
+		_entorno.glow_enabled = Opciones.sombras()
+	Opciones.aplicar(get_viewport())
 
 # ---------- ENTORNO ----------
 
@@ -120,12 +143,13 @@ func _crear_luces_tablero(a: Array) -> void:
 	principal.light_color = Color(0.92, 0.96, 1.0)
 	principal.light_energy = 1.05
 	principal.light_cull_mask = Casilla.CAPA_TABLERO
-	principal.shadow_enabled = true
+	principal.shadow_enabled = Opciones.sombras()
 	principal.shadow_opacity = 0.88
 	principal.shadow_blur = 0.9   # SOMBRA MÁS DEFINIDA: SE VE DÓNDE ESTÁ PARADO EL BLOQUE
 	principal.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	principal.directional_shadow_max_distance = 40.0
 	add_child(principal)
+	_luz_principal = principal
 	principal.basis = Basis.looking_at(-Vector3(-0.55, 1.0, 0.3).normalized(), Vector3.UP)   # DESDE ARRIBA A LA DERECHA: LA SOMBRA CAE A LA IZQUIERDA, DONDE SE VE
 	var relleno := DirectionalLight3D.new()
 	relleno.light_color = Color(0.45, 0.6, 0.95)

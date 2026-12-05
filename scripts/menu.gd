@@ -40,15 +40,32 @@ var _sombra_toda: Control     # OSCURECE TODO EN LAS DEMÁS PANTALLAS
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_crear_fondo()
+	Opciones.aplicar(get_viewport())
+	get_viewport().size_changed.connect(_ajustar)
+	_armar()
+	# VA DE ÚLTIMO PARA QUEDAR ENCIMA DE TODO
+	fundido = Fundido.new()
+	add_child(fundido)
+	await _precalentar_juego()
+	fundido.aclarar()
 
+# ARMA (O VUELVE A ARMAR) TODAS LAS PANTALLAS. AL CAMBIAR EL IDIOMA O BORRAR EL PROGRESO SE LLAMA OTRA VEZ:
+# SOLO SE REHACEN LOS TEXTOS, EL FONDO 3D SIGUE IGUAL (ANTES SE RECARGABA LA ESCENA ENTERA Y SE TRABABA)
+func _armar() -> void:
+	if _caja:
+		_caja.queue_free()
+	_pantallas.clear()
+	_foco.clear()
+	_botones_opcion.clear()
 	# LA CAJA VA SUELTA (NO DENTRO DE UN CONTENEDOR): ASÍ _ajustar PUEDE ACHICARLA Y CENTRARLA.
 	# UN CONTENEDOR LE DEVOLVERÍA EL TAMAÑO NORMAL Y EL MENÚ SE SALDRÍA DE LA PANTALLA
 	var caja := VBoxContainer.new()
 	caja.alignment = BoxContainer.ALIGNMENT_CENTER
 	caja.add_theme_constant_override("separation", 10)
 	add_child(caja)
+	if fundido:
+		move_child(caja, fundido.get_index())
 	_caja = caja
-	get_viewport().size_changed.connect(_ajustar)
 	# CUANDO CAMBIA LO QUE HAY ADENTRO (OTRA PANTALLA, MÁS NIVELES) SE VUELVE A MEDIR
 	caja.minimum_size_changed.connect(_ajustar)
 
@@ -76,12 +93,6 @@ func _ready() -> void:
 		_mostrar("ajustes")
 	else:
 		_mostrar("principal")
-
-	# VA DE ÚLTIMO PARA QUEDAR ENCIMA DE TODO
-	fundido = Fundido.new()
-	add_child(fundido)
-	await _precalentar_juego()
-	fundido.aclarar()
 
 # ---------- PANTALLAS ----------
 
@@ -370,7 +381,7 @@ func _borrar_progreso() -> void:
 		return
 	Progreso.borrar_todo()
 	_abrir_ajustes = true
-	get_tree().reload_current_scene()   # EL MENÚ SE VUELVE A ARMAR CON LAS ESTRELLAS EN CERO
+	_armar()   # EL MENÚ SE VUELVE A ARMAR CON LAS ESTRELLAS EN CERO
 
 func _fila_volumen(nombre: String, valor: Label, mover: Callable) -> Control:
 	var fila := HBoxContainer.new()
@@ -409,7 +420,7 @@ func _cambiar_idioma() -> void:
 	Idioma.cambiar()
 	Musica.refrescar_texto()
 	_abrir_ajustes = true
-	get_tree().reload_current_scene()
+	_armar()
 
 # ---------- NAVEGACIÓN ----------
 
