@@ -99,7 +99,14 @@ static func transform_de(x: int, z: int, ori: String, n := 2) -> Transform3D:
  
 # nueva_altura: EL PISO DE DONDE LLEGA (CUMBRES). SI ES MÁS ALTO SUBE EL ESCALÓN MIENTRAS RUEDA (COMO EN EDGE);
 # SI ES MÁS BAJO RUEDA Y DESPUÉS CAE HASTA ÉL
+# SI TODAVÍA ESTÁ EN EL REBOTE DE LA APARICIÓN, LO CORTA Y LO DEJA BIEN PUESTO EN SU CASILLA
+func _cortar_entrada() -> void:
+	if _entrada and _entrada.is_valid():
+		_entrada.kill()
+		colocar(bx, bz, o)
+
 func voltear(dir: Vector2i, nuevo: Array, nueva_altura := -1.0) -> void:
+	_cortar_entrada()
 	if nueva_altura < 0.0:
 		nueva_altura = altura
 	moviendo = true
@@ -175,6 +182,7 @@ func cambiar_largo(nuevo: int) -> void:
 
 # CONTRA UNA PARED: SE INCLINA UN POQUITO HACIA ELLA Y VUELVE (SE SIENTE EL TOPE)
 func topar(dir: Vector2i) -> void:
+	_cortar_entrada()
 	moviendo = true
 	var origen := position
 	var tw := create_tween()
@@ -246,6 +254,7 @@ func volcar(pivote: Vector3, hacia: Vector3, empuje: float) -> void:
 # EL CUBO SALE POR UN BORDE AL VACÍO: RUEDA ACELERANDO HASTA QUE SU CENTRO PASA EL BORDE (55°)
 # Y AHÍ LA FÍSICA LO TOMA CON LA MISMA VELOCIDAD DE GIRO: NUNCA SE QUEDA QUIETO EN EL AIRE
 func caer_del_borde(dir: Vector2i) -> void:
+	_cortar_entrada()
 	moviendo = true
 	var hacia := Vector3(dir.x, 0, dir.y)
 	var pivote := Vector3(bx + 0.5, altura, bz + 0.5) + hacia * 0.5
@@ -307,7 +316,10 @@ func aparecer(retraso: float) -> void:
 	_entrada.tween_callback(show)
 	_entrada.tween_method(func(t: float) -> void: position.y = abajo + alto - v0 * t - 0.5 * g * t * t, 0.0, cae, cae)
 	_entrada.tween_callback(func() -> void: position.y = abajo)
-	_entrada.tween_callback(func() -> void: aparecio.emit())
+	# AL TOCAR EL SUELO YA RESPONDE: EL REBOTE DE DESPUÉS ES SOLO ADORNO Y SE CORTA SI EL JUGADOR SE MUEVE
+	_entrada.tween_callback(func() -> void:
+		moviendo = false
+		aparecio.emit())
 	_entrada.tween_property(self, "position:y", abajo + 0.12, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_entrada.tween_property(self, "position:y", abajo, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_entrada.tween_property(self, "position:y", abajo + 0.025, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

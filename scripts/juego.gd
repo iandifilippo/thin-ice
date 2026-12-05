@@ -75,6 +75,9 @@ func _ready() -> void:
 
 # EL BLOQUE CAE AL EMPEZAR: GOLPE, POLVO Y TEMBLOR
 func _al_aparecer_bloque() -> void:
+	# APENAS TOCA EL SUELO YA SE PUEDE MOVER (Y ARRANCA EL RELOJ). NADA DE LO PRESIONADO EN EL AIRE QUEDA GUARDADO
+	entrando = 0.0
+	_pendiente = Vector2i.ZERO
 	camara.sacudir(0.06)
 	sonidos.tocar("golpe", 0.8)
 	Efectos.polvo(tablero, Vector3(bloque.bx + 0.5, bloque.altura + 0.02, bloque.bz + 0.5))
@@ -142,6 +145,8 @@ func _reiniciar() -> void:
 func cargar_nivel() -> void:
 	_intento += 1
 	_trabado = false
+	_pendiente = Vector2i.ZERO
+	_sostenido = 0.0
 	_tiempo_normal()
 	# EL TABLERO ESPERA DOS FRAMES QUIETO: LO PESADO DE CARGAR PASA ANTES DE LA ANIMACIÓN DE ENTRADA
 	tablero.process_mode = Node.PROCESS_MODE_DISABLED
@@ -209,7 +214,6 @@ func cargar_nivel() -> void:
 	bloque.duracion = 0.17
 	bloque.colocar(inicio.x, inicio.y, "S")
 	var ultima: float = (filas[0].length() + filas.size()) * 0.035
-	bloque.aparecer(ultima + 0.2)
 	entrando = ultima + 0.75   # EL RELOJ ARRANCA CUANDO EL BLOQUE TOCA EL HIELO
 
 	# CÁMARA FIJA MIRANDO AL CENTRO DEL TABLERO
@@ -222,6 +226,7 @@ func cargar_nivel() -> void:
 	# CUMBRES (EDGE): LA CÁMARA VA DE LADO, MÁS CERCA, Y SIGUE AL CUBO
 	var caja := AABB(Vector3(0, -0.3, 0), Vector3(ancho, mas_alta + 1.3, alto))
 	camara.seguir(bloque if Niveles.pack == "cumbres" else null, caja)
+	bloque.aparecer(ultima + 0.2)
 	bloque.arcoiris(Niveles.pack == "cumbres")
 
 	volteos = 0
@@ -367,7 +372,7 @@ func _direccion_sostenida() -> Vector2i:
 
 # SE LLAMA CADA FRAME: SUELTA LA FLECHA GUARDADA O REPITE LA QUE SIGUE PRESIONADA
 func _mover_fluido(delta: float) -> void:
-	if estado != "jugando" or get_tree().paused:
+	if estado != "jugando" or get_tree().paused or entrando > 0.0:
 		_pendiente = Vector2i.ZERO
 		return
 	var dir := _direccion_sostenida()
@@ -386,6 +391,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if codigo == KEY_NONE:
 		return
 	quieto = 0.0
+	# MIENTRAS EL BLOQUE APARECE CAYENDO, LAS FLECHAS NO CUENTAN (NI SE GUARDAN): EL CONTROL EMPIEZA AL TOCAR EL SUELO
+	if entrando > 0.0 and TECLAS_DIR.has(codigo):
+		return
 	# MIENTRAS ALGO RUEDA, LA FLECHA SE GUARDA PARA CUANDO TERMINE (LAS DEMÁS TECLAS SE IGNORAN)
 	if _en_movimiento():
 		if TECLAS_DIR.has(codigo) and estado == "jugando":
