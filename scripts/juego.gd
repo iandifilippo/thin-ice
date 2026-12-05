@@ -73,6 +73,20 @@ func _ready() -> void:
 	# LOS EFECTOS SE DIBUJAN UNA VEZ AL EMPEZAR: ASÍ LA PRIMERA CAÍDA NO SE TRABA
 	Efectos.precalentar(self)
 
+# DESDE QUÉ ALTURA CAE EL BLOQUE AL EMPEZAR: LA MÁS BAJA DESDE LA QUE TODAVÍA NO SE VE (SALE POR ARRIBA DE LA PANTALLA).
+# CON LA CÁMARA EN PERSPECTIVA, SI EMPIEZA DEMASIADO ALTO QUEDA AL LADO DE LA CÁMARA Y SE VE SALIENDO DESDE ABAJO DEL TABLERO
+func _altura_aparicion() -> float:
+	var base := bloque.position
+	var h := 2.0
+	while h < 12.0:
+		var punta := base + Vector3(0.0, h + bloque.largo * 0.5 + 0.3, 0.0)
+		if camara.is_position_behind(punta):
+			return maxf(h - 1.0, 2.0)
+		if camara.unproject_position(punta).y < -30.0:
+			return h + 0.8
+		h += 0.25
+	return h
+
 # EL BLOQUE CAE AL EMPEZAR: GOLPE, POLVO Y TEMBLOR
 func _al_aparecer_bloque() -> void:
 	# APENAS TOCA EL SUELO YA SE PUEDE MOVER (Y ARRANCA EL RELOJ). NADA DE LO PRESIONADO EN EL AIRE QUEDA GUARDADO
@@ -226,7 +240,8 @@ func cargar_nivel() -> void:
 	# CUMBRES (EDGE): LA CÁMARA VA DE LADO, MÁS CERCA, Y SIGUE AL CUBO
 	var caja := AABB(Vector3(0, -0.3, 0), Vector3(ancho, mas_alta + 1.3, alto))
 	camara.seguir(bloque if Niveles.pack == "cumbres" else null, caja)
-	bloque.aparecer(ultima + 0.2)
+	# LA CÁMARA YA ESTÁ PUESTA: EL BLOQUE CAE DESDE JUSTO ARRIBA DEL BORDE DE LA PANTALLA
+	bloque.aparecer(ultima + 0.2, _altura_aparicion())
 	bloque.arcoiris(Niveles.pack == "cumbres")
 
 	volteos = 0

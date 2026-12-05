@@ -301,10 +301,9 @@ func hundir(profundidad: float, segundos: float) -> void:
 
 # CAE DEL CIELO AL EMPEZAR EL NIVEL: ARRANCA MUY ARRIBA, FUERA DE LA PANTALLA, Y ENTRA CAYENDO
 # (NO APARECE DE LA NADA). BAJA ESTIRADO, SE APLASTA AL TOCAR EL HIELO Y REBOTA SUAVE
-func aparecer(retraso: float) -> void:
+func aparecer(retraso: float, alto := 9.0) -> void:
 	var abajo := position.y
-	var alto := 9.0
-	var v0 := 7.0
+	var v0 := clampf(alto * 0.7, 2.5, 7.0)
 	position.y = abajo + alto   # MÁS ARRIBA DE LO QUE VE LA CÁMARA
 	visible = false
 	moviendo = true
