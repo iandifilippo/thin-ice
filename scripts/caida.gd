@@ -32,6 +32,10 @@ var listo := false            # YA TERMINÓ LO IMPORTANTE (CHAPUZÓN O TRABA): E
 var vel := Vector3.ZERO       # VELOCIDAD CUANDO YA VA EN EL AIRE
 var al_tocar_agua: Callable
 var solido: Callable          # (Vector2i) -> bool: SI ESA CASILLA SIGUE EN PIE. LO PONE EL JUEGO
+var tope: Callable            # (Vector2i) -> float: A QUÉ ALTURA LLEGA ESA CASILLA (CUMBRES: LAS COLUMNAS Y TORRES)
+
+func _arriba(c: Vector2i) -> float:
+	return float(tope.call(c)) if tope.is_valid() else PISO_ARRIBA
 var _en_agua := false
 var _t_agua := 0.0
 
@@ -45,6 +49,10 @@ func desde_borde(punto: Vector3, hacia: Vector3, giro_inicial: float) -> void:
 	pivote = punto
 	eje = Vector3.UP.cross(hacia).normalized()
 	giro = giro_inicial
+
+# EL VOLTEO YA LO INCLINÓ ESTE ÁNGULO ANTES DE PASARLE EL CONTROL A LA FÍSICA
+func ya_girado(angulo: float) -> void:
+	_girado = angulo
 
 # NO HAY NADA DEBAJO: SALE YA EN EL AIRE CON EL IMPULSO QUE TRAÍA
 func en_el_aire(hacia: Vector3, velocidad: float, giro_inicial: float) -> void:
@@ -217,11 +225,11 @@ func _choque() -> Vector2i:
 					continue
 				var p: Vector3 = pos + b.x * (medio.x * sx) + b.y * (medio.y * sy) + b.z * (medio.z * sz)
 				# LA CASILLA MIDE 0.96: SE DEJA UN MARGEN DE 0.02 POR LADO
-				if p.y < PISO_ARRIBA - 0.01 and p.y > PISO_ABAJO:
-					var c := Vector2i(floori(p.x), floori(p.z))
+				var c := Vector2i(floori(p.x), floori(p.z))
+				if p.y > PISO_ABAJO and solido.call(c) and p.y < _arriba(c) - 0.01:
 					var fx := p.x - c.x
 					var fz := p.z - c.y
-					if fx > MARGEN and fx < 1.0 - MARGEN and fz > MARGEN and fz < 1.0 - MARGEN and solido.call(c):
+					if fx > MARGEN and fx < 1.0 - MARGEN and fz > MARGEN and fz < 1.0 - MARGEN:
 						return c
 	# LOS BORDES DE ARRIBA DE LAS CASILLAS CERCANAS, POR SI UNO SE METE EN UNA CARA DEL CUERPO
 	var cx := floori(pos.x)
@@ -234,8 +242,15 @@ func _choque() -> Vector2i:
 				continue
 			var a := MARGEN
 			var d := 1.0 - MARGEN
-			# ESQUINAS Y MITADES DE LOS BORDES DE LA CASILLA, ARRIBA, EN MEDIO Y ABAJO
-			for y in [PISO_ARRIBA, (PISO_ARRIBA + PISO_ABAJO) / 2.0, PISO_ABAJO]:
+			# ESQUINAS Y MITADES DE LOS BORDES DE LA CASILLA, DESDE ARRIBA HASTA ABAJO (LAS COLUMNAS SON ALTAS)
+			var techo := _arriba(c)
+			var alturas: Array[float] = []
+			var y0 := techo
+			while y0 > PISO_ABAJO:
+				alturas.append(y0)
+				y0 -= 0.4
+			alturas.append(PISO_ABAJO)
+			for y in alturas:
 				for q in [Vector3(x + a, y, z + a), Vector3(x + d, y, z + a), Vector3(x + a, y, z + d), Vector3(x + d, y, z + d),
 						Vector3(x + 0.5, y, z + a), Vector3(x + 0.5, y, z + d), Vector3(x + a, y, z + 0.5), Vector3(x + d, y, z + 0.5)]:
 					var local: Vector3 = inversa * (q - pos)

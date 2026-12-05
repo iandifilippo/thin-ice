@@ -10,6 +10,7 @@ signal aparecio
 signal toco_agua(donde: Vector3)
 signal se_hundio
 signal se_atasco
+signal aterrizo(caida: float)   # TOCÓ UN PISO MÁS BAJO (CUMBRES): EL JUEGO PONE POLVO, SONIDO Y TEMBLOR
 
 const AGUA := Caida.AGUA     # ALTURA DEL AGUA (EL NODO Agua DE juego.tscn LA TOMA AL EMPEZAR)
  
@@ -115,21 +116,38 @@ func voltear(dir: Vector2i, nuevo: Array, nueva_altura := -1.0) -> void:
 	var eje := Vector3.UP.cross(d3)
 	var inicio := transform
 	var alza := maxf(nueva_altura - altura, 0.0)
-	var tw := create_tween()
-	# ARRANCA Y LLEGA SUAVE, COMO ALGO PESADO QUE SE VOLTEA
-	tw.tween_method(_rodar.bind(inicio, pivote, eje, alza), 0.0, PI / 2, duracion * (1.0 + alza * 0.35)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await tw.finished
 	var baja := altura - nueva_altura
+	var tw := create_tween()
+	if baja > 0.0:
+		# VA A CAER A UN PISO MÁS BAJO: SE VUELCA ACELERANDO SOBRE EL BORDE (SIN FRENAR ARRIBA) Y SIGUE DE LARGO
+		tw.tween_method(_rodar.bind(inicio, pivote, eje, 0.0), 0.0, PI / 2, duracion * 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	else:
+		# ARRANCA Y LLEGA SUAVE, COMO ALGO PESADO QUE SE VOLTEA
+		tw.tween_method(_rodar.bind(inicio, pivote, eje, alza), 0.0, PI / 2, duracion * (1.0 + alza * 0.35)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
 	altura = nueva_altura
 	colocar(nuevo[0], nuevo[1], nuevo[2])
 	if baja > 0.0:
-		# CAE AL PISO DE ABAJO: RÁPIDO Y CON PESO
+		# CAÍDA CON GRAVEDAD DE VERDAD: SALE DEL VOLTEO YA BAJANDO Y ACELERA HASTA EL PISO
+		var abajo := position.y
 		position.y += baja
-		var caida := create_tween()
-		caida.tween_property(self, "position:y", position.y - baja, 0.1 + 0.08 * baja).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await caida.finished
+		await _caer_hasta(abajo, 2.2)
+		aterrizo.emit(baja)
 	moviendo = false
 	termino_volteo.emit()
+
+# BAJA CON GRAVEDAD (Y = Y0 - V0·T - G·T²/2) HASTA LA ALTURA DADA, CUADRO POR CUADRO
+func _caer_hasta(destino: float, v0: float) -> void:
+	var y0 := position.y
+	var t := 0.0
+	while true:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var y := y0 - v0 * t - 0.5 * Caida.GRAVEDAD * t * t
+		if y <= destino:
+			position.y = destino
+			return
+		position.y = y
  
 func _rodar(angulo: float, inicio: Transform3D, pivote: Vector3, eje: Vector3, alza := 0.0) -> void:
 	var giro := Transform3D(Basis(eje, angulo), Vector3.ZERO)
@@ -216,12 +234,31 @@ func pintar(nombre: String) -> void:
 var _fisica: Caida
 var _avisado := false
 var solido: Callable   # LO PONE EL JUEGO: QUÉ CASILLAS SIGUEN EN PIE, PARA QUE LA CAÍDA NO LAS ATRAVIESE
+var tope: Callable     # LO PONE EL JUEGO: HASTA QUÉ ALTURA LLEGA CADA CASILLA (CUMBRES)
 
 # MEDIO BLOQUE SIGUE SOBRE EL HIELO: SE VUELCA SOBRE ESE BORDE
 # empuje: SI VENÍA RODANDO HACIA ESE LADO, ARRANCA YA GIRANDO RÁPIDO
 func volcar(pivote: Vector3, hacia: Vector3, empuje: float) -> void:
 	_fisica = Caida.new(self, Vector3(0.5, largo / 2.0, 0.5))
 	_fisica.desde_borde(pivote, hacia, 1.0 + 3.0 * empuje)
+	_empezar_caida()
+
+# EL CUBO SALE POR UN BORDE AL VACÍO: RUEDA ACELERANDO HASTA QUE SU CENTRO PASA EL BORDE (55°)
+# Y AHÍ LA FÍSICA LO TOMA CON LA MISMA VELOCIDAD DE GIRO: NUNCA SE QUEDA QUIETO EN EL AIRE
+func caer_del_borde(dir: Vector2i) -> void:
+	moviendo = true
+	var hacia := Vector3(dir.x, 0, dir.y)
+	var pivote := Vector3(bx + 0.5, altura, bz + 0.5) + hacia * 0.5
+	var eje := Vector3.UP.cross(hacia)
+	var angulo := deg_to_rad(55.0)
+	var t := duracion * 1.15
+	var tw := create_tween()
+	tw.tween_method(_rodar.bind(transform, pivote, eje, 0.0), 0.0, angulo, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	moviendo = false
+	_fisica = Caida.new(self, Vector3(0.5, largo / 2.0, 0.5))
+	_fisica.desde_borde(pivote, hacia, 2.0 * angulo / t)
+	_fisica.ya_girado(angulo)
 	_empezar_caida()
 
 # NO HAY NADA DEBAJO: SE CAE CASI EN SU SITIO, CON UN POCO DEL IMPULSO QUE TRAÍA (SIN SALIR DISPARADO).
@@ -236,6 +273,7 @@ func _empezar_caida() -> void:
 	_fisica.al_tocar_agua = func(donde: Vector3) -> void: toco_agua.emit(donde)
 	_fisica.al_atascarse = func() -> void: se_atasco.emit()
 	_fisica.solido = solido
+	_fisica.tope = tope
 
 func _process(delta: float) -> void:
 	if _fisica == null:
@@ -256,19 +294,28 @@ func hundir(profundidad: float, segundos: float) -> void:
 # (NO APARECE DE LA NADA). BAJA ESTIRADO, SE APLASTA AL TOCAR EL HIELO Y REBOTA SUAVE
 func aparecer(retraso: float) -> void:
 	var abajo := position.y
-	position.y = abajo + 6.0   # JUSTO ENCIMA DE LO QUE VE LA CÁMARA
+	var alto := 9.0
+	var v0 := 7.0
+	position.y = abajo + alto   # MÁS ARRIBA DE LO QUE VE LA CÁMARA
 	visible = false
 	moviendo = true
-	_forma(1.12)   # ESTIRADO MIENTRAS CAE
+	# ENTRA YA CAYENDO RÁPIDO Y ACELERA CON GRAVEDAD (NUNCA SE VE COLGADO ARRIBA); AL TOCAR REBOTA CORTO Y SE ASIENTA
+	var g := Caida.GRAVEDAD
+	var cae := (-v0 + sqrt(v0 * v0 + 2.0 * g * alto)) / g
 	_entrada = create_tween()
 	_entrada.tween_interval(retraso)
 	_entrada.tween_callback(show)
-	_entrada.tween_property(self, "position:y", abajo, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_entrada.tween_method(func(t: float) -> void: position.y = abajo + alto - v0 * t - 0.5 * g * t * t, 0.0, cae, cae)
+	_entrada.tween_callback(func() -> void: position.y = abajo)
+	_entrada.tween_callback(func() -> void: aparecio.emit())
+	_entrada.tween_property(self, "position:y", abajo + 0.12, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_entrada.tween_property(self, "position:y", abajo, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_entrada.tween_property(self, "position:y", abajo + 0.025, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_entrada.tween_property(self, "position:y", abajo, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_entrada.tween_callback(_al_aparecer)
 
 func _al_aparecer() -> void:
 	moviendo = false
-	aparecio.emit()
 	# AL TOCAR EL HIELO SE APLASTA RÁPIDO Y VUELVE A SU FORMA PASÁNDOSE UN POQUITO
 	_rebote = create_tween()
 	_rebote.tween_method(_forma, 1.12, 0.8, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
