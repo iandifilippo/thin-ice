@@ -26,14 +26,32 @@ var _objetivo: Node3D         # CUMBRES: LA CÁMARA SIGUE A ESTE NODO (EL CUBO)
 const DIRECCION_EDGE := Vector3(0.75, 1.05, 0.75)   # DE LADO Y DESDE ARRIBA, COMO EN EDGE
 
 # CON UN NODO, LA CÁMARA LO SIGUE DE CERCA Y EN DIAGONAL. CON null VUELVE A SER FIJA
-func seguir(nodo: Node3D) -> void:
+# caja: TODO EL NIVEL. SI CABE EN PANTALLA SE MUESTRA ENTERO Y QUIETO; SI NO, LA CÁMARA SIGUE AL CUBO
+var _fijo := false
+func seguir(nodo: Node3D, caja := AABB()) -> void:
 	_objetivo = nodo
 	# COMO EN EDGE: VISTA ISOMÉTRICA (ORTOGRÁFICA). LAS TORRES DE ADELANTE NO SE AGRANDAN NI TAPAN EL CAMINO
 	projection = Camera3D.PROJECTION_ORTHOGONAL if nodo else Camera3D.PROJECTION_PERSPECTIVE
-	if nodo:
-		size = 9.5
-		centro = _punto_de(nodo)
-		_ubicar()
+	if nodo == null:
+		return
+	_fijo = false
+	size = 10.5
+	centro = _punto_de(nodo)
+	if caja.size != Vector3.ZERO:
+		var mitad := caja.get_center()
+		var b := Basis.looking_at(-DIRECCION_EDGE.normalized(), Vector3.UP)
+		var tam := get_viewport().get_visible_rect().size
+		var aspecto := tam.x / maxf(tam.y, 1.0)
+		var necesita := 0.0
+		for i in 8:
+			var q := caja.get_endpoint(i) - mitad
+			necesita = maxf(necesita, maxf(absf(q.dot(b.y)) * 2.0, absf(q.dot(b.x)) * 2.0 / aspecto))
+		necesita *= 1.18
+		if necesita <= 14.0:
+			_fijo = true
+			size = maxf(necesita, 6.5)
+			centro = mitad
+	_ubicar()
 
 func _ready() -> void:
 	# SI CAMBIA EL TAMAÑO DE LA VENTANA SE VUELVE A ENCUADRAR
@@ -48,7 +66,8 @@ func enfocar(c: Vector3, ancho: float, alto: float) -> void:
 
 func _punto_de(nodo: Node3D) -> Vector3:
 	var p := nodo.global_position
-	return Vector3(p.x, p.y * 0.6, p.z)
+	var y := float(nodo.get("altura")) if nodo.get("altura") != null else p.y
+	return Vector3(p.x, y * 0.6, p.z)
 
 func _ubicar() -> void:
 	var atras := (DIRECCION_EDGE if _objetivo else DIRECCION).normalized()
@@ -99,8 +118,8 @@ func _process(delta: float) -> void:
 	if _objetivo and is_instance_valid(_objetivo) and _objetivo.visible:
 		# SE DESLIZA SUAVE HACIA EL CUBO (SI CAE AL AGUA, SE QUEDA MIRANDO DONDE ESTABA)
 		var hacia := _punto_de(_objetivo)
-		if hacia.y > Caida.AGUA * 0.6 + 0.5:
-			centro = centro.lerp(hacia, 1.0 - exp(-5.0 * delta))
+		if not _fijo and _objetivo.global_position.y > Caida.AGUA + 1.0:
+			centro = centro.lerp(hacia, 1.0 - exp(-4.0 * delta))
 		var atras := DIRECCION_EDGE.normalized()
 		_base = centro + atras * _distancia_fija
 		var obj := centro + _mira
