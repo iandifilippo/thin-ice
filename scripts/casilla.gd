@@ -135,7 +135,12 @@ func actualizar() -> void:
 		if _hielo_roto == null:
 			_hielo_roto = mat_hielo.duplicate() as ShaderMaterial
 			_hielo_roto.set_shader_parameter("grieta", 1.0)
-		malla.material_override = _hielo_roto if restantes() == 1 else mat_hielo
+		var quebrada := restantes() == 1
+		if quebrada and malla.material_override != _hielo_roto and golpes > 0:
+			# SE ACABA DE AGRIETAR: SALTA POLVO DE HIELO Y LA PLACA SE HUNDE UN PELO (QUEDA MÁS BAJA QUE LAS SANAS)
+			Efectos.polvo(self, Vector3(0, TAM.y / 2.0, 0))
+			_y -= 0.03
+		malla.material_override = _hielo_roto if quebrada else mat_hielo
 
 # TIEMBLA MEDIO SEGUNDO PARA AVISAR QUE SE VA A ROMPER
 func temblar() -> void:
@@ -280,17 +285,28 @@ func _hacer_adorno() -> void:
 	add_child(_adorno)
 	var mat := StandardMaterial3D.new()
 	mat.emission_enabled = true
+	# LOS INTERRUPTORES SE VEN DE LEJOS: EL REDONDO ES AZUL CIELO, EL DE CRUZ ES NARANJA
 	if tipo == "O":
-		mat.albedo_color = Color(0.55, 0.62, 0.72)
-		mat.emission = Color(0.4, 0.6, 0.9)
+		mat.albedo_color = Color(0.3, 0.62, 1.0)
+		mat.emission = Color(0.25, 0.6, 1.0)
 		var disco := CylinderMesh.new()
 		disco.top_radius = 0.28
 		disco.bottom_radius = 0.31
 		disco.height = 0.05
 		_pieza(disco, mat, Vector3.ZERO, 0.0)
+		# UN ARO BLANCO ALREDEDOR: EL BOTÓN TIENE BORDE
+		var aro := TorusMesh.new()
+		aro.inner_radius = 0.29
+		aro.outer_radius = 0.34
+		var borde := StandardMaterial3D.new()
+		borde.albedo_color = Color(0.9, 0.96, 1.0)
+		borde.emission_enabled = true
+		borde.emission = Color(0.7, 0.85, 1.0)
+		borde.emission_energy_multiplier = 0.3
+		_pieza(aro, borde, Vector3(0, 0.01, 0), 0.0)
 	elif tipo == "X":
-		mat.albedo_color = Color(0.5, 0.56, 0.66)
-		mat.emission = Color(0.9, 0.5, 0.3)
+		mat.albedo_color = Color(1.0, 0.55, 0.25)
+		mat.emission = Color(1.0, 0.45, 0.15)
 		var barra := BoxMesh.new()
 		barra.size = Vector3(0.66, 0.05, 0.16)
 		_pieza(barra, mat, Vector3.ZERO, PI / 4)
@@ -302,7 +318,7 @@ func _hacer_adorno() -> void:
 		cuadro.size = Vector3(0.26, 0.05, 0.26)
 		_pieza(cuadro, mat, Vector3(-0.17, 0, 0), 0.0)
 		_pieza(cuadro, mat, Vector3(0.17, 0, 0), 0.0)
-	mat.emission_energy_multiplier = 0.15
+	mat.emission_energy_multiplier = 0.55
 
 func _pieza(malla_pieza: Mesh, mat: Material, donde: Vector3, giro: float) -> void:
 	var m := MeshInstance3D.new()
@@ -319,9 +335,9 @@ func pulsar() -> void:
 	var mat := (_adorno.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
 	var tw := create_tween()
 	tw.tween_property(_adorno, "position:y", 0.13, 0.06)
-	tw.parallel().tween_property(mat, "emission_energy_multiplier", 1.2, 0.06)
+	tw.parallel().tween_property(mat, "emission_energy_multiplier", 2.0, 0.06)
 	tw.tween_property(_adorno, "position:y", 0.17, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(mat, "emission_energy_multiplier", 0.15, 0.5)
+	tw.parallel().tween_property(mat, "emission_energy_multiplier", 0.55, 0.5)
 
 # EL PUENTE SUBE DEL AGUA AL ABRIRSE Y SE HUNDE AL CERRARSE
 func poner_abierto(valor: bool) -> void:

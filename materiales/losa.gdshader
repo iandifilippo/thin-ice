@@ -79,10 +79,10 @@ void fragment() {
 	// LA ORILLA DE ARRIBA UN POCO MÁS OSCURA: SE LEE MEJOR DÓNDE TERMINA CADA PLACA
 	vec2 orilla = 0.48 - abs(pos_local.xz);
 	nieve *= 0.9 + 0.1 * smoothstep(0.0, 0.08, min(orilla.x, orilla.y));
-	// HIELO CLARO: SE VE "HACIA ADENTRO" CON MANCHAS MÁS OSCURAS Y VETAS BLANCAS
+	// HIELO CLARO: LISO Y SIN VETAS. SE VE "HACIA ADENTRO" CON MANCHAS SUAVES MÁS OSCURAS
+	// (LAS LÍNEAS BLANCAS SON SOLO PARA LAS GRIETAS: ASÍ SE NOTA CUÁNDO UNA PLACA ESTÁ A PUNTO DE ROMPERSE)
 	float hondo = capas(p * 1.6 + 3.0);
-	float veta = smoothstep(0.47, 0.5, ruido(p * 5.0 + vec2(hondo * 2.0))) * (1.0 - smoothstep(0.5, 0.53, ruido(p * 5.0 + vec2(hondo * 2.0))));
-	vec3 hielo = mix(color_fondo.rgb * 1.6, color_lado.rgb, hondo * 0.8) + veta * 0.25;
+	vec3 hielo = mix(color_fondo.rgb * 1.5, color_lado.rgb, hondo * 0.85);
 	vec3 cara = mix(nieve, hielo, cristal);
 
 	// ---- CANTO ----
@@ -93,18 +93,19 @@ void fragment() {
 
 	ALBEDO = mix(lado, cara, arriba);
 
-	// GRIETAS: LÍNEAS QUEBRADAS ENTRE CELDAS, CON UN FILO BLANCO Y EL CENTRO OSCURO, SOLO ARRIBA
+	// GRIETAS: UNA RED DE FRACTURAS ANCHAS, OSCURAS ADENTRO Y CON UN FILO BLANCO, SOLO ARRIBA.
+	// LA PLACA ENTERA SE ESCARCHA UN POCO: AUNQUE SE MIRE DE LEJOS SE NOTA QUE YA NO AGUANTA
 	float trazo = 0.0;
 	if (grieta > 0.0) {
-		vec2 q = p * 1.5 + vec2(ruido(p * 7.0), ruido(p * 7.0 + 5.0)) * 0.25;
+		vec2 q = p * 2.4 + vec2(ruido(p * 7.0), ruido(p * 7.0 + 5.0)) * 0.3;
 		float b = borde_celdas(q);
-		// NO TODOS LOS BORDES SE PARTEN: SOLO ALGUNOS TRAMOS, ASÍ PARECE UNA FRACTURA Y NO UN MOSAICO
-		float tramo = smoothstep(0.45, 0.6, ruido(p * 2.3 + 9.0));
-		float centro = (1.0 - smoothstep(0.0, 0.01, b)) * tramo;
-		float filo = (1.0 - smoothstep(0.01, 0.03, b)) * tramo;
+		float tramo = smoothstep(0.22, 0.4, ruido(p * 2.3 + 9.0));
+		float centro = (1.0 - smoothstep(0.0, 0.03, b)) * tramo;
+		float filo = (1.0 - smoothstep(0.028, 0.075, b)) * tramo;
 		trazo = filo * arriba * grieta;
-		ALBEDO = mix(ALBEDO, vec3(0.92, 0.97, 1.0), (filo - centro) * arriba * grieta);
-		ALBEDO = mix(ALBEDO, color_fondo.rgb * 0.5, centro * arriba * grieta);
+		ALBEDO = mix(ALBEDO, ALBEDO * 0.7 + vec3(0.22, 0.25, 0.27), arriba * grieta * 0.6);
+		ALBEDO = mix(ALBEDO, vec3(0.95, 0.98, 1.0), (filo - centro) * arriba * grieta);
+		ALBEDO = mix(ALBEDO, vec3(0.02, 0.06, 0.12), centro * arriba * grieta);
 	}
 
 	// DESTELLOS: CHISPITAS QUE PRENDEN SEGÚN DESDE DÓNDE MIRA LA CÁMARA (SOLO ARRIBA)
@@ -115,5 +116,5 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.72, 0.12, cristal), 0.38, 1.0 - arriba);
 	SPECULAR = mix(0.25, 0.65, cristal);
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	EMISSION = ALBEDO * luz_propia + vec3(destello * 1.6) + vec3(0.5, 0.75, 1.0) * trazo * 0.25 + color_lado.rgb * fresnel * 0.15 * (1.0 - arriba);
+	EMISSION = ALBEDO * luz_propia + vec3(destello * 1.6) + vec3(0.6, 0.85, 1.0) * trazo * 0.45 + color_lado.rgb * fresnel * 0.15 * (1.0 - arriba);
 }
