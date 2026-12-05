@@ -67,6 +67,7 @@ func _caja(vertical: bool, separacion: int) -> BoxContainer:
 func _crear_izquierda() -> void:
 	var v := _caja(true, 0)
 	v.position = MARGEN
+	v.custom_minimum_size = Vector2(460, 0)   # ANCHO FIJO: UN NOMBRE LARGO SE CORTA CON PUNTOS SUSPENSIVOS
 	add_child(v)
 	move_child(v, 0)
 	var fila := _caja(false, 10)
@@ -77,6 +78,8 @@ func _crear_izquierda() -> void:
 	_vestir(_progreso, 13, Color(Estilo.TENUE, 0.8), _espaciada)
 	_titulo.reparent(v, false)
 	_vestir(_titulo, 26, Estilo.BLANCO)
+	_titulo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_titulo.clip_text = true
 
 # ---------- ARRIBA A LA DERECHA: MOVIMIENTOS, ESTRELLAS Y TIEMPO ----------
 
@@ -123,6 +126,7 @@ func _crear_abajo() -> void:
 	_abajo.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_abajo.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_abajo.offset_bottom = -MARGEN.y - 6
+	_abajo.custom_minimum_size = Vector2(860, 0)   # LOS AVISOS LARGOS SE PARTEN EN DOS LÍNEAS
 	add_child(_abajo)
 	move_child(_abajo, 0)
 	_mensaje.reparent(_abajo, false)
@@ -131,6 +135,7 @@ func _crear_abajo() -> void:
 	_vestir(_ayuda, 16, Estilo.ACENTO, Estilo.FUERTE)
 	for l in [_mensaje, _ayuda]:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 # ---------- ABAJO A LA DERECHA: REINICIAR Y PAUSA CON EL RATÓN ----------
 
