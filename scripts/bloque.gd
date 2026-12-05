@@ -284,6 +284,20 @@ func _forma(alto: float) -> void:
 	m.scale = Vector3(ancho, alto * medio, ancho)
 	m.position = Vector3(0, (alto - 1.0) * medio, 0)
 
+# CUMBRES: EL GRABADO DEL CUBO DA LA VUELTA AL ARCOÍRIS, COMO EL CUBO DE EDGE
+var _arco: Tween
+func arcoiris(si: bool) -> void:
+	var mat := ($Malla as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	if _arco and _arco.is_valid():
+		_arco.kill()
+	if mat == null:
+		return
+	if not si:
+		mat.set_shader_parameter("color_grabado", Color(0.45, 0.85, 1.0))
+		return
+	_arco = create_tween().set_loops()
+	_arco.tween_method(func(h: float) -> void: mat.set_shader_parameter("color_grabado", Color.from_hsv(h, 0.7, 1.0)), 0.0, 1.0, 5.0)
+
 # AL RECOGER UN PRISMA EL GRABADO DEL ACERO SE ENCIENDE UN INSTANTE
 var _destello: Tween
 func destellar() -> void:

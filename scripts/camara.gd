@@ -12,6 +12,7 @@ const MARGEN := 0.5                          # CASILLAS DE AIRE ALREDEDOR DEL TA
 const DIRECCION := Vector3(0.0, 0.7, 0.6)  # DESDE DÓNDE MIRA (ARRIBA Y AL FRENTE)
 
 var centro := Vector3.ZERO
+var _distancia_fija := 10.0
 var _ancho := ANCHO_REF
 var _alto := ALTO_REF
 var _fuerza := 0.0
@@ -21,6 +22,18 @@ var _mira_puesta := Vector3.ZERO
 var _acerca := 0.0            # CUÁNTO SE ACERCA A LO QUE MIRA (0 = NADA, 1 = ENCIMA)
 var _acerca_puesta := 0.0
 var _asomo: Tween
+var _objetivo: Node3D         # CUMBRES: LA CÁMARA SIGUE A ESTE NODO (EL CUBO)
+const DIRECCION_EDGE := Vector3(0.75, 1.05, 0.75)   # DE LADO Y DESDE ARRIBA, COMO EN EDGE
+
+# CON UN NODO, LA CÁMARA LO SIGUE DE CERCA Y EN DIAGONAL. CON null VUELVE A SER FIJA
+func seguir(nodo: Node3D) -> void:
+	_objetivo = nodo
+	# COMO EN EDGE: VISTA ISOMÉTRICA (ORTOGRÁFICA). LAS TORRES DE ADELANTE NO SE AGRANDAN NI TAPAN EL CAMINO
+	projection = Camera3D.PROJECTION_ORTHOGONAL if nodo else Camera3D.PROJECTION_PERSPECTIVE
+	if nodo:
+		size = 9.5
+		centro = _punto_de(nodo)
+		_ubicar()
 
 func _ready() -> void:
 	# SI CAMBIA EL TAMAÑO DE LA VENTANA SE VUELVE A ENCUADRAR
@@ -33,11 +46,16 @@ func enfocar(c: Vector3, ancho: float, alto: float) -> void:
 	_alto = maxf(alto, ALTO_REF)
 	_ubicar()
 
+func _punto_de(nodo: Node3D) -> Vector3:
+	var p := nodo.global_position
+	return Vector3(p.x, p.y * 0.6, p.z)
+
 func _ubicar() -> void:
-	var atras := DIRECCION.normalized()
+	var atras := (DIRECCION_EDGE if _objetivo else DIRECCION).normalized()
 	position = centro + atras
 	look_at(centro)
-	position = centro + atras * _distancia()
+	_distancia_fija = 40.0 if _objetivo else _distancia()
+	position = centro + atras * _distancia_fija
 	_base = position
 	# AL ENCUADRAR UN NIVEL NUEVO DEJA DE ASOMARSE
 	if _asomo and _asomo.is_valid():
@@ -78,7 +96,17 @@ func sacudir(fuerza: float) -> void:
 	_fuerza = maxf(_fuerza, fuerza)
 
 func _process(delta: float) -> void:
-	if _mira != _mira_puesta or _acerca != _acerca_puesta:
+	if _objetivo and is_instance_valid(_objetivo) and _objetivo.visible:
+		# SE DESLIZA SUAVE HACIA EL CUBO (SI CAE AL AGUA, SE QUEDA MIRANDO DONDE ESTABA)
+		var hacia := _punto_de(_objetivo)
+		if hacia.y > Caida.AGUA * 0.6 + 0.5:
+			centro = centro.lerp(hacia, 1.0 - exp(-5.0 * delta))
+		var atras := DIRECCION_EDGE.normalized()
+		_base = centro + atras * _distancia_fija
+		var obj := centro + _mira
+		position = _base.lerp(obj, _acerca)
+		look_at(obj)
+	elif _mira != _mira_puesta or _acerca != _acerca_puesta:
 		_mira_puesta = _mira
 		_acerca_puesta = _acerca
 		var objetivo := centro + _mira
