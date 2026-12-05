@@ -1,6 +1,6 @@
 # Thin Ice
 
-Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **parado** hasta el agujero del hielo sin que el hielo delgado se rompa bajo su peso. Tiene **16 paquetes y 526 niveles**, desde puzles puros hasta un homenaje a *EDGE* (2008) con torres, escalones y prismas.
+Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **parado** hasta el agujero del hielo sin que el hielo delgado se rompa bajo su peso. Tiene **16 paquetes y 526 niveles**, desde puzles puros hasta Cumbres, que revive el gameplay de *EDGE* (2008): cámara isométrica, escalones, plataformas que se mueven y prismas.
 
 ## Cómo se juega
 
@@ -14,7 +14,7 @@ Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **pa
 - **Frágil (naranja):** aguanta el bloque acostado, pero si lo paras encima se cae con todo.
 - **Partidor (T):** parado encima, el bloque se parte en dos cubos. Se mueve uno a la vez y se vuelven a juntar al quedar lado a lado. Los cubos solo activan el interruptor suave.
 - **Prisma (Y):** un cubito de luz que flota sobre la nieve. Se recoge pasando por encima con cualquier parte del bloque y hay que recogerlos todos antes del hoyo. Cada uno hace al bloque un poco más rápido.
-- **Alturas (Cumbres):** las casillas pueden ser columnas de 1 a 3 pisos. El bloque es un cubo, sube de a **un** escalón, cae a cualquier altura y no puede quedar acostado entre dos alturas distintas.
+- **Cumbres (el gameplay de EDGE):** el bloque es un cubo y la cámara es **isométrica** y lo sigue. El tablero tiene alturas: el cubo sube de a **un** escalón y cae a cualquier altura. Las **plataformas que se mueven** (aristas celestes) van y vienen solas por su ruta y llevan al cubo si está encima. Los **bloques fantasma** (aristas amarillas) aparecen al pisar su interruptor. Las torres altas son paisaje: no se suben.
 - **Contra el reloj:** algunos niveles de Fácil, Intermedio y Difícil (uno de cada cuatro) tienen tiempo límite.
 - Terminar en el par o menos da ★★★. Al final sale un **rango** como en EDGE: **S+** (par exacto a toda velocidad), **S**, **A**, **B** o **C**, según movimientos y tiempo.
 
@@ -41,7 +41,7 @@ Nombres cortos, como los paquetes de Flow Free. En el menú se elige el modo y l
 | **Puentes** | 30 | Interruptores, puentes, el partidor y paredes (antes "Extensión") |
 | **Laboratorio** | 46 | Todas las mecánicas, una por una, de más fácil a más difícil (antes "Pruebas Ian") |
 | **Troll** | 30 | Casillas frágiles, interruptores de una sola vía y trampas |
-| **Cumbres** | 30 | El homenaje a EDGE: el bloque es un cubo, el tablero tiene torres y escalones, y hay prismas en lo alto |
+| **Cumbres** | 30 | El gameplay de EDGE: cámara isométrica, escalones, plataformas que se mueven, bloques fantasma y prismas. Los 8 primeros son hechos a mano (el 8 imita el nivel del video) |
 | **Prismas** | 30 | Recoge todos los prismas antes del hoyo |
 | **Portales** | 30 | Parado sobre un portal sales por su pareja |
 | **Pintura** | 30 | Pinta el bloque para abrir las puertas de ese color |
@@ -66,7 +66,8 @@ Nombres cortos, como los paquetes de Flow Free. En el menú se elige el modo y l
 ## Lo nuevo de esta versión
 
 1. Paquete **Cumbres** (homenaje a EDGE): alturas, escalones y prismas.
-2. Mecánica de **alturas**: columnas de 1 a 3 pisos, el bloque sube de a uno y cae con peso.
+2. Mecánica de **alturas**: columnas de varios pisos, el bloque sube de a uno y cae con peso.
+3b. **Plataformas que se mueven** y llevan al cubo, **bloques fantasma** que aparecen con un interruptor y **cámara isométrica** que sigue al cubo (Cumbres).
 3. Mecánica de **prismas**: recoger todos, cada uno acelera el bloque y suena más agudo.
 5. **Rango S+/S/A/B/C** al terminar cada nivel.
 6. **Movimiento fluido**: la flecha pulsada mientras rueda sale apenas termina; dejarla presionada hace al bloque seguir rodando.
@@ -217,7 +218,7 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 - [x] Prismas (homenaje a EDGE) y movimiento fluido con cola de teclas
 - [x] Hielo agrietado que se distingue, interruptores azul y naranja
 - [x] Paquetes Portales, Pintura y Cumbres; menú nuevo con páginas y miniaturas
-- [ ] Plataformas que se mueven (lo que le falta a Cumbres para ser EDGE del todo)
+- [x] Plataformas que se mueven y bloques fantasma (Cumbres al estilo EDGE)
 
 ### Coba
 
