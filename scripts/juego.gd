@@ -26,6 +26,11 @@ var entrando := 0.0           # SEGUNDOS QUE DURA LA ENTRADA DEL NIVEL
 var ayuda_puesta := false     # LA PISTA DE CONTROLES SOLO SE ESCRIBE UNA VEZ
 var fundido: Fundido
 var pausa: Pausa
+var moviles: Array = []        # PLATAFORMAS QUE SE MUEVEN (EDGE): {"casilla", "ruta", "paso"}
+var tic := 0                   # CUÁNTAS VECES SE HAN MOVIDO LAS PLATAFORMAS
+var plataformas_manual := false   # LAS PRUEBAS AUTOMÁTICAS LAS MUEVEN A MANO (avanzar_plataformas)
+var _reloj_tic := 0.0
+const PERIODO_TIC := 1.1       # SEGUNDOS ENTRE UN PASO Y EL SIGUIENTE DE LAS PLATAFORMAS
 var prismas_total := 0        # PRISMAS DEL NIVEL (EDGE): HAY QUE RECOGERLOS TODOS ANTES DEL HOYO
 var prismas := 0              # LOS QUE YA SE RECOGIERON
 
@@ -169,6 +174,22 @@ func cargar_nivel() -> void:
 				inicio = Vector2i(x, z)
 			elif letra == "M":
 				meta = Vector2i(x, z)
+	# PLATAFORMAS QUE SE MUEVEN: CADA UNA VA Y VIENE POR SU RUTA (CELDAS DE AGUA), UNA CASILLA POR PASO
+	moviles.clear()
+	tic = 0
+	_reloj_tic = 0.0
+	for m in datos.get("moviles", []):
+		var ruta: Array = m["ruta"]
+		var placa := preload("res://escenas/casilla.tscn").instantiate() as Casilla
+		var c0: Vector2i = ruta[0]
+		placa.position = Vector3(c0.x + 0.5, -0.15, c0.y + 0.5)
+		tablero.add_child(placa)
+		placa.configurar("N")
+		placa.elevar(int(m.get("altura", 0)))
+		placa.hacer_movil()
+		placa.entrar((c0.x + c0.y) * 0.035)
+		casillas[c0] = placa
+		moviles.append({"casilla": placa, "ruta": ruta, "paso": 0})
 	# PINTURAS Y PUERTAS DE COLOR; EL BLOQUE EMPIEZA SIN COLOR
 	var colores: Dictionary = datos.get("colores", {})
 	for c in colores:
@@ -189,6 +210,9 @@ func cargar_nivel() -> void:
 	for k in casillas.values():
 		mas_alta = maxi(mas_alta, k.altura)
 	camara.enfocar(Vector3(ancho / 2.0, mas_alta * 0.35, alto / 2.0), ancho, alto + mas_alta * 0.9)
+	# CUMBRES (EDGE): LA CÁMARA VA DE LADO, MÁS CERCA, Y SIGUE AL CUBO
+	camara.seguir(bloque if Niveles.pack == "cumbres" else null)
+	bloque.arcoiris(Niveles.pack == "cumbres")
 
 	volteos = 0
 	_mostrar_info()
@@ -246,6 +270,11 @@ func _process(delta: float) -> void:
 	elif estado == "jugando":
 		tiempo += delta   # AL CAERSE O GANAR EL RELOJ SE DETIENE
 		_mover_fluido(delta)
+		if not moviles.is_empty() and not plataformas_manual:
+			_reloj_tic += delta
+			if _reloj_tic >= PERIODO_TIC and not _en_movimiento():
+				_reloj_tic = 0.0
+				avanzar_plataformas()
 	quieto += delta
 	if datos.get("sin_caida", false) and volteos == 0 and quieto > 4.0 and not ayuda_puesta:
 		ayuda_puesta = true
@@ -742,6 +771,45 @@ func _hielo_que_falta() -> int:
 func _contar_hielo() -> void:
 	if datos.get("derretir_todo", false):
 		hud.ayuda(Idioma.t("faltan") % _hielo_que_falta())
+
+# ---------- PLATAFORMAS QUE SE MUEVEN (EDGE) ----------
+
+# EN QUÉ CASILLA DE SU RUTA ESTÁ UNA PLATAFORMA EN EL PASO t: VA HASTA EL FINAL Y VUELVE
+static func indice_ruta(n: int, t: int) -> int:
+	if n <= 1:
+		return 0
+	var k := t % (2 * (n - 1))
+	return k if k < n else 2 * (n - 1) - k
+
+# TODAS LAS PLATAFORMAS AVANZAN UNA CASILLA. SI EL CUBO ESTÁ ENCIMA, SE LO LLEVAN
+func avanzar_plataformas() -> void:
+	if moviles.is_empty() or estado != "jugando":
+		return
+	tic += 1
+	var encima := Vector2i(bloque.bx, bloque.bz)
+	var lleva: Dictionary = {}
+	ocupado = true
+	var tw := create_tween().set_parallel()
+	for m in moviles:
+		var ruta: Array = m["ruta"]
+		var antes: Vector2i = ruta[indice_ruta(ruta.size(), tic - 1)]
+		var ahora: Vector2i = ruta[indice_ruta(ruta.size(), tic)]
+		if antes == ahora:
+			continue
+		var placa: Casilla = m["casilla"]
+		casillas.erase(antes)
+		casillas[ahora] = placa
+		var destino := Vector3(ahora.x + 0.5, placa.position.y, ahora.y + 0.5)
+		tw.tween_property(placa, "position", destino, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if not partido and bloque.largo == 1 and antes == encima:
+			lleva = {"de": antes, "a": ahora}
+			tw.tween_property(bloque, "position", bloque.position + Vector3(ahora.x - antes.x, 0, ahora.y - antes.y), 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	sonidos.tocar("puente", 1.4)
+	await tw.finished
+	if not lleva.is_empty():
+		var a: Vector2i = lleva["a"]
+		bloque.colocar(a.x, a.y, "S")
+	ocupado = false
 
 # ---------- PRISMAS (EDGE) ----------
 

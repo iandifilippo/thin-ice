@@ -117,6 +117,8 @@ func elevar(h: int) -> void:
 	for hijo in get_children():
 		if hijo != malla and hijo != _prisma and hijo is Node3D and not (tipo == "M" and hijo.get_index() == get_child_count() - 1):
 			(hijo as Node3D).position.y += h
+	for hijo in malla.get_children():
+		(hijo as Node3D).position.y += h / 2.0
 	if _prisma:
 		_flotar_prisma()
 	_y = position.y
@@ -170,7 +172,13 @@ func sostiene() -> bool:
 static var _hielo_roto: ShaderMaterial   # EL MISMO HIELO, CON GRIETAS (SE HACE UNA SOLA VEZ)
 
 func actualizar() -> void:
-	visible = not roto and abierto
+	if _fantasma:
+		# PUENTE: ABIERTO SE VE LA PLACA; CERRADO, EL FANTASMA
+		visible = not roto
+		malla.visible = abierto
+		_fantasma.visible = not abierto
+	else:
+		visible = not roto and abierto
 	# CUANDO SOLO LE QUEDA UN GOLPE EL HIELO SE VE QUEBRADO (LAS GRIETAS LAS DIBUJA EL SHADER)
 	grieta.visible = false
 	if (tipo == "H" or tipo == "G") and mat_hielo is ShaderMaterial:
@@ -298,7 +306,10 @@ func desplomar() -> void:
 	tw.tween_property(self, "position:y", Caida.AGUA - 2.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(hide)
 
-# PUENTE: TABLAS MÁS OSCURAS. EMPIEZA CERRADO (ESCONDIDO BAJO EL AGUA)
+# PUENTE: TABLAS MÁS OSCURAS. CERRADO NO DESAPARECE: QUEDA UN BLOQUE FANTASMA (TRANSPARENTE CON LAS ARISTAS
+# DE LUZ, COMO EN EDGE) QUE MARCA DÓNDE VA A APARECER CUANDO SE PISE SU INTERRUPTOR
+var _fantasma: Node3D
+
 func _hacer_puente() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.58, 0.68, 0.86)
@@ -307,7 +318,7 @@ func _hacer_puente() -> void:
 	mat.emission = mat.albedo_color
 	mat.emission_energy_multiplier = 0.2
 	malla.material_override = mat
-	# DOS RANURAS PARA QUE SE VEA COMO TABLAS
+	# DOS RANURAS PARA QUE SE VEA COMO TABLAS (VAN DENTRO DE LA MALLA: APARECEN Y SE VAN CON ELLA)
 	for x in [-0.16, 0.16]:
 		var ranura := MeshInstance3D.new()
 		var caja := BoxMesh.new()
@@ -317,8 +328,53 @@ func _hacer_puente() -> void:
 		oscuro.albedo_color = Color(0.3, 0.36, 0.48)
 		ranura.material_override = oscuro
 		ranura.position = Vector3(x, 0.16, 0)
-		add_child(ranura)
+		malla.add_child(ranura)
+	_fantasma = Node3D.new()
+	add_child(_fantasma)
+	var cuerpo := MeshInstance3D.new()
+	var caja_f := BoxMesh.new()
+	caja_f.size = TAM * 0.98
+	cuerpo.mesh = caja_f
+	var vidrio := StandardMaterial3D.new()
+	vidrio.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vidrio.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	vidrio.albedo_color = Color(0.55, 0.8, 1.0, 0.1)
+	vidrio.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cuerpo.material_override = vidrio
+	cuerpo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fantasma.add_child(cuerpo)
+	_fantasma.add_child(Casilla.aristas(TAM * 0.98, Color(1.0, 0.85, 0.35), 0.022))
 	abierto = false
+
+# DOCE LISTONES DE LUZ EN LAS ARISTAS DE UNA CAJA (LOS BLOQUES FANTASMA Y LAS PLATAFORMAS QUE SE MUEVEN)
+static func aristas(tam: Vector3, color: Color, grueso := 0.025) -> Node3D:
+	var n := Node3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mat.disable_fog = true
+	var h := tam / 2.0
+	for eje in 3:
+		for a in [-1.0, 1.0]:
+			for b in [-1.0, 1.0]:
+				var m := MeshInstance3D.new()
+				var caja := BoxMesh.new()
+				var pos := Vector3.ZERO
+				if eje == 0:
+					caja.size = Vector3(tam.x, grueso, grueso)
+					pos = Vector3(0, a * h.y, b * h.z)
+				elif eje == 1:
+					caja.size = Vector3(grueso, tam.y, grueso)
+					pos = Vector3(a * h.x, 0, b * h.z)
+				else:
+					caja.size = Vector3(grueso, grueso, tam.z)
+					pos = Vector3(a * h.x, b * h.y, 0)
+				m.mesh = caja
+				m.material_override = mat
+				m.position = pos
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				n.add_child(m)
+	return n
 
 # EL DIBUJO DE ENCIMA: O = DISCO REDONDO, X = CRUZ, T = DOS CUADRITOS (EL BLOQUE PARTIDO)
 func _hacer_adorno() -> void:
@@ -381,19 +437,23 @@ func pulsar() -> void:
 	tw.tween_property(_adorno, "position:y", 0.17, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(mat, "emission_energy_multiplier", 0.55, 0.5)
 
-# EL PUENTE SUBE DEL AGUA AL ABRIRSE Y SE HUNDE AL CERRARSE
+# EL PUENTE SE MATERIALIZA DENTRO DE SU FANTASMA AL ABRIRSE Y SE DESHACE AL CERRARSE
 func poner_abierto(valor: bool) -> void:
 	if (tipo != "B" and tipo != "A") or abierto == valor:
 		return
 	abierto = valor
 	var tw := create_tween()
 	if abierto:
-		position.y = Caida.AGUA - 0.5
-		visible = true
-		tw.tween_property(self, "position:y", _y, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_fantasma.visible = false
+		malla.visible = true
+		malla.scale = Vector3(0.2, 0.2, 0.2)
+		tw.tween_property(malla, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
-		tw.tween_property(self, "position:y", Caida.AGUA - 0.5, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_callback(hide)
+		_fantasma.visible = true
+		tw.tween_property(malla, "scale", Vector3(0.05, 0.05, 0.05), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			malla.visible = abierto
+			malla.scale = Vector3.ONE)
 
 # ---------- PRUEBAS IAN ----------
 
@@ -633,3 +693,12 @@ func recoger_prisma() -> bool:
 	tw.chain().tween_callback(_prisma.queue_free)
 	Efectos.polvo(self, Vector3(0, 0.7, 0))
 	return true
+
+# ---------- PLATAFORMAS QUE SE MUEVEN (EDGE) ----------
+
+# UNA PLACA CON LAS ARISTAS DE LUZ: SE VE DE LEJOS QUE ES DISTINTA. juego.gd LA MUEVE POR SU RUTA
+func hacer_movil() -> void:
+	var alto := TAM.y + altura
+	var marco := Casilla.aristas(Vector3(TAM.x, alto, TAM.z) * 1.01, Color(0.45, 0.95, 1.0), 0.024)
+	marco.position.y = alto / 2.0 - TAM.y / 2.0
+	add_child(marco)
