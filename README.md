@@ -1,6 +1,6 @@
 # Thin Ice
 
-Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **parado** hasta el agujero del hielo sin que el hielo delgado se rompa bajo su peso.
+Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **parado** hasta el agujero del hielo sin que el hielo delgado se rompa bajo su peso. Tiene **17 paquetes y 556 niveles**, desde puzles puros hasta un homenaje a *EDGE* (2008) con torres, escalones y prismas.
 
 ## Cómo se juega
 
@@ -8,18 +8,22 @@ Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **pa
 - Ganas cuando el bloque entra **parado** al agujero del hielo (el del filo que brilla).
 - Si alguna parte del bloque queda sobre el agua, te caes.
 - **Nieve:** nunca se rompe. **Hielo:** aguanta dos aterrizajes. **Grieta:** aguanta uno. Las casillas se rompen cuando el bloque se va de ellas.
-- **Paredes:** no se pueden atravesar (solo en Extensión).
+- **Paredes:** no se pueden atravesar (en Puentes, Troll y Laboratorio).
 - **Interruptor suave (O):** se activa con cualquier parte del bloque. **Interruptor pesado (X):** solo si el bloque cae parado encima. Cada vez que se pisan, abren o cierran sus **puentes (B)**. Algunos interruptores solo abren y otros solo cierran: si pisas el equivocado toca reiniciar o dar toda la vuelta.
 - **Puente abierto (A):** empieza puesto y un interruptor lo puede hundir.
 - **Frágil (naranja):** aguanta el bloque acostado, pero si lo paras encima se cae con todo.
 - **Partidor (T):** parado encima, el bloque se parte en dos cubos. Se mueve uno a la vez y se vuelven a juntar al quedar lado a lado. Los cubos solo activan el interruptor suave.
-- Terminar en el par o menos da ★★★.
+- **Prisma (Y):** un cubito de luz que flota sobre la nieve. Se recoge pasando por encima con cualquier parte del bloque y hay que recogerlos todos antes del hoyo. Cada uno hace al bloque un poco más rápido.
+- **Alturas (Cumbres):** las casillas pueden ser columnas de 1 a 3 pisos. El bloque es un cubo, sube de a **un** escalón, cae a cualquier altura y no puede quedar acostado entre dos alturas distintas.
+- **Derrumbe:** desde el primer movimiento el hielo se hunde anillo por anillo detrás del bloque, desde el inicio. El anillo siguiente tiembla para avisar. Hay que correr.
+- **Contra el reloj:** algunos niveles de Fácil, Intermedio y Difícil (uno de cada cuatro) tienen tiempo límite.
+- Terminar en el par o menos da ★★★. Al final sale un **rango** como en EDGE: **S+** (par exacto a toda velocidad), **S**, **A**, **B** o **C**, según movimientos y tiempo.
 
 ## Controles
 
 | Tecla | Acción |
 |---|---|
-| W A S D o flechas | Voltear el bloque (la cámara es fija) |
+| W A S D o flechas | Voltear el bloque (la cámara es fija). Si se pulsa mientras rueda, el movimiento queda guardado y sale apenas termina; si se deja presionada, sigue rodando |
 | R | Reiniciar el nivel |
 | F11 | Pantalla completa |
 | Espacio | Cambiar de cubo (bloque partido) / siguiente nivel |
@@ -28,16 +32,74 @@ Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **pa
 
 ## Modos
 
-- **Fácil:** 30 niveles de pura nieve.
-- **Intermedio:** 30 niveles que van presentando el hielo y, más adelante, unas pocas grietas, con nieve donde apoyarse.
-- **Difícil:** 30 niveles con hielo y grietas.
-- En Fácil, Intermedio y Difícil los niveles van de más fácil a más difícil.
-- Los interruptores y los puentes ya salen en esos tres modos (sin el partidor): en Fácil desde el nivel 15, en Intermedio desde el 6 y en Difícil desde el 4, solo en algunos niveles.
-- **Reto:** 30 niveles contra el reloj.
-- **Extensión:** 30 niveles con interruptores, puentes, el partidor y paredes. En los del partidor los dos cubos tienen que ayudarse.
-- En el menú se elige el modo y luego el nivel; cada nivel muestra las estrellas ganadas. En **Settings / Ajustes** se cambia el idioma y el volumen.
-- **Troll:** 30 niveles muy difíciles con casillas frágiles, interruptores de una sola vía y trampas.
-- **Pruebas Ian:** 46 niveles para probar mecánicas nuevas: derretir todo el hielo, hielo resbaloso, portales, puertas de color y el bloque que cambia de tamaño (la brasa lo derrite, la escarcha lo hace crecer y el hoyo pide un tamaño).
+Nombres cortos, como los paquetes de Flow Free. En el menú se elige el modo y luego el nivel (30 por página); cada nivel muestra sus estrellas y, al señalarlo, un dibujo del tablero y la mejor marca.
+
+| Modo | Niveles | De qué va |
+|---|---|---|
+| **Fácil** | 40 | Solo nieve; uno de cada cuatro es contra el reloj |
+| **Intermedio** | 40 | Hielo que se gasta, algunas grietas; uno de cada cuatro contra el reloj |
+| **Difícil** | 40 | Hielo quebrado, sin segundas oportunidades; uno de cada cuatro contra el reloj |
+| **Puentes** | 30 | Interruptores, puentes, el partidor y paredes (antes "Extensión") |
+| **Laboratorio** | 46 | Todas las mecánicas, una por una, de más fácil a más difícil (antes "Pruebas Ian") |
+| **Troll** | 30 | Casillas frágiles, interruptores de una sola vía y trampas |
+| **Cumbres** | 30 | El homenaje a EDGE: el bloque es un cubo, el tablero tiene torres y escalones, y hay prismas en lo alto |
+| **Prismas** | 30 | Recoge todos los prismas antes del hoyo |
+| **Derrumbe** | 30 | El hielo se hunde detrás de ti, como en TNT Run |
+| **Portales** | 30 | Parado sobre un portal sales por su pareja |
+| **Pintura** | 30 | Pinta el bloque para abrir las puertas de ese color |
+| **Resbaloso** | 30 | Hielo brillante: resbalas hasta frenar |
+| **Deshielo** | 30 | Derrite hasta el último hielo: cada casilla una sola vez |
+| **Forja** | 30 | La brasa encoge el bloque, la escarcha lo agranda, el hoyo pide un tamaño |
+| **Manía 6×6** | 30 | Puzles puros en un tablero de 6×6 |
+| **Manía 8×8** | 30 | Puzles puros en un tablero de 8×8 |
+| **Manía 10×10** | 30 | Puzles puros en un tablero de 10×10 |
+| **Mis niveles** | — | Los que haces en el modo creativo; se comparten con un código |
+
+- En todos los paquetes los niveles van de más fácil a más difícil y el **par** es el camino más corto, sacado con un buscador que prueba todos los movimientos (`herramientas/` y los generadores de cada paquete).
+- Los metales del bloque se desbloquean con las estrellas de todos los modos (45, 150, 330, 600 y 1000).
+- El progreso se guarda por nombre de nivel: al renombrar o mover paquetes las estrellas y marcas se migran solas (`scripts/nombres_viejos.gd`).
+
+## Inspiración
+
+- **EDGE** (Mobigame, 2008): el cubo que trepa escalones, los prismas, el rango por tiempo y la sensación de ir siempre al borde. Ese tipo de juego desapareció y Cumbres es nuestra manera de revivirlo.
+- **Bloxorz**: el bloque de 1×1×2 que se voltea, los interruptores y los puentes.
+- **TNT Run**: el piso que se cae detrás de ti (Derrumbe).
+- **Flow Free**: paquetes cortos con nombre simple y los "Mania" por tamaño de tablero.
+
+## Lo nuevo de esta versión
+
+1. Paquete **Cumbres** (homenaje a EDGE): alturas, escalones y prismas.
+2. Mecánica de **alturas**: columnas de 1 a 3 pisos, el bloque sube de a uno y cae con peso.
+3. Mecánica de **prismas**: recoger todos, cada uno acelera el bloque y suena más agudo.
+4. Mecánica de **derrumbe** (TNT Run) con el anillo siguiente temblando.
+5. **Rango S+/S/A/B/C** al terminar cada nivel.
+6. **Movimiento fluido**: la flecha pulsada mientras rueda sale apenas termina; dejarla presionada hace al bloque seguir rodando.
+7. Volteo un poco más rápido.
+8. Paquetes **Prismas, Derrumbe, Portales, Pintura, Resbaloso, Deshielo, Forja, Manía 6×6, 8×8 y 10×10** (300 niveles nuevos).
+9. **Reto** repartido en Fácil, Intermedio y Difícil: uno de cada cuatro niveles es contra el reloj.
+10. **Extensión → Puentes** y **Pruebas Ian → Laboratorio**, con nombres cortos para todos los modos.
+11. Migración automática de estrellas y marcas al mover paquetes.
+12. Menú de modos en **rejilla de 18 tarjetas** con la descripción debajo (ningún texto se sale).
+13. Selección de niveles **por páginas** en vez de scroll.
+14. **Dibujo chiquito del nivel** al señalarlo, con su par, su tiempo límite y su mejor marca.
+15. En Ajustes, el bloque de la isla **se pinta del metal** que se está mirando.
+16. Ajuste de **Gráficos** (auto / altos / bajos) con escala de resolución 3D.
+17. Ajuste de **Nieve** (sí / no).
+18. Las teclas explicadas en Ajustes.
+19. Cambiar el idioma o borrar el progreso **ya no recarga la escena** (se traba menos).
+20. El **hielo agrietado se distingue** de lejos (escarcha, hundido, fracturas anchas); el sano es liso.
+21. Polvo de hielo al agrietarse una placa.
+22. **Interruptores** azul (redondo, con aro) y naranja (de cruz) que se ven de lejos.
+23. **Partículas redondas**: nieve, polvo, rocío y pedazos de hielo; nada de cuadritos.
+24. Salpicadura nueva: columna, gotas de lado, rocío y dos ondas.
+25. **Agua sin cuadros**: luz blanda de ruido, destellos sueltos, sin manchas de reflejo.
+26. **Sombra** del bloque más definida, con la luz desde arriba a la derecha.
+27. HUD: el nombre del nivel se corta con puntos suspensivos; los avisos largos se parten en dos líneas.
+28. HUD: contador de prismas.
+29. Sonidos nuevos: campanita del prisma y retumbo del derrumbe.
+30. Tiempo límite visible en la lista de niveles (⏱).
+31. Umbrales de metales ajustados a los 556 niveles.
+32. Generadores y buscadores de solución para cada paquete nuevo, y prueba automática que juega los 556 niveles.
 
 ## Renderizador y web
 
@@ -52,7 +114,9 @@ La idea del juego en una imagen: **un bloque de acero macizo avanzando de noche 
 - **La meta** es un agujero en el hielo con agua negra adentro y un filo de luz del color de la aurora.
 - **La noche**: cielo con estrellas, vía láctea y dos cortinas de aurora (`materiales/cielo.gdshader`); agua oscura que refleja la aurora a lo lejos (`materiales/agua.gdshader`); una luz suave en el agua debajo del tablero, como si el hielo la dejara pasar. Cada modo tiene su aurora (`scripts/ambiente.gd`).
 - **La interfaz** casi no tiene cajas: texto blanco con sombra suave sobre el juego, Unbounded para títulos y números y Sora para el resto. El menú tiene de fondo la misma noche en 3D con una isla y el bloque (`scripts/vitrina.gd`).
-- Cada modo es una región de una expedición polar y sus niveles se llaman según el lugar: **la costa** (Fácil), **el lago** (Intermedio), **la fractura** (Difícil), **la tormenta** (Reto), **la estación** (Extensión), **el espejismo** (Troll) y **el laboratorio** (Pruebas Ian).
+- **Las columnas** de Cumbres son la misma losa estirada hacia abajo, con el canto degradado en todo el alto; los prismas son cubitos biselados con luz propia que giran y recorren el arcoíris.
+- **El hielo agrietado se nota**: la placa se escarcha, se hunde un pelo y le salen fracturas anchas con el filo blanco; el hielo sano es liso y azul.
+- **Rendimiento**: el 3D se dibuja a lo sumo a 1920 de ancho (en una pantalla Retina se dibujaba cuatro veces más grande de lo necesario). Se cambia en Ajustes → Gráficos.
 
 Todo es shader y geometría hecha en código: no hay texturas descargadas. Funciona con el renderizador Compatibility.
 
@@ -110,7 +174,7 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 | Integrante | Rama | Se encarga de |
 |---|---|---|
 | Matheus Aponte | `rama-matheus` | Niveles Intermedios, Pitch Deck e itch.io |
-| Ian Di Filippo | `rama-ian` | Mecánicas nuevas y niveles de Extensión |
+| Ian Di Filippo | `rama-ian` | Mecánicas nuevas, Cumbres y Puentes |
 | Juan Coba | `rama-coba` | Shaders, ambiente y música |
 | Stephanie Ortiz | `rama-stephanie` | Interfaz y pruebas (QA) |
 
@@ -130,6 +194,10 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 - [x] Códigos para compartir niveles de Mis niveles
 - [x] Nombres nuevos de los niveles, una región por modo
 - [x] Referencias en video en el README
+- [x] Alturas y escalones (la mecánica de Cumbres), rango S/A/B/C
+- [x] Paquetes Prismas, Resbaloso, Deshielo, Forja y los tres Manía
+- [x] Rendimiento: escala 3D y menú sin recargar
+- [ ] Probar Cumbres jugándolo de punta a punta
 
 ### Ian
 
@@ -150,6 +218,10 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 - [x] Mejor marca por nivel (movimientos y tiempo)
 - [x] Estética nueva: bloque de acero, placas biseladas, noche polar con aurora
 - [x] HUD sin cajas, menú con fondo 3D y letras nuevas
+- [x] Prismas (homenaje a EDGE) y movimiento fluido con cola de teclas
+- [x] Hielo agrietado que se distingue, interruptores azul y naranja
+- [x] Paquetes Portales, Pintura y Cumbres; menú nuevo con páginas y miniaturas
+- [ ] Plataformas que se mueven (lo que le falta a Cumbres para ser EDGE del todo)
 
 ### Coba
 
@@ -159,6 +231,10 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 - [x] Música de fondo con licencia libre
 - [x] Cielo de un color distinto en cada modo
 - [x] Colores del bloque que se desbloquean con estrellas
+- [x] Partículas redondas, salpicadura nueva y agua sin cuadros
+- [x] Derrumbe (TNT Run) con su paquete, y el rango al terminar
+- [x] Reparto de Reto en los tres modos y migración del progreso
+- [ ] Música distinta para Cumbres y Derrumbe
 
 ### Stephanie
 
@@ -169,7 +245,7 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 - [x] Menú que cabe en cualquier ventana, con un color por modo
 - [x] Victoria con mejor marca y aviso de récord
 - [x] HUD y opciones (idioma y volumen)
-- [ ] Pruebas de todo el juego
+- [ ] Pruebas de todo el juego (los 556 niveles pasan la prueba automática; falta jugarlos a mano)
 
 ### Por decidir en grupo
 
