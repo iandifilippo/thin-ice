@@ -70,6 +70,17 @@ static func _cargar() -> void:
 # SI EL NOMBRE NUEVO YA TIENE ALGO, SE QUEDA LO MEJOR DE LOS DOS
 static func _migrar() -> void:
 	var cambio := false
+	# 1. PAQUETES QUE CAMBIARON DE NOMBRE: SE MUEVE LA SECCIÓN ENTERA
+	for viejo in NombresViejos.PAQUETES_VIEJOS:
+		var nuevo: String = NombresViejos.PAQUETES_VIEJOS[viejo]
+		for sufijo in ["", "_marcas"]:
+			if _cfg.has_section(viejo + sufijo):
+				for clave in _cfg.get_section_keys(viejo + sufijo):
+					if not _cfg.has_section_key(nuevo + sufijo, clave):
+						_cfg.set_value(nuevo + sufijo, clave, _cfg.get_value(viejo + sufijo, clave))
+				_cfg.erase_section(viejo + sufijo)
+				cambio = true
+	# 2. NIVELES QUE CAMBIARON DE NOMBRE
 	for pack in NombresViejos.TABLA:
 		var tabla: Dictionary = NombresViejos.TABLA[pack]
 		for viejo in tabla:
@@ -85,5 +96,17 @@ static func _migrar() -> void:
 					_cfg.set_value(marcas, nuevo, _cfg.get_value(marcas, viejo))
 				_cfg.erase_section_key(marcas, viejo)
 				cambio = true
+	# 3. LOS NIVELES DE RETO QUE SE FUERON A OTRO PAQUETE
+	for nombre in NombresViejos.MOVIDOS:
+		var destino: String = NombresViejos.MOVIDOS[nombre]
+		if _cfg.has_section_key("reto", nombre):
+			_cfg.set_value(destino, nombre, maxi(int(_cfg.get_value("reto", nombre)), int(_cfg.get_value(destino, nombre, 0))))
+			_cfg.erase_section_key("reto", nombre)
+			cambio = true
+		if _cfg.has_section_key("reto_marcas", nombre):
+			if not _cfg.has_section_key(destino + "_marcas", nombre):
+				_cfg.set_value(destino + "_marcas", nombre, _cfg.get_value("reto_marcas", nombre))
+			_cfg.erase_section_key("reto_marcas", nombre)
+			cambio = true
 	if cambio:
 		_cfg.save(RUTA)

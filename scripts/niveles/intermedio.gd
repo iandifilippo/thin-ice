@@ -8,8 +8,8 @@ extends RefCounted
 # O = INTERRUPTOR REDONDO (CUALQUIER PARTE DEL BLOQUE),  X = DE CRUZ (SOLO PARADO),  B = PUENTE QUE EMPIEZA CERRADO
 # "interruptores" DICE QUÉ PUENTES MUEVE CADA UNO (x, z)
 
-const LISTA := [
-	{
+# CADA CUATRO NIVELES HAY UNO CONTRA EL RELOJ ("tiempo" EN SEGUNDOS): LOS QUE ANTES FORMABAN EL PAQUETE RETO
+const LISTA := [	{
 		"nombre": "Primer hielo",
 		"par": 10,
 		"filas": [
@@ -47,6 +47,19 @@ const LISTA := [
 			".NNN..NN",
 			".NHN..NN",
 			".IHH....",
+		],
+	},
+	{
+		"nombre": "Reloj de arena",
+		"par": 18,
+		"tiempo": 60,
+		"filas": [
+			"NHNN..NHNNM",
+			"NNNHGNHNH..",
+			"......NGNN.",
+			"......NGNN.",
+			"NNNHGNHNH..",
+			"NHNN..NHNNI",
 		],
 	},
 	{
@@ -88,6 +101,19 @@ const LISTA := [
 		"interruptores": {
 			Vector2i(0, 3): [Vector2i(1, 2)],
 		},
+	},
+	{
+		"nombre": "Prisa helada",
+		"par": 18,
+		"tiempo": 60,
+		"filas": [
+			"HNNNNNH",
+			"M.H.H.I",
+			"NHN.NHN",
+			"NHHHHHN",
+			"N.NNN.N",
+			"NNHNHNN",
+		],
 	},
 	{
 		"nombre": "Poza helada",
@@ -132,6 +158,21 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Blanco total",
+		"par": 19,
+		"tiempo": 60,
+		"filas": [
+			".M........",
+			".NNNNN...N",
+			"HNN.HN.NNN",
+			"NH..NGNNNN",
+			"NH..NGNNNN",
+			"HNN.HN.NNN",
+			".NNNNN...N",
+			".I........",
+		],
+	},
+	{
 		"nombre": "Hielo que cede",
 		"par": 15,
 		"filas": [
@@ -174,6 +215,18 @@ const LISTA := [
 			".........N.N.",
 			"....NN...N.NN",
 			"....NINNNHNNN",
+		],
+	},
+	{
+		"nombre": "Minuto final",
+		"par": 19,
+		"tiempo": 60,
+		"filas": [
+			".HNHNH.",
+			"NNN.NNN",
+			"NIH.HMN",
+			"HNGGGNH",
+			".NN.NN.",
 		],
 	},
 	{
@@ -228,6 +281,19 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Tic tac",
+		"par": 19,
+		"tiempo": 60,
+		"filas": [
+			"...NNNNNN",
+			"NNH..N.G.",
+			".NHHHINN.",
+			".NNMHHHN.",
+			".G.N..HNN",
+			"NNNNNN...",
+		],
+	},
+	{
 		"nombre": "Río dormido",
 		"par": 18,
 		"filas": [
@@ -270,6 +336,20 @@ const LISTA := [
 			"NNNGNHNHNNHH..",
 			"NNNN......NNH.",
 			"NN.NHNGNNN.H..",
+		],
+	},
+	{
+		"nombre": "Viento en contra",
+		"par": 20,
+		"tiempo": 60,
+		"filas": [
+			"..NN.NN..",
+			".NNNNNNN.",
+			".NI...MN.",
+			"NNNH.HNNN",
+			".HHG.GHH.",
+			"NNGN.NGNN",
+			"...NNN...",
 		],
 	},
 	{
@@ -322,6 +402,18 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Vuelta rápida",
+		"par": 20,
+		"tiempo": 60,
+		"filas": [
+			"N..NNHHN.",
+			"NHMNNN..N",
+			"NHGH.HGHN",
+			"N..NNNIHN",
+			".NHHNN..N",
+		],
+	},
+	{
 		"nombre": "Deshielo",
 		"par": 21,
 		"filas": [
@@ -364,6 +456,20 @@ const LISTA := [
 			"....NN.....HN",
 			"GN..NNHNNHNNN",
 			"MNNNNNNNHHHN.",
+		],
+	},
+	{
+		"nombre": "Ojo de la tormenta",
+		"par": 20,
+		"tiempo": 60,
+		"filas": [
+			"....NNMNN",
+			".NH.NHN.N",
+			"NNNNHHN.N",
+			"H.NN.....",
+			"NNNNHHN.N",
+			".NH.NHN.N",
+			"....NNINN",
 		],
 	},
 	{
@@ -419,6 +525,19 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Paso ligero",
+		"par": 20,
+		"tiempo": 55,
+		"filas": [
+			"NNNM..INNN",
+			"NG..NN..GN",
+			"NHNNNNNNHN",
+			"HH.NNNN.HH",
+			"NNGN..NGNN",
+			".GNN..NNG.",
+		],
+	},
+	{
 		"nombre": "Bajo cero",
 		"par": 24,
 		"filas": [
@@ -461,6 +580,18 @@ const LISTA := [
 			"NH..NI....GN",
 			".N..NN...NNN",
 			"NHNHNHHGHHNN",
+		],
+	},
+	{
+		"nombre": "Granizo",
+		"par": 20,
+		"tiempo": 55,
+		"filas": [
+			"..NNGGNN..",
+			".HNG..GNH.",
+			"NNNH..HNNN",
+			"HHHH..HHHH",
+			"...M..I...",
 		],
 	},
 ]

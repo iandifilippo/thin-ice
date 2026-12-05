@@ -6,8 +6,8 @@ extends RefCounted
 # O = INTERRUPTOR REDONDO (CUALQUIER PARTE DEL BLOQUE),  X = DE CRUZ (SOLO PARADO),  B = PUENTE QUE EMPIEZA CERRADO
 # "interruptores" DICE QUÉ PUENTES MUEVE CADA UNO (x, z)
 
-const LISTA := [
-	{
+# CADA CUATRO NIVELES HAY UNO CONTRA EL RELOJ ("tiempo" EN SEGUNDOS): LOS QUE ANTES FORMABAN EL PAQUETE RETO
+const LISTA := [	{
 		"nombre": "Red de grietas",
 		"par": 22,
 		"filas": [
@@ -47,6 +47,18 @@ const LISTA := [
 			"..GN.....N.N.",
 			"..GN.....NNNN",
 			".........NNNN",
+		],
+	},
+	{
+		"nombre": "Cronómetro",
+		"par": 20,
+		"tiempo": 55,
+		"filas": [
+			"NMNH..HNIN",
+			"..HH..HH..",
+			"NHHNNNNHHN",
+			".H.NHHN.H.",
+			".N......N.",
 		],
 	},
 	{
@@ -98,6 +110,18 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Segundos contados",
+		"par": 21,
+		"tiempo": 55,
+		"filas": [
+			"N.NNH.NI",
+			"HNNNHHNN",
+			"N.NGGN.N",
+			"NNHHNNNH",
+			"MN.HNN.N",
+		],
+	},
+	{
 		"nombre": "Una oportunidad",
 		"par": 24,
 		"filas": [
@@ -139,6 +163,20 @@ const LISTA := [
 			"NNN.....HGN",
 			"MGNNHN..NGN",
 			"....GHHNNHN",
+		],
+	},
+	{
+		"nombre": "Al límite",
+		"par": 22,
+		"tiempo": 55,
+		"filas": [
+			"HNNI....",
+			"NNHN.NHN",
+			"N.HNN.NN",
+			"NN.NN.NN",
+			"NN.NNH.N",
+			"NHN.NHNN",
+			"....MNNH",
 		],
 	},
 	{
@@ -188,6 +226,18 @@ const LISTA := [
 		],
 	},
 	{
+		"nombre": "Sin respiro",
+		"par": 22,
+		"tiempo": 55,
+		"filas": [
+			".NGG.GGN.",
+			"NNH...HNN",
+			".HNNGNNH.",
+			"NMH...HIN",
+			"NNNNHNNNN",
+		],
+	},
+	{
 		"nombre": "Reacción en cadena",
 		"par": 25,
 		"filas": [
@@ -228,6 +278,20 @@ const LISTA := [
 		"interruptores": {
 			Vector2i(8, 0): [Vector2i(6, 1)],
 		},
+	},
+	{
+		"nombre": "Torbellino",
+		"par": 22,
+		"tiempo": 55,
+		"filas": [
+			"M.HNH.I",
+			"N.N.N.N",
+			"NNHHHNN",
+			"H.NNN.H",
+			"NNHGHNN",
+			"GHN.NHG",
+			"NH...HN",
+		],
 	},
 	{
 		"nombre": "A la deriva",
@@ -274,6 +338,18 @@ const LISTA := [
 		],
 	},
 	{
+		"nombre": "Relámpago",
+		"par": 22,
+		"tiempo": 50,
+		"filas": [
+			".HNHNN.N",
+			".NIN.GNG",
+			"HGNHHNGH",
+			"GNG.NMN.",
+			"N.NNHNH.",
+		],
+	},
+	{
 		"nombre": "Bajo presión",
 		"par": 29,
 		"filas": [
@@ -313,6 +389,21 @@ const LISTA := [
 			"..G..........NN",
 			"GHNG.........HG",
 			"GHHNGNNHNGNGHGN",
+		],
+	},
+	{
+		"nombre": "Por un pelo",
+		"par": 22,
+		"tiempo": 50,
+		"filas": [
+			"NNM.HNN",
+			"NHHNNNN",
+			"N.NNGN.",
+			"H..G...",
+			"H..G...",
+			"N.NNGN.",
+			"NHHNNNN",
+			"NNI.HNN",
 		],
 	},
 	{
@@ -364,6 +455,21 @@ const LISTA := [
 		],
 	},
 	{
+		"nombre": "Tiempo extra",
+		"par": 24,
+		"tiempo": 55,
+		"filas": [
+			"NNIN..NMNN",
+			"HNHN..NHNH",
+			"HNH....HNH",
+			"N........N",
+			"NNNNHHNNNN",
+			"..NNNNNN..",
+			".NHN..NHN.",
+			"..N....N..",
+		],
+	},
+	{
 		"nombre": "La fractura",
 		"par": 33,
 		"filas": [
@@ -406,6 +512,18 @@ const LISTA := [
 		"interruptores": {
 			Vector2i(5, 6): [Vector2i(13, 4), Vector2i(13, 5)],
 		},
+	},
+	{
+		"nombre": "Ventarrón",
+		"par": 24,
+		"tiempo": 50,
+		"filas": [
+			"I.HNHHH",
+			"H.H.NNN",
+			"HNN.NNH",
+			"NNN.H.H",
+			"HHHNH.M",
+		],
 	},
 	{
 		"nombre": "Rompehielos",
@@ -456,6 +574,18 @@ const LISTA := [
 			"NGNHHNNNHG...G",
 			"NMHHNN.......H",
 			"GH..GGNGGNNGGN",
+		],
+	},
+	{
+		"nombre": "Calma",
+		"par": 24,
+		"tiempo": 50,
+		"filas": [
+			"H.HNNNNH.H",
+			"MHHH..HHHI",
+			"NNNN..NNNN",
+			"NG......GN",
+			"NN......NN",
 		],
 	},
 ]

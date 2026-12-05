@@ -5,16 +5,15 @@ extends RefCounted
 # LA PIEL ELEGIDA SE GUARDA EN user://ajustes.cfg
 
 const RUTA := "user://ajustes.cfg"
-const PACKS := ["facil", "intermedio", "dificil", "reto", "extension", "troll", "pruebas"]
 
 # CADA METAL: SU NOMBRE (CLAVE DE idioma.gd), LAS ESTRELLAS QUE PIDE, EL TONO DE LAS ARISTAS Y EL DEL CUERPO
 const LISTA := [
 	{"id": "piel_acero", "estrellas": 0, "claro": Color(0.85, 0.87, 0.9), "oscuro": Color(0.5, 0.52, 0.56)},
-	{"id": "piel_cobre", "estrellas": 30, "claro": Color(1.0, 0.72, 0.52), "oscuro": Color(0.55, 0.26, 0.15)},
-	{"id": "piel_titanio", "estrellas": 90, "claro": Color(0.72, 0.78, 1.0), "oscuro": Color(0.2, 0.22, 0.42)},
-	{"id": "piel_oro", "estrellas": 180, "claro": Color(1.0, 0.9, 0.58), "oscuro": Color(0.66, 0.46, 0.12)},
-	{"id": "piel_cromo", "estrellas": 300, "claro": Color(0.97, 0.98, 1.0), "oscuro": Color(0.72, 0.74, 0.78)},
-	{"id": "piel_hierro", "estrellas": 450, "claro": Color(0.48, 0.48, 0.5), "oscuro": Color(0.08, 0.08, 0.09)},
+	{"id": "piel_cobre", "estrellas": 45, "claro": Color(1.0, 0.72, 0.52), "oscuro": Color(0.55, 0.26, 0.15)},
+	{"id": "piel_titanio", "estrellas": 150, "claro": Color(0.72, 0.78, 1.0), "oscuro": Color(0.2, 0.22, 0.42)},
+	{"id": "piel_oro", "estrellas": 330, "claro": Color(1.0, 0.9, 0.58), "oscuro": Color(0.66, 0.46, 0.12)},
+	{"id": "piel_cromo", "estrellas": 1000, "claro": Color(0.97, 0.98, 1.0), "oscuro": Color(0.72, 0.74, 0.78)},
+	{"id": "piel_hierro", "estrellas": 1000, "claro": Color(0.48, 0.48, 0.5), "oscuro": Color(0.08, 0.08, 0.09)},
 ]
 
 static var _elegida := -1
@@ -43,7 +42,7 @@ static func libre(i: int) -> bool:
 # TODAS LAS ESTRELLAS GANADAS EN LOS MODOS DEL JUEGO
 static func estrellas() -> int:
 	var suma := 0
-	for pack in PACKS:
+	for pack in Niveles.paquetes():
 		suma += Progreso.total(pack, Niveles.lista_de(pack).size())
 	return suma
 

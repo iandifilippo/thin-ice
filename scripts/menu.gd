@@ -5,7 +5,8 @@ extends Control
 
 # EL JUEGO SE CARGA AL ABRIR EL MENÚ Y NO AL HACER CLIC
 const JUEGO := preload("res://escenas/juego.tscn")
-const MODOS := ["facil", "intermedio", "dificil", "reto", "extension", "troll", "pruebas", "mios"]
+# LOS MODOS SON LOS PAQUETES DE niveles.gd MÁS "mios" (LOS DEL JUGADOR)
+static var MODOS: Array = Niveles.paquetes() + ["mios"]
 const TITULO := "THIN ICE"
 const BARRA_ABAJO := 44.0   # FRANJA LIBRE ABAJO: AHÍ VIVE EL TEXTO DEL VOLUMEN (musica.gd)
 

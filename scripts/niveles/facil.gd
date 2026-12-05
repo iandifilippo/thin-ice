@@ -6,8 +6,8 @@ extends RefCounted
 # O = INTERRUPTOR REDONDO (CUALQUIER PARTE DEL BLOQUE),  X = DE CRUZ (SOLO PARADO),  B = PUENTE QUE EMPIEZA CERRADO
 # "interruptores" DICE QUÉ PUENTES MUEVE CADA UNO (x, z)
 
-const LISTA := [
-	{
+# CADA CUATRO NIVELES HAY UNO CONTRA EL RELOJ ("tiempo" EN SEGUNDOS): LOS QUE ANTES FORMABAN EL PAQUETE RETO
+const LISTA := [	{
 		"nombre": "Primera huella",
 		"par": 5,
 		"sin_caida": true,
@@ -37,6 +37,20 @@ const LISTA := [
 			".NNNMN",
 			"...NIN",
 			"...NNN",
+		],
+	},
+	{
+		"nombre": "Primer viento",
+		"par": 14,
+		"tiempo": 60,
+		"filas": [
+			"NN...HH......",
+			"NIHHGGH.G.H..",
+			"NNHHGHHHHHHHH",
+			"HG.H.G.H..GHH",
+			"........GMHHH",
+			"........HHHHG",
+			"........HGH..",
 		],
 	},
 	{
@@ -73,6 +87,20 @@ const LISTA := [
 			"...NNNNNN",
 			"NNNN..NNN",
 			"NNMNNNNNN",
+		],
+	},
+	{
+		"nombre": "Dos caminos",
+		"par": 14,
+		"tiempo": 55,
+		"filas": [
+			".........GH.H",
+			".H......HMHHG",
+			".NNG......HHH",
+			"HNIGHH.....HH",
+			".NNHHH...HHHH",
+			".H.HHGHHGHHHH",
+			"...HH.H.H.HHH",
 		],
 	},
 	{
@@ -113,6 +141,19 @@ const LISTA := [
 		],
 	},
 	{
+		"nombre": "El rodeo",
+		"par": 15,
+		"tiempo": 50,
+		"filas": [
+			"....GGHGGHHHH",
+			"..GHHHHH..GHH",
+			"..HHHH...HHMG",
+			"HHHH.......G.",
+			"HHI..........",
+			"HHHH.........",
+		],
+	},
+	{
 		"nombre": "Vaivén",
 		"par": 17,
 		"filas": [
@@ -150,6 +191,20 @@ const LISTA := [
 			"...NN.NNNN",
 			"NNNMN.NNNN",
 			"NNNNNNNNNN",
+		],
+	},
+	{
+		"nombre": "Sin regreso",
+		"par": 16,
+		"tiempo": 45,
+		"filas": [
+			"......MHHHHHG",
+			".......HH.HGH",
+			"............H",
+			".H..........H",
+			".NN.G......GG",
+			".NIHGGHHHGHHH",
+			"HNN.GHHGHHHHH",
 		],
 	},
 	{
@@ -200,6 +255,18 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Frente frío",
+		"par": 19,
+		"tiempo": 40,
+		"filas": [
+			".GI......G.",
+			"GMHHG.G.GNH",
+			".GHGNNNHNHH",
+			"..GNGNH.GNG",
+			"...HNNHHGG.",
+		],
+	},
+	{
 		"nombre": "Bahía quieta",
 		"par": 20,
 		"filas": [
@@ -244,6 +311,18 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Cuenta regresiva",
+		"par": 13,
+		"tiempo": 50,
+		"filas": [
+			".NNHHMN",
+			"GHNN..N",
+			".HHHH.H",
+			"GHNN..N",
+			".NNHHIN",
+		],
+	},
+	{
 		"nombre": "Islote",
 		"par": 23,
 		"filas": [
@@ -285,6 +364,20 @@ const LISTA := [
 			"NM...NN",
 			"NNNNNNN",
 			"NNNNNNN",
+		],
+	},
+	{
+		"nombre": "Contrarreloj",
+		"par": 16,
+		"tiempo": 60,
+		"filas": [
+			"..HNNNNH..",
+			".NHI..MHN.",
+			".NN....NN.",
+			".NG....GN.",
+			".NGN..NGN.",
+			".HNN..NNH.",
+			"NNNNNNNNNN",
 		],
 	},
 	{
@@ -335,6 +428,18 @@ const LISTA := [
 		},
 	},
 	{
+		"nombre": "Ráfaga",
+		"par": 16,
+		"tiempo": 60,
+		"filas": [
+			"N.HHH..NHNN",
+			"NNNHH.MN..N",
+			"NNNNHGHNNNN",
+			"N..NI.HHNNN",
+			"NNHN..HHH.N",
+		],
+	},
+	{
 		"nombre": "Archipiélago",
 		"par": 24,
 		"filas": [
@@ -378,6 +483,21 @@ const LISTA := [
 			"NM...NN...NNNN",
 			"NNNNNN....N.NN",
 			"NNNNNN....INNN",
+		],
+	},
+	{
+		"nombre": "Sin tiempo",
+		"par": 17,
+		"tiempo": 60,
+		"filas": [
+			".N.NNN.",
+			"NNGNNNN",
+			"HNHG.G.",
+			"INN.NN.",
+			".NN.NNM",
+			".G.GHNH",
+			"NNNNGNN",
+			".NNN.N.",
 		],
 	},
 	{
@@ -429,5 +549,17 @@ const LISTA := [
 		"interruptores": {
 			Vector2i(2, 6): [Vector2i(10, 4)],
 		},
+	},
+	{
+		"nombre": "Último segundo",
+		"par": 18,
+		"tiempo": 60,
+		"filas": [
+			"NH...HM",
+			"HNNNNNH",
+			"N.HNH.N",
+			"HNNNNNH",
+			"IH...HN",
+		],
 	},
 ]
