@@ -162,6 +162,11 @@ func cargar_nivel() -> void:
 			# ENTRADA EN OLA: PRIMERO LAS DE ARRIBA A LA IZQUIERDA
 			c.entrar((x + z) * 0.035)
 			casillas[Vector2i(x, z)] = c
+			# CUMBRES: LA ALTURA DE CADA CASILLA VIENE EN "alturas" (UN DÍGITO POR CASILLA)
+			if datos.has("alturas"):
+				var fila_alturas: String = datos["alturas"][z]
+				var digito := fila_alturas[x] if x < fila_alturas.length() else "0"
+				c.elevar(int(digito) if digito.is_valid_int() else 0)
 			if letra == "I":
 				inicio = Vector2i(x, z)
 			elif letra == "M":
@@ -172,6 +177,8 @@ func cargar_nivel() -> void:
 		casillas[c].poner_color(colores[c])
 	bloque.pintar("")
 	bloque.largo = int(datos.get("largo", 2))   # CASI SIEMPRE 2; ALGUNOS NIVELES EMPIEZAN CON OTRO TAMAÑO
+	bloque.altura = float(casillas[inicio].altura)
+	bloque.duracion = 0.17
 	bloque.colocar(inicio.x, inicio.y, "S")
 	var ultima: float = (filas[0].length() + filas.size()) * 0.035
 	bloque.aparecer(ultima + 0.2)
@@ -180,7 +187,10 @@ func cargar_nivel() -> void:
 	# CÁMARA FIJA MIRANDO AL CENTRO DEL TABLERO
 	var ancho: float = filas[0].length()
 	var alto: float = filas.size()
-	camara.enfocar(Vector3(ancho / 2.0, 0, alto / 2.0), ancho, alto)
+	var mas_alta := 0
+	for k in casillas.values():
+		mas_alta = maxi(mas_alta, k.altura)
+	camara.enfocar(Vector3(ancho / 2.0, mas_alta * 0.35, alto / 2.0), ancho, alto + mas_alta * 0.9)
 
 	volteos = 0
 	_mostrar_info()
@@ -404,13 +414,26 @@ func _mover_bloque(dir: Vector2i) -> void:
 			cae = true
 	if cae and datos.get("sin_caida", false):
 		return   # EN EL TUTORIAL NO SE PUEDE CAER
+	# CUMBRES: SOLO SE SUBE DE A UN ESCALÓN, Y NO SE PUEDE QUEDAR ACOSTADO ENTRE DOS ALTURAS DISTINTAS
+	var h_nueva := -1
+	for c in nuevas:
+		if _firme(c):
+			if h_nueva >= 0 and casillas[c].altura != h_nueva:
+				h_nueva = 99
+			else:
+				h_nueva = maxi(h_nueva, casillas[c].altura)
+	if h_nueva > int(bloque.altura) + 1:
+		camara.sacudir(0.02)
+		sonidos.tocar("golpe", 0.6)
+		bloque.topar(dir)
+		return
 
 	var viejas := bloque.celdas()
 	volteos += 1
 	_mostrar_info()
 	hud.ayuda("")
-	sonidos.tocar("volteo", randf_range(0.9, 1.15))
-	await bloque.voltear(dir, sig)
+	sonidos.tocar("volteo", randf_range(0.9, 1.15) - (0.0 if h_nueva <= int(bloque.altura) else 0.15))
+	await bloque.voltear(dir, sig, float(h_nueva) if h_nueva >= 0 else bloque.altura)
 	_soltar(viejas)
 
 	if cae:
@@ -467,6 +490,7 @@ func _mover_bloque(dir: Vector2i) -> void:
 	if bloque.o == "S" and portales.has(donde):
 		donde = portales[donde]
 		sonidos.tocar("interruptor", 0.7)
+		bloque.altura = float(casillas[donde].altura)
 		await bloque.teletransportar(donde.x, donde.y)
 		casillas[donde].aterrizar()
 		bloque.aplastar()
@@ -740,6 +764,8 @@ func _recoger_prismas(celdas: Array[Vector2i]) -> void:
 			sonidos.tocar("prisma", 1.0 + 0.12 * prismas)
 			hud.prismas(prismas, prismas_total)
 			bloque.destellar()
+			# COMO EN EDGE: CADA PRISMA HACE AL BLOQUE UN POCO MÁS RÁPIDO
+			bloque.duracion = 0.17 * (1.0 - 0.07 * mini(prismas, 4))
 			if prismas == prismas_total:
 				hud.ayuda(Idioma.t("prismas_listos"))
 
@@ -824,7 +850,7 @@ func _hacer_caer(nuevas: Array[Vector2i], dir: Vector2i) -> void:
 	if hay_borde:
 		var lado := Vector3(hueco.x - apoyo.x, 0, hueco.y - apoyo.y)
 		# EL BORDE ENTRE LA CASILLA FIRME Y EL HUECO, A LA ALTURA DEL HIELO
-		var pivote := Vector3(apoyo.x + 0.5, 0.0, apoyo.y + 0.5) + lado * 0.5
+		var pivote := Vector3(apoyo.x + 0.5, float(casillas[apoyo].altura), apoyo.y + 0.5) + lado * 0.5
 		# SI VENÍA RODANDO HACIA EL HUECO, SIGUE CON ESE IMPULSO
 		var empuje := 0.5 if lado == hacia else 0.15
 		# SI LA MAYOR PARTE DEL BLOQUE QUEDÓ SOBRE EL HIELO, NECESITA MÁS IMPULSO PARA TERMINAR DE VOLCARSE

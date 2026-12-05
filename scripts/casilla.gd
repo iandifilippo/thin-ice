@@ -17,6 +17,7 @@ extends Node3D
 @export var mat_pared: Material
  
 var tipo := "N"
+var altura := 0          # CUMBRES (EDGE): CUÁNTO SOBRESALE DEL PISO (0 A 3). EL BLOQUE SUBE DE A UN ESCALÓN
 var golpes := 0          # cuántas veces ha aterrizado el bloque encima
 var roto := false
 var abierto := true      # SOLO PARA PUENTES (B): EMPIEZAN CERRADOS
@@ -82,6 +83,43 @@ func configurar(t: String) -> void:
 		malla.material_override = mat_nieve
 	actualizar()
 	Casilla.al_tablero(self)
+
+static var _mats_altos := {}   # NIEVE Y HIELO MÁS ALTOS, UNO POR ALTURA (EL CANTO SE DEGRADA EN TODO EL ALTO)
+
+# CUMBRES: LA PLACA SE VUELVE UNA COLUMNA DE «altura» MÁS DE ALTO Y TODO LO DE ENCIMA SUBE CON ELLA
+func elevar(h: int) -> void:
+	altura = h
+	if h <= 0:
+		return
+	var alto := TAM.y + h
+	if tipo == "P":
+		malla.mesh = Bisel.caja(Vector3(0.96, 1.6 + h, 0.96), 0.06)
+		malla.position.y = 0.65 + h / 2.0
+	elif tipo != "M":
+		malla.mesh = Bisel.caja(Vector3(TAM.x, alto, TAM.z), 0.045)
+		malla.position.y = alto / 2.0 - TAM.y / 2.0
+		var mat := malla.material_override
+		if mat is ShaderMaterial:
+			var clave := str(h) + ":" + str(mat.get_instance_id())
+			if not _mats_altos.has(clave):
+				var copia := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+				copia.set_shader_parameter("alto", alto)
+				_mats_altos[clave] = copia
+			malla.material_override = _mats_altos[clave]
+	else:
+		# LA META ALTA: UNA COLUMNA DE NIEVE DEBAJO DEL MARCO
+		var base := MeshInstance3D.new()
+		base.mesh = Bisel.caja(Vector3(TAM.x, float(h), TAM.z), 0.045)
+		base.material_override = mat_nieve
+		base.position.y = h / 2.0 - TAM.y / 2.0
+		add_child(base)
+		Casilla.al_tablero(base)
+	for hijo in get_children():
+		if hijo != malla and hijo != _prisma and hijo is Node3D and not (tipo == "M" and hijo.get_index() == get_child_count() - 1):
+			(hijo as Node3D).position.y += h
+	if _prisma:
+		_flotar_prisma()
+	_y = position.y
  
 func capacidad() -> int:
 	if tipo == "H":
@@ -557,13 +595,21 @@ func _hacer_prisma() -> void:
 	_prisma.add_child(halo)
 	_halo_prisma = mat_halo
 	Casilla.al_tablero(_prisma)
-	_gira = create_tween().set_loops()
-	_gira.tween_property(_prisma, "rotation:y", TAU, 4.0).from(0.0)
-	_gira.parallel().tween_property(_prisma, "position:y", 0.72, 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_gira.parallel().tween_property(_prisma, "position:y", 0.62, 1.3).set_delay(1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_flotar_prisma()
 	# EL COLOR DA LA VUELTA AL ARCOÍRIS
 	var arco := create_tween().set_loops()
 	arco.tween_method(_tenir_prisma, 0.0, 1.0, 6.0)
+
+# GIRA Y SUBE Y BAJA SOBRE SU CASILLA (A LA ALTURA QUE TENGA: EN CUMBRES SE VUELVE A LLAMAR AL ELEVARLA)
+func _flotar_prisma() -> void:
+	if _gira and _gira.is_valid():
+		_gira.kill()
+	var base := 0.62 + altura
+	_prisma.position.y = base
+	_gira = create_tween().set_loops()
+	_gira.tween_property(_prisma, "rotation:y", TAU, 4.0).from(0.0)
+	_gira.parallel().tween_property(_prisma, "position:y", base + 0.1, 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_gira.parallel().tween_property(_prisma, "position:y", base, 1.3).set_delay(1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _tenir_prisma(h: float) -> void:
 	if _mat_prisma:
@@ -582,7 +628,7 @@ func recoger_prisma() -> bool:
 	_mat_prisma.emission_energy_multiplier = 5.0
 	var tw := create_tween().set_parallel()
 	tw.tween_property(_prisma, "scale", Vector3(1.8, 1.8, 1.8), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_prisma, "position:y", 1.3, 0.25)
+	tw.tween_property(_prisma, "position:y", 1.3 + altura, 0.25)
 	tw.chain().tween_property(_prisma, "scale", Vector3.ZERO, 0.12)
 	tw.chain().tween_callback(_prisma.queue_free)
 	Efectos.polvo(self, Vector3(0, 0.7, 0))

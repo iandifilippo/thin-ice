@@ -19,6 +19,7 @@ var bx := 0
 var bz := 0
 var o := "S"
 var largo := 2           # CUÁNTAS CASILLAS MIDE: 1 (CUBO), 2 (NORMAL) O 3 (LARGO). CAMBIA AL DERRETIRSE O CONGELARSE
+var altura := 0.0        # CUMBRES (EDGE): A QUÉ ALTURA ESTÁ EL PISO DONDE SE APOYA
 var moviendo := false
 var color := ""          # PRUEBAS IAN: EL COLOR CON QUE LO PINTÓ LA ÚLTIMA PINTURA
 var _franja: MeshInstance3D
@@ -52,6 +53,7 @@ func colocar(x: int, z: int, ori: String) -> void:
 	_avisado = false
 	_forma(1.0)
 	transform = transform_de(x, z, ori, largo)
+	position.y += altura
 	visible = true
  
 func celdas() -> Array[Vector2i]:
@@ -94,13 +96,17 @@ static func transform_de(x: int, z: int, ori: String, n := 2) -> Transform3D:
 		return Transform3D(Basis(Vector3(0, 0, 1), PI / 2), Vector3(x + medio, 0.5, z + 0.5))
 	return Transform3D(Basis(Vector3(1, 0, 0), PI / 2), Vector3(x + 0.5, 0.5, z + medio))
  
-func voltear(dir: Vector2i, nuevo: Array) -> void:
+# nueva_altura: EL PISO DE DONDE LLEGA (CUMBRES). SI ES MÁS ALTO SUBE EL ESCALÓN MIENTRAS RUEDA (COMO EN EDGE);
+# SI ES MÁS BAJO RUEDA Y DESPUÉS CAE HASTA ÉL
+func voltear(dir: Vector2i, nuevo: Array, nueva_altura := -1.0) -> void:
+	if nueva_altura < 0.0:
+		nueva_altura = altura
 	moviendo = true
 	var d3 := Vector3(dir.x, 0, dir.y)
 	# El bloque gira sobre el borde de abajo que está hacia donde se mueve
 	var centro := Vector3.ZERO
 	for c in celdas():
-		centro += Vector3(c.x + 0.5, 0, c.y + 0.5)
+		centro += Vector3(c.x + 0.5, altura, c.y + 0.5)
 	centro /= celdas().size()
 	var mitad := 0.5
 	if (o == "X" and dir.x != 0) or (o == "Z" and dir.y != 0):
@@ -108,17 +114,29 @@ func voltear(dir: Vector2i, nuevo: Array) -> void:
 	var pivote := centro + d3 * mitad
 	var eje := Vector3.UP.cross(d3)
 	var inicio := transform
+	var alza := maxf(nueva_altura - altura, 0.0)
 	var tw := create_tween()
 	# ARRANCA Y LLEGA SUAVE, COMO ALGO PESADO QUE SE VOLTEA
-	tw.tween_method(_rodar.bind(inicio, pivote, eje), 0.0, PI / 2, duracion).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(_rodar.bind(inicio, pivote, eje, alza), 0.0, PI / 2, duracion * (1.0 + alza * 0.35)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
+	var baja := altura - nueva_altura
+	altura = nueva_altura
 	colocar(nuevo[0], nuevo[1], nuevo[2])
+	if baja > 0.0:
+		# CAE AL PISO DE ABAJO: RÁPIDO Y CON PESO
+		position.y += baja
+		var caida := create_tween()
+		caida.tween_property(self, "position:y", position.y - baja, 0.1 + 0.08 * baja).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await caida.finished
 	moviendo = false
 	termino_volteo.emit()
  
-func _rodar(angulo: float, inicio: Transform3D, pivote: Vector3, eje: Vector3) -> void:
+func _rodar(angulo: float, inicio: Transform3D, pivote: Vector3, eje: Vector3, alza := 0.0) -> void:
 	var giro := Transform3D(Basis(eje, angulo), Vector3.ZERO)
 	transform = Transform3D(Basis(), pivote) * giro * Transform3D(Basis(), -pivote) * inicio
+	if alza > 0.0:
+		# SUBE EL ESCALÓN: SE ELEVA MÁS AL PRINCIPIO, COMO SI TREPARA EL BORDE
+		position.y += alza * sin(angulo)
 
 # ---------- PRUEBAS IAN ----------
 
