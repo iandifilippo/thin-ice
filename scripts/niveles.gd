@@ -17,7 +17,6 @@ const PAQUETES := {
 	"troll": preload("res://scripts/niveles/troll.gd"),
 	"cumbres": preload("res://scripts/niveles/cumbres.gd"),
 	"prismas": preload("res://scripts/niveles/prismas.gd"),
-	"derrumbe": preload("res://scripts/niveles/derrumbe.gd"),
 	"portales": preload("res://scripts/niveles/portales.gd"),
 	"pintura": preload("res://scripts/niveles/pintura.gd"),
 	"resbaloso": preload("res://scripts/niveles/resbaloso.gd"),

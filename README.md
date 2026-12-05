@@ -1,6 +1,6 @@
 # Thin Ice
 
-Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **parado** hasta el agujero del hielo sin que el hielo delgado se rompa bajo su peso. Tiene **17 paquetes y 556 niveles**, desde puzles puros hasta un homenaje a *EDGE* (2008) con torres, escalones y prismas.
+Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **parado** hasta el agujero del hielo sin que el hielo delgado se rompa bajo su peso. Tiene **16 paquetes y 526 niveles**, desde puzles puros hasta un homenaje a *EDGE* (2008) con torres, escalones y prismas.
 
 ## Cómo se juega
 
@@ -15,7 +15,6 @@ Juego de puzzle en Godot 4, en inglés y español: lleva el bloque de acero **pa
 - **Partidor (T):** parado encima, el bloque se parte en dos cubos. Se mueve uno a la vez y se vuelven a juntar al quedar lado a lado. Los cubos solo activan el interruptor suave.
 - **Prisma (Y):** un cubito de luz que flota sobre la nieve. Se recoge pasando por encima con cualquier parte del bloque y hay que recogerlos todos antes del hoyo. Cada uno hace al bloque un poco más rápido.
 - **Alturas (Cumbres):** las casillas pueden ser columnas de 1 a 3 pisos. El bloque es un cubo, sube de a **un** escalón, cae a cualquier altura y no puede quedar acostado entre dos alturas distintas.
-- **Derrumbe:** desde el primer movimiento el hielo se hunde anillo por anillo detrás del bloque, desde el inicio. El anillo siguiente tiembla para avisar. Hay que correr.
 - **Contra el reloj:** algunos niveles de Fácil, Intermedio y Difícil (uno de cada cuatro) tienen tiempo límite.
 - Terminar en el par o menos da ★★★. Al final sale un **rango** como en EDGE: **S+** (par exacto a toda velocidad), **S**, **A**, **B** o **C**, según movimientos y tiempo.
 
@@ -44,7 +43,6 @@ Nombres cortos, como los paquetes de Flow Free. En el menú se elige el modo y l
 | **Troll** | 30 | Casillas frágiles, interruptores de una sola vía y trampas |
 | **Cumbres** | 30 | El homenaje a EDGE: el bloque es un cubo, el tablero tiene torres y escalones, y hay prismas en lo alto |
 | **Prismas** | 30 | Recoge todos los prismas antes del hoyo |
-| **Derrumbe** | 30 | El hielo se hunde detrás de ti, como en TNT Run |
 | **Portales** | 30 | Parado sobre un portal sales por su pareja |
 | **Pintura** | 30 | Pinta el bloque para abrir las puertas de ese color |
 | **Resbaloso** | 30 | Hielo brillante: resbalas hasta frenar |
@@ -63,7 +61,6 @@ Nombres cortos, como los paquetes de Flow Free. En el menú se elige el modo y l
 
 - **EDGE** (Mobigame, 2008): el cubo que trepa escalones, los prismas, el rango por tiempo y la sensación de ir siempre al borde. Ese tipo de juego desapareció y Cumbres es nuestra manera de revivirlo.
 - **Bloxorz**: el bloque de 1×1×2 que se voltea, los interruptores y los puentes.
-- **TNT Run**: el piso que se cae detrás de ti (Derrumbe).
 - **Flow Free**: paquetes cortos con nombre simple y los "Mania" por tamaño de tablero.
 
 ## Lo nuevo de esta versión
@@ -71,11 +68,10 @@ Nombres cortos, como los paquetes de Flow Free. En el menú se elige el modo y l
 1. Paquete **Cumbres** (homenaje a EDGE): alturas, escalones y prismas.
 2. Mecánica de **alturas**: columnas de 1 a 3 pisos, el bloque sube de a uno y cae con peso.
 3. Mecánica de **prismas**: recoger todos, cada uno acelera el bloque y suena más agudo.
-4. Mecánica de **derrumbe** (TNT Run) con el anillo siguiente temblando.
 5. **Rango S+/S/A/B/C** al terminar cada nivel.
 6. **Movimiento fluido**: la flecha pulsada mientras rueda sale apenas termina; dejarla presionada hace al bloque seguir rodando.
 7. Volteo un poco más rápido.
-8. Paquetes **Prismas, Derrumbe, Portales, Pintura, Resbaloso, Deshielo, Forja, Manía 6×6, 8×8 y 10×10** (300 niveles nuevos).
+8. Paquetes **Prismas, Portales, Pintura, Resbaloso, Deshielo, Forja, Manía 6×6, 8×8 y 10×10** (270 niveles nuevos).
 9. **Reto** repartido en Fácil, Intermedio y Difícil: uno de cada cuatro niveles es contra el reloj.
 10. **Extensión → Puentes** y **Pruebas Ian → Laboratorio**, con nombres cortos para todos los modos.
 11. Migración automática de estrellas y marcas al mover paquetes.
@@ -96,10 +92,10 @@ Nombres cortos, como los paquetes de Flow Free. En el menú se elige el modo y l
 26. **Sombra** del bloque más definida, con la luz desde arriba a la derecha.
 27. HUD: el nombre del nivel se corta con puntos suspensivos; los avisos largos se parten en dos líneas.
 28. HUD: contador de prismas.
-29. Sonidos nuevos: campanita del prisma y retumbo del derrumbe.
+29. Sonido nuevo: campanita del prisma.
 30. Tiempo límite visible en la lista de niveles (⏱).
-31. Umbrales de metales ajustados a los 556 niveles.
-32. Generadores y buscadores de solución para cada paquete nuevo, y prueba automática que juega los 556 niveles.
+31. Umbrales de metales ajustados a los 526 niveles.
+32. Generadores y buscadores de solución para cada paquete nuevo, y prueba automática que juega los 526 niveles.
 
 ## Renderizador y web
 
@@ -232,9 +228,9 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 - [x] Cielo de un color distinto en cada modo
 - [x] Colores del bloque que se desbloquean con estrellas
 - [x] Partículas redondas, salpicadura nueva y agua sin cuadros
-- [x] Derrumbe (TNT Run) con su paquete, y el rango al terminar
+- [x] El rango al terminar
 - [x] Reparto de Reto en los tres modos y migración del progreso
-- [ ] Música distinta para Cumbres y Derrumbe
+- [ ] Música distinta para Cumbres
 
 ### Stephanie
 
@@ -245,7 +241,7 @@ Cada integrante trabaja en su rama y todo se fusiona en `main`.
 - [x] Menú que cabe en cualquier ventana, con un color por modo
 - [x] Victoria con mejor marca y aviso de récord
 - [x] HUD y opciones (idioma y volumen)
-- [ ] Pruebas de todo el juego (los 556 niveles pasan la prueba automática; falta jugarlos a mano)
+- [ ] Pruebas de todo el juego (los 526 niveles pasan la prueba automática; falta jugarlos a mano)
 
 ### Por decidir en grupo
 

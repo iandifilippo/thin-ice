@@ -633,20 +633,3 @@ func recoger_prisma() -> bool:
 	tw.chain().tween_callback(_prisma.queue_free)
 	Efectos.polvo(self, Vector3(0, 0.7, 0))
 	return true
-
-# ---------- DERRUMBE (TNT RUN) ----------
-
-var dist := -1   # A CUÁNTOS PASOS DEL INICIO ESTÁ (LO CALCULA juego.gd): EL FRENTE LAS HUNDE EN ESE ORDEN
-
-# EL FRENTE LLEGÓ: LA PLACA SE LADEA Y SE VA AL AGUA CON UNA ONDA
-func hundir_derrumbe() -> void:
-	if roto:
-		return
-	roto = true
-	if _cede and _cede.is_valid():
-		_cede.kill()
-	var tw := create_tween().set_parallel()
-	tw.tween_property(self, "position:y", Caida.AGUA - 0.8, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(self, "rotation:x", randf_range(-0.6, 0.6), 0.7)
-	tw.tween_property(self, "rotation:z", randf_range(-0.6, 0.6), 0.7)
-	tw.chain().tween_callback(hide)

@@ -28,8 +28,6 @@ var fundido: Fundido
 var pausa: Pausa
 var prismas_total := 0        # PRISMAS DEL NIVEL (EDGE): HAY QUE RECOGERLOS TODOS ANTES DEL HOYO
 var prismas := 0              # LOS QUE YA SE RECOGIERON
-var _frente := -1.0           # DERRUMBE: SEGUNDOS DESDE EL PRIMER MOVIMIENTO (-1 = TODAVÍA NO EMPIEZA)
-var _anillo := -1             # DERRUMBE: HASTA QUÉ DISTANCIA DEL INICIO YA SE HUNDIÓ EL HIELO
 
 func _ready() -> void:
 	# EMPIEZA OSCURO Y SE ACLARA CUANDO EL NIVEL YA ESTÁ LISTO
@@ -218,13 +216,6 @@ func cargar_nivel() -> void:
 	hud.prismas(0, prismas_total)
 	if prismas_total > 0 and not datos.has("mensaje"):
 		hud.mensaje(Idioma.t("msg_prismas"))
-	# DERRUMBE: CADA CASILLA SABE A CUÁNTOS PASOS DEL INICIO ESTÁ; EL FRENTE LAS HUNDE EN ESE ORDEN
-	_frente = -1.0
-	_anillo = -1
-	if datos.has("derrumbe"):
-		_medir_distancias(inicio)
-		if not datos.has("mensaje"):
-			hud.mensaje(Idioma.t("msg_derrumbe"))
 	# CONTRA EL RELOJ: TIEMPO LÍMITE DEL NIVEL
 	hud.reloj.limite = float(datos.get("tiempo", 0))
 	# DEBAJO DEL RELOJ: LA MEJOR MARCA DE ESTE NIVEL
@@ -260,7 +251,6 @@ func _process(delta: float) -> void:
 		ayuda_puesta = true
 		hud.ayuda(Idioma.t("ayuda_mover"))
 	hud.reloj.mostrar(tiempo)
-	_avanzar_derrumbe(delta)
 	if hud.reloj.se_acabo(tiempo) and estado == "jugando":
 		estado = "tiempo"
 		hud.aviso(Idioma.t("sin_tiempo"))
@@ -768,65 +758,6 @@ func _recoger_prismas(celdas: Array[Vector2i]) -> void:
 			bloque.duracion = 0.17 * (1.0 - 0.07 * mini(prismas, 4))
 			if prismas == prismas_total:
 				hud.ayuda(Idioma.t("prismas_listos"))
-
-# ---------- DERRUMBE (TNT RUN) ----------
-
-# DISTANCIA EN PASOS DESDE EL INICIO HASTA CADA CASILLA (LAS PAREDES NO SE CRUZAN)
-func _medir_distancias(inicio: Vector2i) -> void:
-	for k in casillas.values():
-		k.dist = -1
-	var cola: Array[Vector2i] = [inicio]
-	casillas[inicio].dist = 0
-	var i := 0
-	while i < cola.size():
-		var c := cola[i]
-		i += 1
-		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var v: Vector2i = c + d
-			if casillas.has(v) and casillas[v].dist < 0 and casillas[v].tipo != "P":
-				casillas[v].dist = casillas[c].dist + 1
-				cola.append(v)
-
-# EL FRENTE ARRANCA CON EL PRIMER MOVIMIENTO. CADA "derrumbe" SEGUNDOS SE HUNDE UN ANILLO MÁS
-# (PRIMERO EL INICIO, LUEGO LO QUE ESTÁ A UN PASO, A DOS...). EL ANILLO SIGUIENTE TIEMBLA PARA AVISAR
-func _avanzar_derrumbe(delta: float) -> void:
-	if not datos.has("derrumbe") or estado != "jugando" or volteos == 0:
-		return
-	if _frente < 0.0:
-		_frente = 0.0
-	_frente += delta
-	var cada := float(datos["derrumbe"])
-	var gracia := 1.2
-	var listo := int(floor((_frente - gracia) / cada))
-	if listo <= _anillo:
-		return
-	_anillo = listo
-	var alguna := false
-	for k in casillas.values():
-		if k.dist < 0 or k.roto or k.tipo == "M":
-			continue
-		if k.dist <= _anillo:
-			k.hundir_derrumbe()
-			Efectos.onda(tablero, Vector3(k.position.x, Caida.AGUA + 0.02, k.position.z), 0.45, 1.6)
-			alguna = true
-		elif k.dist == _anillo + 1:
-			k.temblar()
-	if alguna:
-		sonidos.tocar("derrumbe", randf_range(0.9, 1.1))
-		camara.sacudir(0.03)
-	# SI EL HIELO SE FUE DE DEBAJO DEL BLOQUE, SE VA CON ÉL
-	if partido:
-		for cubo in cubos:
-			if not _firme(cubo.celda):
-				estado = "caido"
-				cubo.caer()
-				return
-	elif not _en_movimiento():
-		for c in bloque.celdas():
-			if not _firme(c):
-				estado = "caido"
-				bloque.caer_recto(Vector3.ZERO, 0.0)
-				return
 
 # SI MEDIO BLOQUE SIGUE SOBRE EL HIELO, SE VUELCA SOBRE ESE BORDE. SI NO, CAE DERECHO
 func _hacer_caer(nuevas: Array[Vector2i], dir: Vector2i) -> void:
