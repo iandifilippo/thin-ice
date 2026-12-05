@@ -53,7 +53,7 @@ func _ready() -> void:
 		luz.shadow_enabled = false
 		luz.light_color = Color(0.7, 0.82, 1.0)
 		luz.light_energy = 0.35
-		luz.light_specular = 0.25   # EL REFLEJO DE LA LUNA EN EL AGUA, FINO Y NO EN MANCHAS
+		luz.light_specular = 0.0    # SIN REFLEJO DIRECTO EN EL AGUA: LAS MANCHAS BLANCAS SE VEÍAN RARAS
 		luz.basis = Basis.looking_at(-Vector3(0.4, 0.35, -0.85).normalized(), Vector3.UP)
 	_crear_luces_tablero(a)
 	_crear_halo(a)
@@ -103,8 +103,8 @@ static func preparar_agua(agua: ShaderMaterial, a: Array) -> void:
 	agua.set_shader_parameter("color_claro", Color(0.02, 0.08, 0.12))
 	agua.set_shader_parameter("color_cielo", (a[0] as Color).lerp(Color(0.03, 0.08, 0.14), 0.75))
 	agua.set_shader_parameter("color_luz", (a[0] as Color).lerp(Color(0.6, 0.8, 1.0), 0.5))
-	agua.set_shader_parameter("fuerza_entramado", 0.025)
-	agua.set_shader_parameter("fuerza_destellos", 0.18)
+	agua.set_shader_parameter("fuerza_entramado", 0.05)
+	agua.set_shader_parameter("fuerza_destellos", 0.35)
 	agua.set_shader_parameter("mezcla_cielo", 0.9)
 	agua.set_shader_parameter("color_aurora", a[0])
 	agua.set_shader_parameter("color_aurora_alto", a[1])
@@ -118,15 +118,15 @@ static func preparar_agua(agua: ShaderMaterial, a: Array) -> void:
 func _crear_luces_tablero(a: Array) -> void:
 	var principal := DirectionalLight3D.new()
 	principal.light_color = Color(0.92, 0.96, 1.0)
-	principal.light_energy = 0.95
+	principal.light_energy = 1.05
 	principal.light_cull_mask = Casilla.CAPA_TABLERO
 	principal.shadow_enabled = true
-	principal.shadow_opacity = 0.8
-	principal.shadow_blur = 1.6
+	principal.shadow_opacity = 0.88
+	principal.shadow_blur = 0.9   # SOMBRA MÁS DEFINIDA: SE VE DÓNDE ESTÁ PARADO EL BLOQUE
 	principal.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	principal.directional_shadow_max_distance = 40.0
 	add_child(principal)
-	principal.basis = Basis.looking_at(-Vector3(-0.45, 1.0, 0.35).normalized(), Vector3.UP)
+	principal.basis = Basis.looking_at(-Vector3(-0.55, 1.0, 0.3).normalized(), Vector3.UP)   # DESDE ARRIBA A LA DERECHA: LA SOMBRA CAE A LA IZQUIERDA, DONDE SE VE
 	var relleno := DirectionalLight3D.new()
 	relleno.light_color = Color(0.45, 0.6, 0.95)
 	relleno.light_energy = 0.35
@@ -143,28 +143,10 @@ func _crear_luces_tablero(a: Array) -> void:
 # ---------- NIEVE ----------
 
 func _crear_nieve() -> void:
-	# COPO REDONDO Y BLANDO: UN CUADRITO CON UN DEGRADADO RADIAL
-	var degradado := Gradient.new()
-	degradado.set_color(0, Color(1, 1, 1, 1))
-	degradado.set_color(1, Color(1, 1, 1, 0))
-	var textura := GradientTexture2D.new()
-	textura.gradient = degradado
-	textura.fill = GradientTexture2D.FILL_RADIAL
-	textura.fill_from = Vector2(0.5, 0.5)
-	textura.fill_to = Vector2(1.0, 0.5)
-	textura.width = 32
-	textura.height = 32
-
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.albedo_texture = textura
-	mat.albedo_color = Color(0.85, 0.92, 1.0, 0.55)
-
+	# COPO REDONDO Y BLANDO: LA MISMA MOTA REDONDA DEL POLVO Y EL ROCÍO (efectos.gd)
 	var cuadro := QuadMesh.new()
 	cuadro.size = Vector2(0.09, 0.09)
-	cuadro.material = mat
+	cuadro.material = Efectos.material_mota(Color(0.85, 0.92, 1.0, 0.55))
 
 	_nieve = CPUParticles3D.new()
 	_nieve.amount = cantidad

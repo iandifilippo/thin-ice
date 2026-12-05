@@ -37,13 +37,11 @@ float ola(vec2 p, float t) {
 		+ sin((p.x + p.y) * 0.7 + t * 0.6) * 0.4;
 }
 
-// DOS ONDAS CRUZADAS: DONDE SE ANULAN QUEDA UNA LÍNEA DE LUZ FINA
+// LUZ BAJO EL AGUA: MANCHAS GRANDES Y BLANDAS DE RUIDO QUE SE MUEVEN DESPACIO (NADA DE CELDAS NI CUADROS)
 float entramado(vec2 p, float t) {
-	vec2 a = p + vec2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * 0.8)) * 0.6;
-	float v = sin(a.x * 2.0 + t * 0.5) * sin(a.y * 2.3 - t * 0.4);
-	vec2 b = p * 1.7 + vec2(cos(p.y * 0.9 - t * 0.6), sin(p.x * 1.2 + t * 0.7)) * 0.5;
-	float w = sin(b.x * 2.1 - t * 0.3) * sin(b.y * 1.9 + t * 0.5);
-	return pow(clamp(1.0 - abs(v + w) * 0.5, 0.0, 1.0), 6.0);
+	float a = ruido_suave(p * 0.45 + vec2(t * 0.15, -t * 0.1));
+	float b = ruido_suave(p * 0.9 - vec2(t * 0.08, t * 0.12) + 7.0);
+	return smoothstep(0.35, 0.9, a * 0.6 + b * 0.4);
 }
 
 void vertex() {
@@ -57,7 +55,7 @@ void fragment() {
 	float e = 0.05;
 	float dx = ola(p + vec2(e, 0.0), t) - ola(p - vec2(e, 0.0), t);
 	float dz = ola(p + vec2(0.0, e), t) - ola(p - vec2(0.0, e), t);
-	NORMAL_MAP = vec3(0.5 - dx * 1.2, 0.5 - dz * 1.2, 1.0);
+	NORMAL_MAP = vec3(0.5 - dx * 0.7, 0.5 - dz * 0.7, 1.0);
 
 	// MÁS CLARO HACIA LOS BORDES DE LA VISTA, MÁS OSCURO MIRANDO DE ARRIBA
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
@@ -69,11 +67,9 @@ void fragment() {
 	// EL DETALLE SE DESVANECE CON LA DISTANCIA PARA NO PARPADEAR A LO LEJOS
 	float cerca = 1.0 - smoothstep(distancia_detalle * 0.5, distancia_detalle, length(VERTEX));
 
-	// DESTELLOS REDONDOS Y BLANDOS QUE TITILAN DESPACIO
-	vec2 q = pos_mundo.xz * 5.0;
-	float r = azar(floor(q));
-	float punto = 1.0 - smoothstep(0.0, 0.35, length(fract(q) - 0.5));
-	float destello = step(0.93, r) * pow(max(sin(TIME * 1.3 + r * 40.0), 0.0), 10.0) * punto;
+	// DESTELLOS: PUNTOS SUELTOS DE RUIDO MUY FINO QUE PRENDEN Y SE APAGAN, SIN REJILLA
+	float fino = ruido_suave(pos_mundo.xz * 7.0 + vec2(TIME * 0.2, -TIME * 0.15)) * ruido_suave(pos_mundo.xz * 9.0 - vec2(TIME * 0.1, TIME * 0.25) + 3.0);
+	float destello = smoothstep(0.66, 0.82, fino) * (0.6 + 0.4 * sin(TIME * 1.7 + pos_mundo.x * 3.0 + pos_mundo.z * 2.0));
 
 	EMISSION = color_luz.rgb * (entramado(p, t) * fuerza_entramado + destello * fuerza_destellos) * cerca;
 
@@ -84,7 +80,7 @@ void fragment() {
 	vec3 tono = mix(color_aurora, color_aurora_alto, smoothstep(0.3, 0.9, franja));
 	EMISSION += tono * lejos * smoothstep(0.3, 0.85, franja) * onda * fuerza_aurora;
 
-	ROUGHNESS = 0.08;
+	ROUGHNESS = 0.32;   // AGUA CALMADA PERO NO UN ESPEJO: ASÍ LA LUZ NO HACE MANCHAS BLANCAS
 	METALLIC = 0.0;
-	SPECULAR = 0.5;
+	SPECULAR = 0.3;
 }
