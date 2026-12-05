@@ -15,6 +15,11 @@ const PAQUETES := {
 	"puentes": preload("res://scripts/niveles/puentes.gd"),
 	"laboratorio": preload("res://scripts/niveles/laboratorio.gd"),
 	"troll": preload("res://scripts/niveles/troll.gd"),
+	"prismas": preload("res://scripts/niveles/prismas.gd"),
+	"derrumbe": preload("res://scripts/niveles/derrumbe.gd"),
+	"mania6": preload("res://scripts/niveles/mania6.gd"),
+	"mania8": preload("res://scripts/niveles/mania8.gd"),
+	"mania10": preload("res://scripts/niveles/mania10.gd"),
 }
 
 static func lista() -> Array:
