@@ -13,7 +13,7 @@ signal se_atasco
 
 const AGUA := Caida.AGUA     # ALTURA DEL AGUA (EL NODO Agua DE juego.tscn LA TOMA AL EMPEZAR)
  
-@export var duracion := 0.2   # segundos por volteo
+@export var duracion := 0.17   # SEGUNDOS POR VOLTEO (RÁPIDO Y PESADO)
  
 var bx := 0
 var bz := 0

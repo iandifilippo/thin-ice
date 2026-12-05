@@ -224,6 +224,7 @@ func _process(delta: float) -> void:
 		entrando -= delta
 	elif estado == "jugando":
 		tiempo += delta   # AL CAERSE O GANAR EL RELOJ SE DETIENE
+		_mover_fluido(delta)
 	quieto += delta
 	if datos.get("sin_caida", false) and volteos == 0 and quieto > 4.0 and not ayuda_puesta:
 		ayuda_puesta = true
@@ -281,13 +282,54 @@ func _tecla_de(event: InputEvent) -> Key:
 			return KEY_DOWN
 	return KEY_NONE
 
+# MOVIMIENTO FLUIDO (COMO EN EDGE): SI SE PULSA UNA FLECHA MIENTRAS EL BLOQUE RUEDA, SE GUARDA Y SALE
+# APENAS TERMINA; Y SI SE DEJA PRESIONADA, EL BLOQUE SIGUE RODANDO SIN PARAR
+const TECLAS_DIR := {KEY_D: Vector2i(1, 0), KEY_RIGHT: Vector2i(1, 0), KEY_A: Vector2i(-1, 0), KEY_LEFT: Vector2i(-1, 0),
+	KEY_W: Vector2i(0, -1), KEY_UP: Vector2i(0, -1), KEY_S: Vector2i(0, 1), KEY_DOWN: Vector2i(0, 1)}
+const BOTONES_DIR := {JOY_BUTTON_DPAD_RIGHT: Vector2i(1, 0), JOY_BUTTON_DPAD_LEFT: Vector2i(-1, 0),
+	JOY_BUTTON_DPAD_UP: Vector2i(0, -1), JOY_BUTTON_DPAD_DOWN: Vector2i(0, 1)}
+var _pendiente := Vector2i.ZERO   # LA FLECHA QUE SE PULSÓ MIENTRAS RODABA
+var _sostenido := 0.0             # CUÁNTO LLEVA PRESIONADA UNA FLECHA
+var ocupado := false              # UN MOVIMIENTO ESTÁ EN CURSO (CON TODO LO QUE PASA DESPUÉS DEL VOLTEO)
+
+func _en_movimiento() -> bool:
+	return ocupado or bloque.moviendo or cubos[0].moviendo or cubos[1].moviendo
+
+# LA FLECHA QUE ESTÁ PRESIONADA AHORA MISMO (TECLADO O CRUCETA)
+func _direccion_sostenida() -> Vector2i:
+	for tecla in TECLAS_DIR:
+		if Input.is_key_pressed(tecla):
+			return TECLAS_DIR[tecla]
+	for boton in BOTONES_DIR:
+		if Input.is_joy_button_pressed(0, boton):
+			return BOTONES_DIR[boton]
+	return Vector2i.ZERO
+
+# SE LLAMA CADA FRAME: SUELTA LA FLECHA GUARDADA O REPITE LA QUE SIGUE PRESIONADA
+func _mover_fluido(delta: float) -> void:
+	if estado != "jugando" or get_tree().paused:
+		_pendiente = Vector2i.ZERO
+		return
+	var dir := _direccion_sostenida()
+	_sostenido = _sostenido + delta if dir != Vector2i.ZERO else 0.0
+	if _en_movimiento():
+		return
+	if _pendiente != Vector2i.ZERO:
+		var d := _pendiente
+		_pendiente = Vector2i.ZERO
+		mover(d)
+	elif dir != Vector2i.ZERO and _sostenido > 0.28:
+		mover(dir)
+
 func _unhandled_input(event: InputEvent) -> void:
 	var codigo := _tecla_de(event)
 	if codigo == KEY_NONE:
 		return
 	quieto = 0.0
-	# MIENTRAS ALGO RUEDA NO SE ACEPTAN TECLAS (NI SIQUIERA R): ASÍ NINGÚN MOVIMIENTO QUEDA A MEDIAS
-	if bloque.moviendo or cubos[0].moviendo or cubos[1].moviendo:
+	# MIENTRAS ALGO RUEDA, LA FLECHA SE GUARDA PARA CUANDO TERMINE (LAS DEMÁS TECLAS SE IGNORAN)
+	if _en_movimiento():
+		if TECLAS_DIR.has(codigo) and estado == "jugando":
+			_pendiente = TECLAS_DIR[codigo]
 		return
 	match codigo:
 		KEY_R:
@@ -316,11 +358,16 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------- REGLAS ----------
 
 func mover(dir: Vector2i) -> void:
-	if estado != "jugando":
+	if estado != "jugando" or ocupado:
 		return
+	ocupado = true
 	if partido:
-		mover_cubo(dir)
-		return
+		await mover_cubo(dir)
+	else:
+		await _mover_bloque(dir)
+	ocupado = false
+
+func _mover_bloque(dir: Vector2i) -> void:
 	var sig := Bloque.siguiente(bloque.bx, bloque.bz, bloque.o, dir, bloque.largo)
 	var nuevas := Bloque.celdas_de(sig[0], sig[1], sig[2], bloque.largo)
 	# LAS PAREDES (Y LAS PUERTAS DE OTRO COLOR) NO DEJAN PASAR: SOLO UN TOPE
