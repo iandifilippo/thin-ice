@@ -295,8 +295,8 @@ func _process(delta: float) -> void:
 		if estado == "caido":
 			_camara_lenta()
 		_estado_antes = estado
-	if entrando > 0.0:
-		entrando -= delta
+	if bloque.apareciendo:
+		entrando = maxf(entrando - delta, 0.01)   # EL RELOJ ARRANCA RECIÉN CUANDO EL BLOQUE TOCA EL SUELO
 	elif estado == "jugando":
 		tiempo += delta   # AL CAERSE O GANAR EL RELOJ SE DETIENE
 		_mover_fluido(delta)
@@ -387,8 +387,9 @@ func _direccion_sostenida() -> Vector2i:
 
 # SE LLAMA CADA FRAME: SUELTA LA FLECHA GUARDADA O REPITE LA QUE SIGUE PRESIONADA
 func _mover_fluido(delta: float) -> void:
-	if estado != "jugando" or get_tree().paused or entrando > 0.0:
+	if estado != "jugando" or get_tree().paused or bloque.apareciendo:
 		_pendiente = Vector2i.ZERO
+		_sostenido = 0.0
 		return
 	var dir := _direccion_sostenida()
 	_sostenido = _sostenido + delta if dir != Vector2i.ZERO else 0.0
@@ -407,7 +408,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	quieto = 0.0
 	# MIENTRAS EL BLOQUE APARECE CAYENDO, LAS FLECHAS NO CUENTAN (NI SE GUARDAN): EL CONTROL EMPIEZA AL TOCAR EL SUELO
-	if entrando > 0.0 and TECLAS_DIR.has(codigo):
+	if bloque.apareciendo and TECLAS_DIR.has(codigo):
 		return
 	# MIENTRAS ALGO RUEDA, LA FLECHA SE GUARDA PARA CUANDO TERMINE (LAS DEMÁS TECLAS SE IGNORAN)
 	if _en_movimiento():

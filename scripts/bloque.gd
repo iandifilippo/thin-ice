@@ -27,6 +27,7 @@ var _franja: MeshInstance3D
 var _hundir: Tween
 var _entrada: Tween
 var _rebote: Tween
+var apareciendo := false   # VA CAYENDO AL EMPEZAR EL NIVEL: LAS FLECHAS NO CUENTAN HASTA QUE TOQUE EL SUELO
 var _golpe: Tween
 
 func _ready() -> void:
@@ -50,6 +51,7 @@ func colocar(x: int, z: int, ori: String) -> void:
 	for tw in [_entrada, _rebote]:
 		if tw and tw.is_valid():
 			tw.kill()
+	apareciendo = false
 	_fisica = null
 	_avisado = false
 	_forma(1.0)
@@ -307,6 +309,7 @@ func aparecer(retraso: float, alto := 9.0) -> void:
 	position.y = abajo + alto   # MÁS ARRIBA DE LO QUE VE LA CÁMARA
 	visible = false
 	moviendo = true
+	apareciendo = true
 	# ENTRA YA CAYENDO RÁPIDO Y ACELERA CON GRAVEDAD (NUNCA SE VE COLGADO ARRIBA); AL TOCAR REBOTA CORTO Y SE ASIENTA
 	var g := Caida.GRAVEDAD
 	var cae := (-v0 + sqrt(v0 * v0 + 2.0 * g * alto)) / g
@@ -315,22 +318,15 @@ func aparecer(retraso: float, alto := 9.0) -> void:
 	_entrada.tween_callback(show)
 	_entrada.tween_method(func(t: float) -> void: position.y = abajo + alto - v0 * t - 0.5 * g * t * t, 0.0, cae, cae)
 	_entrada.tween_callback(func() -> void: position.y = abajo)
-	# AL TOCAR EL SUELO YA RESPONDE: EL REBOTE DE DESPUÉS ES SOLO ADORNO Y SE CORTA SI EL JUGADOR SE MUEVE
-	_entrada.tween_callback(func() -> void:
-		moviendo = false
-		aparecio.emit())
-	_entrada.tween_property(self, "position:y", abajo + 0.12, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_entrada.tween_property(self, "position:y", abajo, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_entrada.tween_property(self, "position:y", abajo + 0.025, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_entrada.tween_property(self, "position:y", abajo, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# EL ACERO NO REBOTA: TOCA EL SUELO, SE ASIENTA Y YA SE PUEDE MOVER EN ESE MISMO INSTANTE
 	_entrada.tween_callback(_al_aparecer)
 
 func _al_aparecer() -> void:
 	moviendo = false
-	# AL TOCAR EL HIELO SE APLASTA RÁPIDO Y VUELVE A SU FORMA PASÁNDOSE UN POQUITO
-	_rebote = create_tween()
-	_rebote.tween_method(_forma, 1.12, 0.8, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_rebote.tween_method(_forma, 0.8, 1.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	apareciendo = false
+	_forma(1.0)
+	aplastar()   # SOLO LA MALLA BAJA UN PELO Y VUELVE: NO TOCA LA POSICIÓN NI EL CONTROL
+	aparecio.emit()
 
 # alto = 1 ES LA FORMA NORMAL. SI SE ACHATA SE ENSANCHA (COMO GOMA)
 # Y LA BASE SE QUEDA PEGADA AL PISO (EL BLOQUE PARADO MIDE 2: SU MITAD ES 1)
