@@ -911,7 +911,7 @@ func _ganar() -> void:
 		Progreso.guardar(Niveles.pack, Niveles.actual, estrellas)
 		record = Progreso.guardar_marca(Niveles.pack, Niveles.actual, volteos, tiempo)
 	# PANTALLA DE VICTORIA CON LAS ESTRELLAS
-	hud.victoria.mostrar(estrellas, volteos, tiempo, _marca_antes, record)
+	hud.victoria.mostrar(estrellas, volteos, tiempo, _marca_antes, record, par)
 
 func siguiente_nivel() -> void:
 	if _reiniciando:

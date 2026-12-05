@@ -14,6 +14,8 @@ var _detalle: Label     # MOVIMIENTOS Y TIEMPO DE ESTA PARTIDA
 var _marca: Label       # LA MEJOR MARCA DEL NIVEL, O EL AVISO DE RÉCORD
 var _botones: HBoxContainer
 var _seguir: Button
+var _rango: Label       # LA LETRA DEL RANGO (COMO EN EDGE): S+, S, A, B O C
+var _rango_texto: Label
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -40,6 +42,20 @@ func _ready() -> void:
 		var e := Estrella.new(54.0)
 		fila.add_child(e)
 		_estrellas.append(e)
+	# EL RANGO AL LADO DE LAS ESTRELLAS: UNA LETRA GRANDE
+	var aire_rango := Control.new()
+	aire_rango.custom_minimum_size = Vector2(16, 0)
+	fila.add_child(aire_rango)
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", -8)
+	fila.add_child(col)
+	_rango = Estilo.texto("", 64, Estilo.BLANCO, Estilo.TITULO)
+	_rango.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_rango)
+	_rango_texto = Estilo.texto("", 11, Estilo.TENUE, Estilo.FUERTE)
+	_rango_texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_rango_texto)
 
 	_detalle = Estilo.texto("", 20, Estilo.BLANCO)
 	_detalle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -72,9 +88,26 @@ func ocultar() -> void:
 	visible = false
 
 # marca ES LA MEJOR MARCA GUARDADA DEL NIVEL ({} SI NO HAY); record, SI ESTA PARTIDA LA MEJORÓ
-func mostrar(cuantas: int, volteos := 0, tiempo := 0.0, marca := {}, record := false) -> void:
+# EL RANGO, COMO EN EDGE: CUENTA LOS MOVIMIENTOS Y EL TIEMPO. S+ ES EL PAR EXACTO A TODA VELOCIDAD
+static func rango_de(estrellas: int, volteos: int, par: int, tiempo: float) -> String:
+	if estrellas >= 3 and volteos <= par and tiempo <= par * 0.45 + 1.0:
+		return "S+"
+	if estrellas >= 3 and tiempo <= par * 0.9 + 2.0:
+		return "S"
+	if estrellas >= 3:
+		return "A"
+	if estrellas == 2:
+		return "B"
+	return "C"
+
+const COLOR_RANGO := {"S+": Color(1.0, 0.85, 0.3), "S": Color(1.0, 0.75, 0.4), "A": Color(0.55, 0.95, 0.85), "B": Color(0.5, 0.75, 1.0), "C": Color(0.7, 0.75, 0.85)}
+
+func mostrar(cuantas: int, volteos := 0, tiempo := 0.0, marca := {}, record := false, par := 0) -> void:
 	visible = true
 	_botones.modulate.a = 0.0
+	_rango.text = ""
+	_rango_texto.text = ""
+	var letra := rango_de(cuantas, volteos, maxi(par, 1), tiempo)
 	_detalle.text = Idioma.t("resumen") % [volteos, int(tiempo) / 60, int(tiempo) % 60]
 	_marca.text = ""
 	if record:
@@ -107,7 +140,21 @@ func mostrar(cuantas: int, volteos := 0, tiempo := 0.0, marca := {}, record := f
 		tw.tween_property(e, "scale", Vector2(1.25, 1.25), 0.15)
 		tw.tween_property(e, "scale", Vector2.ONE, 0.12)
 		estrella_mostrada.emit(i)
+	# DESPUÉS DE LAS ESTRELLAS, EL RANGO ENTRA DE GOLPE Y SE ASIENTA
 	await get_tree().create_timer(0.3).timeout
+	if not visible:
+		return
+	_rango.text = letra
+	_rango.add_theme_color_override("font_color", COLOR_RANGO.get(letra, Estilo.BLANCO))
+	_rango_texto.text = Idioma.t("rango").to_upper()
+	_rango.pivot_offset = _rango.size / 2.0
+	_rango.scale = Vector2(2.2, 2.2)
+	_rango.modulate.a = 0.0
+	var pop := create_tween().set_parallel()
+	pop.tween_property(_rango, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_property(_rango, "modulate:a", 1.0, 0.12)
+	estrella_mostrada.emit(3 if letra.begins_with("S") else 2)
+	await get_tree().create_timer(0.25).timeout
 	if visible:
 		create_tween().tween_property(_botones, "modulate:a", 1.0, 0.25)
 		_seguir.grab_focus()

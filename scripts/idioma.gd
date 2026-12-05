@@ -103,6 +103,7 @@ const TEXTOS := {
 	"menu": ["Menu", "Menú"],
 	"resumen": ["%d moves   ·   %d:%02d", "%d movimientos   ·   %d:%02d"],
 	"nuevo_record": ["★ NEW RECORD ★", "★ NUEVO RÉCORD ★"],
+	"rango": ["rank", "rango"],
 	"teclas": ["R  restart   ·   Esc  pause", "R  reiniciar   ·   Esc  pausa"],
 	"color_bloque": ["Block metal", "Metal del bloque"],
 	"pide_estrellas": ["needs ★ %d", "pide ★ %d"],
