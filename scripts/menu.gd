@@ -18,9 +18,14 @@ var _pantallas := {}          # NOMBRE -> PANTALLA
 var _foco := {}               # NOMBRE -> EL BOTÓN QUE TOMA EL FOCO AL ABRIRLA
 var _actual := ""
 var _rejilla_niveles: GridContainer
-var _scroll_niveles: ScrollContainer
 var _titulo_niveles: Label
 var _nombre_nivel: Label
+var _miniatura: Miniatura        # EL DIBUJO CHIQUITO DEL NIVEL SEÑALADO
+var _pagina := 0                 # LOS NIVELES VAN DE A 30 POR PÁGINA
+var _fila_paginas: HBoxContainer
+var _texto_pagina: Label
+var _desc_modo: Label            # DE QUÉ VA EL MODO SEÑALADO (DEBAJO DE LAS TARJETAS)
+var _vitrina: Vitrina
 var _vol_musica: Label
 var _vol_efectos: Label
 var _caja: VBoxContainer
@@ -133,52 +138,61 @@ func _tenir(b: Button, color: Color) -> void:
 	b.add_theme_stylebox_override("focus", encima)
 	b.add_theme_stylebox_override("pressed", encima)
 
-# UNA TARJETA POR MODO, CADA UNA DE SU COLOR: NOMBRE, DE QUÉ SE TRATA Y CUÁNTAS ESTRELLAS LLEVAS
+# UNA TARJETA POR MODO, EN UNA REJILLA DE SEIS: NOMBRE, ESTRELLAS Y BARRA. DE QUÉ VA CADA UNO
+# SE LEE DEBAJO AL PASAR POR ENCIMA (ASÍ NINGÚN TEXTO SE SALE DE SU TARJETA)
 func _pantalla_modos() -> Control:
-	var v := _columna(16)
+	var v := _columna(14)
 	v.add_child(_texto(Idioma.t("elige_modo"), 30))
 	var rejilla := GridContainer.new()
-	rejilla.columns = 4
-	rejilla.add_theme_constant_override("h_separation", 14)
-	rejilla.add_theme_constant_override("v_separation", 14)
+	rejilla.columns = 6
+	rejilla.add_theme_constant_override("h_separation", 12)
+	rejilla.add_theme_constant_override("v_separation", 12)
 	v.add_child(rejilla)
 	for m in MODOS:
 		var lista: Array = _lista_de(m)
 		var color: Color = Estilo.COLOR_MODO[m]
-		var tarjeta := _boton("", _elegir_modo.bind(m), Vector2(270, 150))
+		var tarjeta := _boton("", _elegir_modo.bind(m), Vector2(196, 108))
 		_tenir(tarjeta, color)
-		var dentro := _columna(4)
+		var dentro := _columna(3)
 		dentro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		dentro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dentro.add_child(_texto(Idioma.t(m), 28))
-		var desc := _texto(Idioma.t("desc_" + m), 16)
-		desc.add_theme_color_override("font_color", color.lerp(Color.WHITE, 0.35))
-		dentro.add_child(desc)
+		var nombre := _texto(Idioma.t(m), 22)
+		nombre.add_theme_font_override("font", Estilo.FUERTE)
+		dentro.add_child(nombre)
 		var ganadas := Progreso.total(m, lista.size())
 		var todas := lista.size() * 3
-		var est := _texto("★ %d / %d" % [ganadas, todas], 18)
-		est.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+		var est := _texto("★ %d / %d" % [ganadas, todas], 15)
+		est.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if ganadas < todas else Color(0.6, 1.0, 0.8))
 		dentro.add_child(est)
-		dentro.add_child(_barra(ganadas / float(maxi(todas, 1)), color))
+		dentro.add_child(_barra(ganadas / float(maxi(todas, 1)), color, 150))
 		tarjeta.add_child(dentro)
+		var desc := "%s   ·   %d %s" % [Idioma.t("desc_" + m), lista.size(), Idioma.t("niveles_palabra")]
+		tarjeta.mouse_entered.connect(_al_senalar_modo.bind(desc))
+		tarjeta.focus_entered.connect(_al_senalar_modo.bind(desc))
 		rejilla.add_child(tarjeta)
 		if not _foco.has("modos"):
 			_foco["modos"] = tarjeta
+	_desc_modo = _texto(" ", 20)
+	_desc_modo.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
+	v.add_child(_desc_modo)
 	v.add_child(_centrado(_boton(Idioma.t("volver"), _mostrar.bind("principal"), Vector2(220, 52))))
 	return v
 
+func _al_senalar_modo(desc: String) -> void:
+	_desc_modo.text = desc
+
 # BARRITA DE AVANCE: QUÉ TANTO DEL MODO ESTÁ COMPLETO
-func _barra(parte: float, color: Color) -> Control:
+func _barra(parte: float, color: Color, ancho := 200.0) -> Control:
 	var centro := CenterContainer.new()
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fondo := Panel.new()
-	fondo.custom_minimum_size = Vector2(200, 8)
+	fondo.custom_minimum_size = Vector2(ancho, 8)
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var riel := Estilo.caja(Color(0, 0, 0, 0.35), Color(0, 0, 0, 0))
 	riel.set_corner_radius_all(4)
 	fondo.add_theme_stylebox_override("panel", riel)
 	var lleno := Panel.new()
-	lleno.size = Vector2(200.0 * clampf(parte, 0.0, 1.0), 8)
+	lleno.size = Vector2(ancho * clampf(parte, 0.0, 1.0), 8)
 	lleno.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var relleno := Estilo.caja(color, color)
 	relleno.set_corner_radius_all(4)
@@ -190,27 +204,36 @@ func _barra(parte: float, color: Color) -> Control:
 	return centro
 
 func _pantalla_niveles() -> Control:
-	var v := _columna(16)
+	var v := _columna(12)
 	_titulo_niveles = _texto("", 34)
 	v.add_child(_titulo_niveles)
-	# LA REJILLA VA DENTRO DE UN SCROLL: SE VEN 3 FILAS Y EL RESTO SE BAJA CON LA RUEDA DEL MOUSE,
-	# ARRASTRANDO LA BARRA O MOVIÉNDOSE CON LAS FLECHAS (EL SCROLL SIGUE AL BOTÓN ELEGIDO)
-	_scroll_niveles = ScrollContainer.new()
-	_scroll_niveles.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll_niveles.follow_focus = true
-	v.add_child(_scroll_niveles)
-	var margen := MarginContainer.new()   # AIRE PARA QUE LOS BOTONES PUEDAN CRECER AL PASAR EL MOUSE
-	for lado in ["left", "right", "top", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 8)
-	margen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll_niveles.add_child(margen)
+	# 30 NIVELES POR PÁGINA (10 POR FILA, 3 FILAS). SI HAY MÁS, FLECHAS PARA PASAR DE PÁGINA: NADA DE SCROLL
 	_rejilla_niveles = GridContainer.new()
+	_rejilla_niveles.columns = 10
 	_rejilla_niveles.add_theme_constant_override("h_separation", 10)
 	_rejilla_niveles.add_theme_constant_override("v_separation", 10)
-	margen.add_child(_rejilla_niveles)
+	v.add_child(_centrado(_rejilla_niveles))
+	_fila_paginas = HBoxContainer.new()
+	_fila_paginas.alignment = BoxContainer.ALIGNMENT_CENTER
+	_fila_paginas.add_theme_constant_override("separation", 18)
+	_fila_paginas.add_child(_boton("‹", _cambiar_pagina.bind(-1), Vector2(56, 44), 26))
+	_texto_pagina = _texto("", 16)
+	_texto_pagina.add_theme_color_override("font_color", Estilo.TENUE)
+	_fila_paginas.add_child(_texto_pagina)
+	_fila_paginas.add_child(_boton("›", _cambiar_pagina.bind(1), Vector2(56, 44), 26))
+	v.add_child(_fila_paginas)
+	# DEBAJO: UN DIBUJO CHIQUITO DEL NIVEL SEÑALADO Y SU NOMBRE, PAR Y MEJOR MARCA
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 18)
+	_miniatura = Miniatura.new()
+	fila.add_child(_miniatura)
 	_nombre_nivel = _texto(" ", 22)
 	_nombre_nivel.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
-	v.add_child(_nombre_nivel)
+	_nombre_nivel.custom_minimum_size = Vector2(520, 0)
+	_nombre_nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	fila.add_child(_nombre_nivel)
+	v.add_child(fila)
 	# SOLO EN "MIS NIVELES": CREAR UNO NUEVO O BORRAR EL ELEGIDO
 	_fila_mios = HBoxContainer.new()
 	_fila_mios.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -224,8 +247,20 @@ func _pantalla_niveles() -> Control:
 	v.add_child(_centrado(_boton(Idioma.t("volver"), _volver_de_niveles, Vector2(220, 56))))
 	return v
 
-# UN BLOQUE DE HIELO POR NIVEL, CON SU NÚMERO Y SUS ESTRELLAS. AL PASAR POR ENCIMA SALE EL NOMBRE
-func _llenar_niveles() -> void:
+const POR_PAGINA := 30
+
+func _cambiar_pagina(cuanto: int) -> void:
+	var paginas := ceili(_lista_de(Niveles.pack).size() / float(POR_PAGINA))
+	_pagina = clampi(_pagina + cuanto, 0, maxi(paginas - 1, 0))
+	_llenar_niveles(false)
+	_ajustar.call_deferred()
+	if _foco.has("niveles"):
+		(_foco["niveles"] as Control).grab_focus.call_deferred()
+
+# UN BLOQUE DE HIELO POR NIVEL, CON SU NÚMERO Y SUS ESTRELLAS. AL PASAR POR ENCIMA SALE EL NOMBRE Y EL DIBUJO
+func _llenar_niveles(desde_cero := true) -> void:
+	if desde_cero:
+		_pagina = 0
 	# SE SACAN YA DE LA REJILLA PARA QUE EL TAMAÑO DEL MENÚ SE CALCULE SIN ELLOS
 	for hijo in _rejilla_niveles.get_children():
 		_rejilla_niveles.remove_child(hijo)
@@ -234,25 +269,19 @@ func _llenar_niveles() -> void:
 	_titulo_niveles.text = Idioma.t(Niveles.pack)
 	_titulo_niveles.add_theme_color_override("font_color", color.lerp(Color.WHITE, 0.3))
 	_nombre_nivel.text = " "
+	_miniatura.poner({}, color)
 	var lista := _lista_de(Niveles.pack)
 	_elegido = -1
 	_fila_mios.visible = Niveles.pack == "mios"
 	if Niveles.pack == "mios" and lista.is_empty():
 		_nombre_nivel.text = Idioma.t("sin_niveles")
 		_foco["niveles"] = _fila_mios.get_child(0)
-	# CON 30 NIVELES VAN 10 POR FILA (3 FILAS); CON MENOS, 6 POR FILA
+	var paginas := maxi(ceili(lista.size() / float(POR_PAGINA)), 1)
+	_fila_paginas.visible = paginas > 1
+	_texto_pagina.text = "%d / %d" % [_pagina + 1, paginas]
 	_rejilla_niveles.columns = 10 if lista.size() > 18 else 6
-	# EL SCROLL MIDE LO QUE OCUPAN 3 FILAS (O MENOS SI NO HAY TANTAS); SI HAY MÁS, APARECE LA BARRA
-	var columnas := _rejilla_niveles.columns
-	var filas := ceili(lista.size() / float(columnas))
-	var ancho := columnas * 84 + (columnas - 1) * 10 + 16
-	var alto := mini(filas, 3) * 94 - 10 + 16
-	if filas > 3:
-		ancho += 18   # LA BARRA
-		alto += 40    # SE ASOMA MEDIA FILA: ASÍ SE NOTA QUE HAY MÁS ABAJO
-	_scroll_niveles.custom_minimum_size = Vector2(ancho, alto)
-	_scroll_niveles.scroll_vertical = 0
-	for i in lista.size():
+	var desde := _pagina * POR_PAGINA
+	for i in range(desde, mini(desde + POR_PAGINA, lista.size())):
 		var datos: Dictionary = lista[i]
 		var b := _boton("", _jugar_nivel.bind(i), Vector2(84, 84))
 		_tenir(b, color)
@@ -272,20 +301,25 @@ func _llenar_niveles() -> void:
 		dentro.add_child(fila)
 		b.add_child(dentro)
 		var nombre := "%s   ·   par %d" % [Idioma.nivel(datos["nombre"]), int(datos["par"])]
+		if datos.has("tiempo"):
+			nombre += "   ·   ⏱ %d:%02d" % [int(datos["tiempo"]) / 60, int(datos["tiempo"]) % 60]
 		# SI YA SE GANÓ, TAMBIÉN SALE LA MEJOR MARCA
 		var marca := Progreso.marca(Niveles.pack, i)
 		if not marca.is_empty():
 			var seg := int(marca["tiempo"])
-			nombre += "   ·   " + Idioma.t("mejor") % [int(marca["volteos"]), seg / 60, seg % 60]
+			nombre += "\n" + Idioma.t("mejor") % [int(marca["volteos"]), seg / 60, seg % 60]
 		b.mouse_entered.connect(_al_senalar.bind(i, nombre))
 		b.focus_entered.connect(_al_senalar.bind(i, nombre))
 		_rejilla_niveles.add_child(b)
-		if i == 0:
+		if i == desde:
 			_foco["niveles"] = b
 
 func _al_senalar(i: int, nombre: String) -> void:
 	_elegido = i
 	_nombre_nivel.text = nombre
+	var lista := _lista_de(Niveles.pack)
+	if i < lista.size():
+		_miniatura.poner(lista[i], Estilo.COLOR_MODO.get(Niveles.pack, Color.WHITE))
 
 func _abrir_editor() -> void:
 	await fundido.oscurecer()
@@ -313,45 +347,62 @@ func _importar_codigo() -> void:
 	_ajustar.call_deferred()
 
 func _pantalla_ajustes() -> Control:
-	var v := _columna(14)
+	var v := _columna(12)
 	v.add_child(_texto(Idioma.t("ajustes"), 30))
 	var rejilla := GridContainer.new()
 	rejilla.columns = 2
 	rejilla.add_theme_constant_override("h_separation", 14)
-	rejilla.add_theme_constant_override("v_separation", 14)
+	rejilla.add_theme_constant_override("v_separation", 10)
 	v.add_child(rejilla)
-	var idioma := _boton("%s:  %s" % [Idioma.t("idioma"), Idioma.t("nombre_idioma")], _cambiar_idioma, Vector2(330, 56), 22)
+	var idioma := _boton("%s:  %s" % [Idioma.t("idioma"), Idioma.t("nombre_idioma")], _cambiar_idioma, Vector2(330, 52), 22)
 	rejilla.add_child(idioma)
-	_boton_pantalla = _boton("", _cambiar_pantalla, Vector2(330, 56), 22)
+	_boton_pantalla = _boton("", _cambiar_pantalla, Vector2(330, 52), 22)
 	rejilla.add_child(_boton_pantalla)
 	_pintar_pantalla()
-	# OPCIONES DE SÍ O NO (opciones.gd)
-	for nombre in ["sacudida", "camara_lenta"]:
-		var b := _boton("", _cambiar_opcion.bind(nombre), Vector2(330, 56), 22)
+	# OPCIONES DE SÍ O NO (opciones.gd) Y LA CALIDAD GRÁFICA
+	for nombre in ["sacudida", "camara_lenta", "nieve"]:
+		var b := _boton("", _cambiar_opcion.bind(nombre), Vector2(330, 52), 22)
 		_botones_opcion[nombre] = b
 		rejilla.add_child(b)
+	_boton_calidad = _boton("", _cambiar_calidad, Vector2(330, 52), 22)
+	rejilla.add_child(_boton_calidad)
 	_pintar_opciones()
 	_vol_musica = _texto("", 24)
 	v.add_child(_fila_volumen(Idioma.t("musica"), _vol_musica, _mover_musica))
 	_vol_efectos = _texto("", 24)
 	v.add_child(_fila_volumen(Idioma.t("efectos"), _vol_efectos, _mover_efectos))
 	_pintar_volumen()
-	# COLOR DEL BLOQUE: CADA CLIC PASA AL SIGUIENTE; LOS QUE FALTAN DICEN CUÁNTAS ESTRELLAS PIDEN
+	# METAL DEL BLOQUE: CADA CLIC PASA AL SIGUIENTE Y EL BLOQUE DE LA ISLA (AL FONDO) SE PINTA DE ESE METAL
+	# PARA VERLO ANTES DE ELEGIRLO. LOS QUE FALTAN DICEN CUÁNTAS ESTRELLAS PIDEN
 	_boton_piel = _boton("", _cambiar_piel, Vector2(674, 52), 22)
 	_piel_vista = Pieles.elegida()
 	v.add_child(_centrado(_boton_piel))
 	_pintar_piel()
-	_boton_borrar = _boton(Idioma.t("borrar_progreso"), _borrar_progreso, Vector2(330, 50), 20)
+	var teclas := _texto(Idioma.t("teclas_ayuda"), 15)
+	teclas.add_theme_color_override("font_color", Estilo.TENUE)
+	v.add_child(teclas)
+	_boton_borrar = _boton(Idioma.t("borrar_progreso"), _borrar_progreso, Vector2(330, 46), 20)
 	_tenir(_boton_borrar, Color(1.0, 0.45, 0.4))
 	v.add_child(_centrado(_boton_borrar))
 	v.add_child(_centrado(_boton(Idioma.t("volver"), _mostrar.bind("principal"), Vector2(220, 52))))
 	_foco["ajustes"] = idioma
 	return v
 
+var _boton_calidad: Button
+
+func _cambiar_calidad() -> void:
+	Opciones.siguiente_calidad()
+	_pintar_opciones()
+	if Ambiente.actual:
+		Ambiente.actual.refrescar_opciones()
+
 func _cambiar_piel() -> void:
 	_piel_vista = (_piel_vista + 1) % Pieles.LISTA.size()
 	Pieles.elegir(_piel_vista)   # SI ESTÁ BLOQUEADA NO CAMBIA NADA
 	_pintar_piel()
+	# EL BLOQUE DE LA ISLA SE VE DEL METAL SEÑALADO, AUNQUE AÚN NO ESTÉ DESBLOQUEADO
+	if _vitrina:
+		_vitrina.poner_metal(_piel_vista)
 
 func _pintar_piel() -> void:
 	var piel: Dictionary = Pieles.LISTA[_piel_vista]
@@ -369,10 +420,14 @@ func _centrado(c: Control) -> Control:
 func _cambiar_opcion(nombre: String) -> void:
 	Opciones.alternar(nombre)
 	_pintar_opciones()
+	if Ambiente.actual:
+		Ambiente.actual.refrescar_opciones()
 
 func _pintar_opciones() -> void:
 	for nombre in _botones_opcion:
 		(_botones_opcion[nombre] as Button).text = "%s:  %s" % [Idioma.t("op_" + nombre), Idioma.t("si" if Opciones.activa(nombre) else "no")]
+	if _boton_calidad:
+		_boton_calidad.text = "%s:  %s" % [Idioma.t("op_calidad"), Idioma.t("calidad_" + Opciones.calidad())]
 
 # EL PRIMER CLIC PREGUNTA; EL SEGUNDO BORRA ESTRELLAS Y MARCAS
 func _borrar_progreso() -> void:
@@ -445,6 +500,9 @@ func _mostrar(nombre: String) -> void:
 	if _borrar_armado:
 		_borrar_armado = false
 		_boton_borrar.text = Idioma.t("borrar_progreso")
+	# AL SALIR DE AJUSTES EL BLOQUE DE LA ISLA VUELVE AL METAL ELEGIDO DE VERDAD
+	if nombre != "ajustes" and _vitrina:
+		_vitrina.poner_metal(Pieles.elegida())
 	var p: Control = _pantallas[nombre]
 	p.modulate.a = 0.0
 	var tw := create_tween().set_parallel()
@@ -542,7 +600,8 @@ func _crear_lema() -> Control:
 # EL FONDO ES LA ESCENA 3D DEL JUEGO (vitrina.gd) MÁS DOS SOMBRAS PARA QUE EL TEXTO SE LEA:
 # UNA DESDE LA IZQUIERDA (PANTALLA PRINCIPAL) Y OTRA PAREJA (LAS DEMÁS PANTALLAS)
 func _crear_fondo() -> void:
-	add_child(Vitrina.new())
+	_vitrina = Vitrina.new()
+	add_child(_vitrina)
 	var degradado := Gradient.new()
 	degradado.set_color(0, Color(0.0, 0.01, 0.04, 0.82))
 	degradado.set_color(1, Color(0.0, 0.01, 0.04, 0.0))
@@ -612,3 +671,45 @@ func _precalentar_juego() -> void:
 	for i in 6:
 		await get_tree().process_frame
 	vista.queue_free()
+
+# EL DIBUJO CHIQUITO DEL NIVEL: UN CUADRADITO POR CASILLA, CADA TIPO DE SU COLOR
+class Miniatura extends Control:
+	var _datos := {}
+	var _color := Color.WHITE
+	const COLORES := {
+		"N": Color(0.9, 0.95, 1.0), "I": Color(0.45, 0.95, 0.6), "M": Color(0.1, 0.1, 0.16), "H": Color(0.4, 0.7, 1.0),
+		"G": Color(0.3, 0.5, 0.85), "P": Color(0.5, 0.55, 0.65), "F": Color(0.98, 0.6, 0.35), "B": Color(0.35, 0.42, 0.6),
+		"A": Color(0.55, 0.65, 0.85), "O": Color(0.3, 0.6, 1.0), "X": Color(1.0, 0.55, 0.25), "T": Color(0.65, 0.5, 0.95),
+		"R": Color(0.75, 0.92, 1.0), "W": Color(0.6, 0.35, 1.0), "C": Color(1.0, 0.8, 0.3), "K": Color(0.9, 0.4, 0.5),
+		"D": Color(1.0, 0.4, 0.2), "E": Color(0.5, 0.8, 1.0), "Y": Color(1.0, 0.5, 0.8),
+	}
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(120, 84)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func poner(datos: Dictionary, color: Color) -> void:
+		_datos = datos
+		_color = color
+		queue_redraw()
+
+	func _draw() -> void:
+		if _datos.is_empty():
+			return
+		var filas: Array = _datos["filas"]
+		var ancho: int = filas[0].length()
+		var alto: int = filas.size()
+		var lado := minf(size.x / ancho, size.y / alto)
+		var origen := (size - Vector2(ancho, alto) * lado) / 2.0
+		var alturas: Array = _datos.get("alturas", [])
+		for z in alto:
+			var fila: String = filas[z]
+			for x in fila.length():
+				var letra := fila[x]
+				if letra == ".":
+					continue
+				var c: Color = COLORES.get(letra, Color.WHITE)
+				# EN CUMBRES LAS CASILLAS ALTAS SE VEN MÁS CLARAS
+				if z < alturas.size() and x < str(alturas[z]).length():
+					c = c.lerp(_color, 0.22 * int(str(alturas[z])[x]))
+				draw_rect(Rect2(origen + Vector2(x, z) * lado + Vector2(0.5, 0.5), Vector2(lado - 1.0, lado - 1.0)), c)

@@ -19,6 +19,7 @@ const ISLA := [
 ]
 
 var _camara: Camera3D
+var _bloque: Node3D
 var _giro := 0.6
 var lado := 3.6     # CUÁNTO SE CORRE LA ISLA A LA DERECHA (0 = CENTRADA)
 
@@ -83,6 +84,7 @@ func _armar_isla() -> void:
 	# EL BLOQUE DE PIE SOBRE LA PRIMERA NIEVE
 	var b := BLOQUE.instantiate() as Node3D
 	add_child(b)
+	_bloque = b
 	b.position = Vector3(1, 1.15, 1) - centro
 	b.scale = Vector3(0.05, 0.05, 0.05)
 	var tw := b.create_tween()
@@ -101,3 +103,10 @@ func _ubicar(angulo: float) -> void:
 	var derecha := Vector3(cos(angulo), 0, -sin(angulo))
 	_camara.position = pos
 	_camara.look_at(Vector3(0, 0.9, 0) - derecha * lado, Vector3.UP)
+
+# AJUSTES: EL BLOQUE DE LA ISLA SE PINTA DEL METAL QUE SE ESTÁ MIRANDO (AUNQUE ESTÉ BLOQUEADO)
+func poner_metal(i: int) -> void:
+	if _bloque == null:
+		return
+	var mat := (_bloque.get_node("Malla") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	Pieles.aplicar_indice(mat, i)

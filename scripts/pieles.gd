@@ -48,8 +48,12 @@ static func estrellas() -> int:
 
 # PINTA EL BLOQUE CON EL METAL ELEGIDO
 static func aplicar(material: ShaderMaterial) -> void:
+	aplicar_indice(material, elegida())
+
+# PINTA CON UN METAL CUALQUIERA (PARA VERLO EN AJUSTES ANTES DE TENERLO)
+static func aplicar_indice(material: ShaderMaterial, i: int) -> void:
 	if material == null:
 		return
-	var piel: Dictionary = LISTA[elegida()]
+	var piel: Dictionary = LISTA[clampi(i, 0, LISTA.size() - 1)]
 	material.set_shader_parameter("color_claro", piel["claro"])
 	material.set_shader_parameter("color_oscuro", piel["oscuro"])
