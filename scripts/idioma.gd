@@ -247,6 +247,10 @@ const NIVELES_EN := {
 	
 	
 	
+	"Plataforma": "Platform", "Fantasma": "Ghost", "Ascensor": "Lift", "La muralla": "The wall", "Relevo": "Relay", "Al pie de la torre": "At the foot of the tower", "Péndulo": "Pendulum", "Andamio": "Scaffold", "Pasarela": "Walkway", "Grúa": "Crane", "Muelle colgante": "Hanging dock",
+	
+	
+	
 	
 	
 	
