@@ -318,6 +318,10 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	
+	
+	
+	
 	"Trampa mortal": "Death trap", "Falsa esperanza": "False hope", "Laberinto cruel": "Cruel maze", "Emboscada": "Ambush", "Tela de araña": "Spider web", "Ratonera": "Mousetrap", "Arenas movedizas": "Quicksand", "Doble trampa": "Double trap", "Pesadilla": "Nightmare", "Sótano": "Basement", "Calabozo": "Dungeon", "Mazmorra": "Keep", "Abismo frío": "Cold abyss", "Burla": "Mockery", "Risa final": "Last laugh", "Bromista": "Prankster", "Payaso": "Clown", "Truco sucio": "Dirty trick", "Anzuelo": "Hook", "Red": "Net", "Jaula": "Cage", "Cárcel de hielo": "Ice prison", "El troll": "The troll", "Rey troll": "Troll king",
 	"Aurora austral": "Southern lights", "Mar de hielo": "Sea of ice", "Polo norte magnético": "Magnetic north", "Rosa de los vientos": "Compass rose", "Mapamundi": "World map", "Planeta": "Planet",
 	"Leyenda": "Legend", "Mito": "Myth", "Olimpo": "Olympus", "Cero absoluto": "Absolute zero", "El fin": "The end",
