@@ -2,7 +2,7 @@ class_name Familias
 extends RefCounted
 
 # LOS PAQUETES AGRUPADOS POR MODO, COMO EN FLOW FREE: CADA MODO TIENE SU PAQUETE NORMAL Y SUS MANÍAS (MÁS GRANDES
-# Y MÁS DIFÍCILES). EL PRIMER PAQUETE DE CADA MODO ESTÁ ABIERTO; LOS DEMÁS SE ABREN AL TERMINAR EL ANTERIOR
+# Y MÁS DIFÍCILES). LOS PAQUETES NORMALES ESTÁN ABIERTOS; CADA MANÍA SE ABRE AL TERMINAR EL PAQUETE QUE PIDE
 # (TODOS SUS NIVELES GANADOS). "DESBLOQUEAR TODO" (tienda.gd) LOS ABRE TODOS.
 # SOLO SE MUESTRAN LOS PAQUETES QUE EXISTEN EN niveles.gd
 
@@ -18,8 +18,13 @@ const LISTA := [
 	{"id": "fam_cumbres", "paquetes": ["cumbres", "imanes", "cumbres2"]},
 	{"id": "fam_especial", "paquetes": ["mundial", "imposible"]},
 ]
-# ESPECIALES: EL PRIMERO TAMBIÉN PIDE ALGO (NO ESTÁ ABIERTO DE ENTRADA)
-const PIDE_ANTES := {"mundial": "dificil"}
+# QUÉ PAQUETE HAY QUE TERMINAR PARA ABRIR CADA MANÍA (LOS QUE NO ESTÁN AQUÍ VIENEN ABIERTOS)
+const PIDE_ANTES := {
+	"mania6": "dificil", "mania7": "mania6", "mania8": "mania7", "mania9": "mania8", "mania10": "mania9", "mania12": "mania10",
+	"puentes2": "puentes", "troll": "puentes2", "resbaloso2": "resbaloso", "deshielo2": "deshielo", "deshielo3": "deshielo2",
+	"pintura2": "pintura", "portales2": "portales", "forja2": "forja", "prismas2": "prismas", "cumbres2": "cumbres",
+	"mundial": "dificil", "imposible": "mundial",
+}
 
 static func familias() -> Array:
 	var out := []
@@ -44,14 +49,8 @@ static func de(pack: String) -> Dictionary:
 
 # EL PAQUETE QUE HAY QUE TERMINAR ANTES DE ABRIR ESTE ("" = NINGUNO)
 static func requisito(pack: String) -> String:
-	if PIDE_ANTES.has(pack):
-		return PIDE_ANTES[pack]
-	var f := de(pack)
-	if f.is_empty():
-		return ""
-	var lista := paquetes(f)
-	var i := lista.find(pack)
-	return "" if i <= 0 else str(lista[i - 1])
+	var antes: String = PIDE_ANTES.get(pack, "")
+	return antes if Niveles.PAQUETES.has(antes) else ""
 
 static func abierto(pack: String) -> bool:
 	if Tienda.todo_libre():
