@@ -107,8 +107,17 @@ func _cortar_entrada() -> void:
 		_entrada.kill()
 		colocar(bx, bz, o)
 
+# LA ESTELA COMPRADA EN LA TIENDA: SALE DONDE EMPIEZA CADA VOLTEO
+func _estela() -> void:
+	var i := Tienda.puesta("estela")
+	if i == 0 or get_parent() == null:
+		return
+	var cosa: Dictionary = Tienda.ESTELAS[i]
+	Efectos.estela(get_parent(), global_position, cosa["color"], cosa["id"] == "estela_arcoiris")
+
 func voltear(dir: Vector2i, nuevo: Array, nueva_altura := -1.0) -> void:
 	_cortar_entrada()
+	_estela()
 	if nueva_altura < 0.0:
 		nueva_altura = altura
 	moviendo = true
@@ -282,6 +291,7 @@ func caer_del_borde(dir: Vector2i) -> void:
 # GIRA ALREDEDOR DE UNA ARISTA (IMANES: DOBLAR UN BORDE, TREPAR UNA PARED, AVANZAR POR ELLA) Y QUEDA EN celda A LA ALTURA h
 func girar_sobre(pivote: Vector3, eje: Vector3, angulo: float, celda: Vector2i, h: float, tiempo := 1.0) -> void:
 	_cortar_entrada()
+	_estela()
 	moviendo = true
 	var tw := create_tween()
 	tw.tween_method(_rodar.bind(transform, pivote, eje.normalized(), 0.0), 0.0, angulo, duracion * tiempo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

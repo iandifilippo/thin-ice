@@ -2,119 +2,9 @@ extends RefCounted
 
 # PAQUETE RESBALOSO XL: PISTAS GRANDES DE HIELO RESBALOSO (R) CON PILARES (P) PARA FRENAR.
 # EL BLOQUE SE DESLIZA SIN VOLTEARSE HASTA CHOCAR O SALIR DEL HIELO. EL PAR CUENTA LOS VOLTEOS
+# INCLUYE LOS NIVELES DE RESBALOSO DEL VIEJO LABORATORIO
 
 const LISTA := [
-	{
-		"nombre": "Pista de carreras",
-		"par": 8,
-		"filas": [
-			"RRRRRRRRRPRN",
-			"RRRRRRRPRRRI",
-			"RRRRRRRRRRR.",
-			"RRRPRRRRRRR.",
-			"RRRRRRRRRRR.",
-			"........NNN.",
-			"........MNN.",
-		],
-	},
-	{
-		"nombre": "Hockey",
-		"par": 8,
-		"filas": [
-			".....INN......",
-			"...PRRRRRRP...",
-			"...RRRRRRRR...",
-			"NNNRRRRRRRRNNN",
-			"MNNRRRRRRPRNNN",
-			"NNNRRPRRRRRNNN",
-			".NNN..........",
-		],
-	},
-	{
-		"nombre": "Bobsleigh",
-		"par": 8,
-		"filas": [
-			"PRRPRRR..",
-			"RRRPRRRNI",
-			"RRRRRRRNN",
-			"RRRRRRRNN",
-			"RRRRRRR..",
-			"RRRRRRR..",
-			"...NMN...",
-		],
-	},
-	{
-		"nombre": "Luge",
-		"par": 8,
-		"filas": [
-			".....INN.",
-			"...RRRRRR",
-			"NNNRRRRPR",
-			"NNNRRRRRR",
-			"NMNRRRRRR",
-			"..NRRPRRR",
-			"..NRRPRRR",
-		],
-	},
-	{
-		"nombre": "Esquí",
-		"par": 9,
-		"filas": [
-			"..RRRRRRRR...",
-			".NRRPRRRRR...",
-			".IRRRRRRPRNNM",
-			"..RPRRRRRRNNN",
-			"NNPRRRRPRRNNN",
-			"NNRRRRRRPR...",
-			"NNPRRRRRRR...",
-			"..RRRRRRRR...",
-			"..RRRRRRRR...",
-		],
-	},
-	{
-		"nombre": "Snowboard",
-		"par": 9,
-		"filas": [
-			"..NMNN..",
-			"..NNNN..",
-			"PRRRRR..",
-			"RRRRRRN.",
-			"RRRRRRN.",
-			"RRRRRRN.",
-			"PPRRRRNN",
-			"RRPPPRIN",
-			"......NN",
-		],
-	},
-	{
-		"nombre": "Patinaje artístico",
-		"par": 9,
-		"filas": [
-			"NNM...........",
-			"NRRRRRPRRRRRRR",
-			"NRRRRRRRRPRPRR",
-			".RRRRRRRRRRRRR",
-			".RRRRRRRRRRRRR",
-			".RRRRRRRRRRRRR",
-			"....NNI.......",
-			"....NNN.......",
-		],
-	},
-	{
-		"nombre": "Triple axel",
-		"par": 9,
-		"filas": [
-			".RRRRRRRRR.....",
-			".RRPRRPRRR.....",
-			".RRRRRRRRR.....",
-			"NRRRRRRRRR.....",
-			"NRRRPRRRRR.....",
-			"NRRRRRRRRRNN...",
-			".RRRRRRRPRNI.NN",
-			".NNN.........NN",
-			".NMN.........NN",
-		],
-	},
 	{
 		"nombre": "Pirueta",
 		"par": 10,
@@ -289,6 +179,19 @@ const LISTA := [
 		],
 	},
 	{
+		"nombre": "Choca y frena",
+		"par": 12,
+		"filas": [
+			"...NN....",
+			"..PRRRNNN",
+			"..RRRRNMN",
+			"NNRRRRNNN",
+			"NIRRPR...",
+			"..RRRP...",
+			"..RRRP...",
+		],
+	},
+	{
 		"nombre": "Flipper",
 		"par": 13,
 		"filas": [
@@ -393,6 +296,18 @@ const LISTA := [
 		],
 	},
 	{
+		"nombre": "Pista de hielo",
+		"par": 18,
+		"filas": [
+			".....NN",
+			"..RPRRN",
+			"NNPRRRN",
+			"NIRRRRN",
+			"NNRRRRN",
+			"....NMN",
+		],
+	},
+	{
 		"nombre": "Final olímpica",
 		"par": 20,
 		"filas": [
@@ -406,6 +321,45 @@ const LISTA := [
 			"RRPRRRRR.",
 			".NNRRRRR.",
 			".NNRRRPR.",
+		],
+	},
+	{
+		"nombre": "Patinazo",
+		"par": 20,
+		"filas": [
+			".INRNN.",
+			".N.NRN.",
+			"NNNNRRN",
+			"NN..N..",
+			"NN..N..",
+			"NNNNRRN",
+			".N.NRN.",
+			".MNRNN.",
+		],
+	},
+	{
+		"nombre": "Sin frenos",
+		"par": 21,
+		"filas": [
+			"..NN..NRIN",
+			".NRRN.N.R.",
+			".N.NRNR.R.",
+			".R.RNRN.N.",
+			".R.N.NRRN.",
+			"NMRN..NN..",
+		],
+	},
+	{
+		"nombre": "Curling",
+		"par": 22,
+		"filas": [
+			"..NRRN..",
+			".RNNNNR.",
+			"IRN..NRM",
+			"..N..N..",
+			"NRNPPNRN",
+			"NRNRRNRN",
+			"R.NNNN.R",
 		],
 	},
 	{
@@ -437,6 +391,44 @@ const LISTA := [
 			".RRRRRRRRRNN",
 			".RRPRPRRRRNN",
 			".RRRRRRRPPIN",
+		],
+	},
+	{
+		"nombre": "Billar helado",
+		"par": 28,
+		"filas": [
+			"NNIN..NMNN",
+			"NRNNRRNNRN",
+			"R.N....N.R",
+			"RNNNNNNNNR",
+			"NRN.NN.NRN",
+		],
+	},
+	{
+		"nombre": "Derrape",
+		"par": 30,
+		"filas": [
+			"..NNRRNN..",
+			"...NRRN...",
+			"RNNNNNNNNR",
+			"IR......RN",
+			"NR......RM",
+			"RNNNNNNNNR",
+			"...NRRN...",
+			"..NNRRNN..",
+		],
+	},
+	{
+		"nombre": "Pista olímpica",
+		"par": 31,
+		"filas": [
+			"..NRRRNNRR",
+			"NNRRNNN.IN",
+			"..NR..NRNN",
+			".RNN..NNR.",
+			"NNRN..RN..",
+			"NM.NNNRRNN",
+			"RRNNRRRN..",
 		],
 	},
 ]

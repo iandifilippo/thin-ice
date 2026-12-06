@@ -2,6 +2,7 @@ extends RefCounted
 
 # PAQUETE DESHIELO XL: COMO DESHIELO (TODO EL HIELO AGUANTA UNA VEZ Y HAY QUE DERRETIRLO ENTERO),
 # PERO EN LAGOS MÁS GRANDES Y CON RECORRIDOS MUCHO MÁS LARGOS. EL PAR ES EL CAMINO MÁS CORTO
+# INCLUYE LOS NIVELES DE DESHIELO DEL VIEJO LABORATORIO
 
 const LISTA := [
 	{
@@ -76,6 +77,19 @@ const LISTA := [
 		],
 	},
 	{
+		"nombre": "Hasta el último",
+		"par": 16,
+		"derretir_todo": true,
+		"filas": [
+			"GGGG..",
+			"GGGG..",
+			"GGGG..",
+			"GGGIGG",
+			"GGGGGG",
+			"GGGM..",
+		],
+	},
+	{
 		"nombre": "Tundra",
 		"par": 18,
 		"derretir_todo": true,
@@ -140,6 +154,19 @@ const LISTA := [
 			"GGG..G",
 			"GGGGGG",
 			"GGGGG.",
+		],
+	},
+	{
+		"nombre": "Ni una gota",
+		"par": 19,
+		"derretir_todo": true,
+		"filas": [
+			"NGNNGN",
+			"NGIGGN",
+			"GGGGGG",
+			"GGGGGG",
+			"NGGMGN",
+			"NGNNGN",
 		],
 	},
 	{
@@ -279,6 +306,19 @@ const LISTA := [
 			"..GGGG.",
 			"..GGGGG",
 			"....MGG",
+		],
+	},
+	{
+		"nombre": "Camino único",
+		"par": 21,
+		"derretir_todo": true,
+		"filas": [
+			"GGIGGG",
+			"GGGGGG",
+			"GGGGGG",
+			"GGGGGG",
+			"GGGGGG",
+			"GGGMGG",
 		],
 	},
 	{
@@ -429,6 +469,57 @@ const LISTA := [
 			".GG.GGGG",
 			".GG.GGG.",
 			".GGGGGG.",
+		],
+	},
+	{
+		"nombre": "Deshielo total",
+		"par": 25,
+		"derretir_todo": true,
+		"filas": [
+			"NGGGNNGGGN",
+			"NNGGGGGGNN",
+			"G..MGGI..G",
+			"NNGGGGGGNN",
+			"NGGGNNGGGN",
+		],
+	},
+	{
+		"nombre": "Tierra quemada",
+		"par": 25,
+		"derretir_todo": true,
+		"filas": [
+			"G.GG.G",
+			"GINNMG",
+			"NNNNNN",
+			"GGGGGG",
+			"GG..GG",
+		],
+	},
+	{
+		"nombre": "Todo se va",
+		"par": 25,
+		"derretir_todo": true,
+		"filas": [
+			"GGNNGG",
+			"GNNNNM",
+			"N.GG.N",
+			"N.GG.N",
+			"INNNNG",
+			"GGNNGG",
+		],
+	},
+	{
+		"nombre": "El gran deshielo",
+		"par": 28,
+		"derretir_todo": true,
+		"filas": [
+			"NGNNGN",
+			"GNGGNG",
+			"GGGGGG",
+			"GI..MG",
+			"GGGGGG",
+			"GNGGNG",
+			"NGNNGN",
 		],
 	},
 ]

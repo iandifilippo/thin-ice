@@ -145,6 +145,40 @@ static func _polvo_en(padre: Node3D, pos: Vector3, cantidad: int, fuerza: float)
 	p.emitting = true
 	p.finished.connect(p.queue_free)
 
+# ESTELA DE LA TIENDA: UNAS MOTITAS QUE QUEDAN DONDE EL BLOQUE EMPEZÓ A RODAR Y SE APAGAN SOLAS.
+# arcoiris: CADA MOTITA DE UN COLOR
+static func estela(padre: Node3D, pos: Vector3, color: Color, arcoiris := false) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 12
+	p.lifetime = 0.8
+	p.explosiveness = 0.85
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.4, 0.3, 0.4)
+	p.direction = Vector3.UP
+	p.spread = 180.0
+	p.initial_velocity_min = 0.1
+	p.initial_velocity_max = 0.5
+	p.gravity = Vector3(0, 0.3, 0)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.6
+	p.scale_amount_curve = _encoger()
+	p.mesh = _malla_mota()
+	if arcoiris:
+		var tonos := Gradient.new()
+		tonos.set_color(0, Color.from_hsv(0.0, 0.6, 1.0))
+		tonos.set_color(1, Color.from_hsv(0.85, 0.6, 1.0))
+		for k in 5:
+			tonos.add_point((k + 1) / 6.0, Color.from_hsv((k + 1) / 6.0 * 0.85, 0.6, 1.0))
+		p.color_initial_ramp = tonos
+		p.color = Color(1, 1, 1, 0.8)
+	else:
+		p.color = Color(color, 0.75)
+	p.position = pos
+	padre.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
 # ---------- MALLAS (SE HACEN UNA VEZ) ----------
 
 static func _malla_gota() -> SphereMesh:

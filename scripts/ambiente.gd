@@ -15,7 +15,6 @@ const AURORAS := {
 	"intermedio": [Color(0.15, 0.9, 1.0), Color(0.25, 0.35, 1.0), 1.0],
 	"dificil": [Color(0.25, 1.0, 0.5), Color(0.6, 0.25, 1.0), 1.1],
 	"puentes": [Color(0.1, 1.0, 0.75), Color(0.15, 0.85, 0.35), 1.0],
-	"laboratorio": [Color(0.1, 0.95, 1.0), Color(1.0, 0.3, 0.75), 1.0],
 	"troll": [Color(1.0, 0.25, 0.75), Color(0.5, 0.2, 1.0), 1.1],
 	"portales": [Color(0.7, 0.3, 1.0), Color(0.2, 0.6, 1.0), 1.0],
 	"pintura": [Color(1.0, 0.55, 0.2), Color(0.3, 0.9, 0.5), 1.1],
@@ -25,6 +24,15 @@ const AURORAS := {
 	"deshielo2": [Color(1.0, 0.45, 0.2), Color(0.9, 0.15, 0.5), 1.1],
 	"forja": [Color(1.0, 0.45, 0.15), Color(1.0, 0.85, 0.3), 1.0],
 	"cumbres": [Color(0.9, 0.9, 1.0), Color(0.4, 0.5, 1.0), 1.1],
+	"imposible": [Color(1.0, 0.3, 0.3), Color(0.6, 0.1, 0.6), 1.3],
+	"mundial": [Color(1.0, 0.85, 0.4), Color(1.0, 0.4, 0.6), 1.2],
+	"cumbres2": [Color(0.9, 0.9, 1.0), Color(0.4, 0.5, 1.0), 1.1],
+	"prismas2": [Color(1.0, 0.3, 0.6), Color(0.3, 0.6, 1.0), 1.2],
+	"forja2": [Color(1.0, 0.45, 0.15), Color(1.0, 0.85, 0.3), 1.0],
+	"portales2": [Color(0.7, 0.3, 1.0), Color(0.2, 0.6, 1.0), 1.0],
+	"pintura2": [Color(1.0, 0.55, 0.2), Color(0.3, 0.9, 0.5), 1.1],
+	"deshielo3": [Color(1.0, 0.65, 0.2), Color(1.0, 0.2, 0.45), 1.0],
+	"puentes2": [Color(0.1, 1.0, 0.75), Color(0.15, 0.85, 0.35), 1.0],
 	"imanes": [Color(0.8, 0.5, 1.0), Color(0.35, 0.3, 1.0), 1.1],
 	"prismas": [Color(1.0, 0.3, 0.6), Color(0.3, 0.6, 1.0), 1.2],
 	"mania6": [Color(0.2, 0.9, 0.8), Color(0.2, 0.5, 1.0), 0.9],
@@ -44,12 +52,25 @@ var _luz_principal: DirectionalLight3D
 var _entorno: Environment
 var _camara: CamaraJuego
 var _luz_borde: DirectionalLight3D
+var _agua: ShaderMaterial
 
-# LA AURORA DE UN MODO ("" = LA DEL MENÚ)
+# LA AURORA DE UN MODO ("" = LA DEL MENÚ). SI SE COMPRÓ Y PUSO UN CIELO EN LA TIENDA, MANDA ESE
 static func aurora(pack: String) -> Array:
 	if pack == "editor":
 		pack = "mios"
-	return AURORAS.get(pack, AURORA_MENU)
+	var a: Array = AURORAS.get(pack, AURORA_MENU)
+	var comprado := Tienda.colores_cielo()
+	if not comprado.is_empty():
+		return [comprado[0], comprado[1], a[2]]
+	return a
+
+# EL CIELO CAMBIÓ EN LA TIENDA: SE VUELVE A PINTAR AL TOQUE
+func refrescar_cielo() -> void:
+	var a := aurora(Niveles.pack if _camara else "")
+	if _entorno:
+		preparar_entorno(_entorno, a)
+	if _agua:
+		preparar_agua(_agua, a)
 
 func _ready() -> void:
 	actual = self
@@ -62,6 +83,7 @@ func _ready() -> void:
 	if malla and malla.mesh is PlaneMesh:
 		agua = (malla.mesh as PlaneMesh).material as ShaderMaterial
 	var a := aurora(Niveles.pack if _camara else "")
+	_agua = agua
 	if mundo and mundo.environment:
 		_entorno = mundo.environment
 		preparar_entorno(mundo.environment, a)
