@@ -6,186 +6,42 @@ extends RefCounted
 const LISTA := [
 	{
 		"nombre": "Tablero 1",
-		"par": 6,
+		"par": 11,
 		"filas": [
-			"G.NNNH",
-			"HNN.NN",
-			"N.NNNM",
-			"NINHNN",
-			"NNHHGN",
-			"NNN.H.",
+			"NHGHNN",
+			"HNNNGI",
+			"NHNGNN",
+			"N...GH",
+			"NH.NNG",
+			"HNGMNN",
 		],
 	},
 	{
 		"nombre": "Tablero 2",
-		"par": 6,
+		"par": 11,
 		"filas": [
-			"NNHN.N",
-			"MHNNNN",
-			".NNNHN",
-			"NHN.IN",
-			"NNNNGN",
-			"HNNNN.",
+			"GINHNG",
+			"NHG..N",
+			"GNHHHN",
+			"G.NNNG",
+			"GN.NNN",
+			"MNNNGN",
 		],
 	},
 	{
 		"nombre": "Tablero 3",
-		"par": 7,
+		"par": 11,
 		"filas": [
-			".I.NNH",
-			"NHNNNN",
-			"GNNNNN",
-			"H.NNNN",
-			"NN.NNN",
-			"NNNNNM",
+			"NNN.NN",
+			"NNNHMN",
+			"NNHGNG",
+			".IN.NH",
+			".NGGNG",
+			"HHNN..",
 		],
 	},
 	{
 		"nombre": "Tablero 4",
-		"par": 8,
-		"filas": [
-			"GNNN..",
-			"...NNI",
-			"NN..NH",
-			"NNNNNN",
-			"NNNNNN",
-			"N.NMNN",
-		],
-	},
-	{
-		"nombre": "Tablero 5",
-		"par": 8,
-		"filas": [
-			"HNNMNG",
-			"N.NHNN",
-			"NNNHN.",
-			".I..N.",
-			"NNHNNN",
-			"NHNNN.",
-		],
-	},
-	{
-		"nombre": "Tablero 6",
-		"par": 9,
-		"filas": [
-			"NHNNNM",
-			"HHNNNN",
-			"INNH.H",
-			"NN..NN",
-			"NNNHNN",
-			"HNNHNN",
-		],
-	},
-	{
-		"nombre": "Tablero 7",
-		"par": 9,
-		"filas": [
-			"NNHGNN",
-			"GNNH.N",
-			"NG.NNG",
-			"NMNNNN",
-			".NN.GN",
-			"NGN.IN",
-		],
-	},
-	{
-		"nombre": "Tablero 8",
-		"par": 9,
-		"filas": [
-			"NNNNGN",
-			"..MNNN",
-			"NHNGNH",
-			"G..NNN",
-			".NNNG.",
-			"NNNINH",
-		],
-	},
-	{
-		"nombre": "Tablero 9",
-		"par": 9,
-		"filas": [
-			"NH.NMG",
-			"NHNNHN",
-			".N.NNH",
-			"NNNHN.",
-			"NH.GNI",
-			"HNH..N",
-		],
-	},
-	{
-		"nombre": "Tablero 10",
-		"par": 10,
-		"filas": [
-			".GNMHN",
-			"N.G.NG",
-			"GHNNNN",
-			"NNNNNH",
-			".INNNN",
-			"HNNN.N",
-		],
-	},
-	{
-		"nombre": "Tablero 11",
-		"par": 10,
-		"filas": [
-			"N..NN.",
-			".NNNNN",
-			"NNNN..",
-			"NN.MNN",
-			"NNHNNN",
-			"I.NNHN",
-		],
-	},
-	{
-		"nombre": "Tablero 12",
-		"par": 10,
-		"filas": [
-			"INGNNN",
-			"....NH",
-			"HHNGHN",
-			".N.NMG",
-			"NHNNN.",
-			".HGNNG",
-		],
-	},
-	{
-		"nombre": "Tablero 13",
-		"par": 10,
-		"filas": [
-			".NNNGN",
-			"HNNG.H",
-			"GGNNG.",
-			"N.HHGM",
-			"N.NNNN",
-			"INH.NH",
-		],
-	},
-	{
-		"nombre": "Tablero 14",
-		"par": 10,
-		"filas": [
-			"NGNNHN",
-			"NHMNG.",
-			".N.GNN",
-			"H.GNNN",
-			"IGNGGN",
-			"NNNNNH",
-		],
-	},
-	{
-		"nombre": "Tablero 15",
-		"par": 10,
-		"filas": [
-			"MHN..N",
-			"NNN.IN",
-			"H.NNNN",
-			"N..HN.",
-			"NNHHHN",
-			"H.HHNG",
-		],
-	},
-	{
-		"nombre": "Tablero 16",
 		"par": 11,
 		"filas": [
 			"N.....",
@@ -197,7 +53,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 17",
+		"nombre": "Tablero 5",
 		"par": 11,
 		"filas": [
 			"GNNNNH",
@@ -209,7 +65,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 18",
+		"nombre": "Tablero 6",
 		"par": 11,
 		"filas": [
 			"GGN.G.",
@@ -221,7 +77,19 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 19",
+		"nombre": "Tablero 7",
+		"par": 12,
+		"filas": [
+			"NNMHNN",
+			"NHNNN.",
+			"NNN.GN",
+			".NN.NH",
+			"GH.NNN",
+			"..INHN",
+		],
+	},
+	{
+		"nombre": "Tablero 8",
 		"par": 12,
 		"filas": [
 			"N.NHN.",
@@ -233,7 +101,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 20",
+		"nombre": "Tablero 9",
 		"par": 12,
 		"filas": [
 			"N..NNG",
@@ -245,7 +113,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 21",
+		"nombre": "Tablero 10",
 		"par": 12,
 		"filas": [
 			"IN.GHH",
@@ -257,7 +125,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 22",
+		"nombre": "Tablero 11",
 		"par": 12,
 		"filas": [
 			"NNNGHG",
@@ -269,7 +137,19 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 23",
+		"nombre": "Tablero 12",
+		"par": 13,
+		"filas": [
+			"HNHN.I",
+			"H..NGG",
+			"HNNNNN",
+			"HNNNGG",
+			"GHN.NN",
+			"N.N..M",
+		],
+	},
+	{
+		"nombre": "Tablero 13",
 		"par": 13,
 		"filas": [
 			"NGGNI.",
@@ -281,7 +161,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 24",
+		"nombre": "Tablero 14",
 		"par": 13,
 		"filas": [
 			"NIN.G.",
@@ -293,7 +173,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 25",
+		"nombre": "Tablero 15",
 		"par": 13,
 		"filas": [
 			"N.NGNI",
@@ -305,7 +185,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 26",
+		"nombre": "Tablero 16",
 		"par": 13,
 		"filas": [
 			"NN.GM.",
@@ -317,7 +197,79 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 27",
+		"nombre": "Tablero 17",
+		"par": 14,
+		"filas": [
+			"H.GH..",
+			"NNM.NG",
+			"NNHNNN",
+			"NG.HGG",
+			"IN.GGN",
+			"GNHGNN",
+		],
+	},
+	{
+		"nombre": "Tablero 18",
+		"par": 14,
+		"filas": [
+			".N..NG",
+			"GNNNGG",
+			"NN.HNN",
+			"MNNHHG",
+			"NN..HN",
+			"NHNNGI",
+		],
+	},
+	{
+		"nombre": "Tablero 19",
+		"par": 14,
+		"filas": [
+			"NNMNNH",
+			"NN.HNN",
+			"GHNNNN",
+			"NG...N",
+			"HIHNNN",
+			"NGNG.N",
+		],
+	},
+	{
+		"nombre": "Tablero 20",
+		"par": 14,
+		"filas": [
+			"NIH.HH",
+			"GNNG.N",
+			"GHGNMG",
+			"NNN...",
+			"NNN.GN",
+			"GN..NG",
+		],
+	},
+	{
+		"nombre": "Tablero 21",
+		"par": 14,
+		"filas": [
+			"G..NGN",
+			"HGGNGI",
+			"NH.N.G",
+			"NHGN..",
+			"NNGMGG",
+			"GHGNNG",
+		],
+	},
+	{
+		"nombre": "Tablero 22",
+		"par": 14,
+		"filas": [
+			"GHGGN.",
+			"HGNGHH",
+			"N.NGNN",
+			"GMGN.G",
+			"NG.N.N",
+			"GHGNIN",
+		],
+	},
+	{
+		"nombre": "Tablero 23",
 		"par": 14,
 		"filas": [
 			"MNG..G",
@@ -329,7 +281,7 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 28",
+		"nombre": "Tablero 24",
 		"par": 14,
 		"filas": [
 			"NNN.MG",
@@ -341,7 +293,19 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 29",
+		"nombre": "Tablero 25",
+		"par": 15,
+		"filas": [
+			"NGH.GN",
+			"GNNGHI",
+			"NHG.N.",
+			"MGNNGN",
+			"N..NNN",
+			"GNNNGH",
+		],
+	},
+	{
+		"nombre": "Tablero 26",
 		"par": 15,
 		"filas": [
 			"N.MNGH",
@@ -353,7 +317,31 @@ const LISTA := [
 		],
 	},
 	{
-		"nombre": "Tablero 30",
+		"nombre": "Tablero 27",
+		"par": 16,
+		"filas": [
+			"NNGN.M",
+			"NGHGNN",
+			"G.NNNN",
+			"HGNG.N",
+			"NNNNN.",
+			".IGG.N",
+		],
+	},
+	{
+		"nombre": "Tablero 28",
+		"par": 17,
+		"filas": [
+			"NGNG.M",
+			"NHNN.N",
+			"H.GNNH",
+			"N.NH.N",
+			"NNNNNH",
+			"..IHNN",
+		],
+	},
+	{
+		"nombre": "Tablero 29",
 		"par": 17,
 		"filas": [
 			".GNMH.",
@@ -362,6 +350,18 @@ const LISTA := [
 			"N.GGNG",
 			".GNNIN",
 			"GNGNGN",
+		],
+	},
+	{
+		"nombre": "Tablero 30",
+		"par": 18,
+		"filas": [
+			"GHNNN.",
+			"NNN..M",
+			"N.NHGN",
+			"HNNGHG",
+			"GNN.GG",
+			"IHNGN.",
 		],
 	},
 ]
