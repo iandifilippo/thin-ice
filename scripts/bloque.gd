@@ -177,7 +177,8 @@ func cambiar_largo(nuevo: int) -> void:
 	o = "S"
 	transform = transform_de(bx, bz, "S", largo)
 	var tw := create_tween()
-	tw.tween_method(_forma, float(antes) / float(nuevo), 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# CRECE O SE ENCOGE PAREJO Y FRENA SUAVE AL FINAL, SIN PASARSE NI REBOTAR
+	tw.tween_method(_forma, float(antes) / float(nuevo), 1.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw.finished
 	_forma(1.0)
 	moviendo = false
@@ -194,13 +195,27 @@ func topar(dir: Vector2i) -> void:
 	position = origen
 	moviendo = false
 
-# EN HIELO RESBALOSO SE DESLIZA UNA CASILLA SIN VOLTEARSE
-func deslizar(dir: Vector2i) -> void:
+# EN HIELO RESBALOSO SE DESLIZA SIN VOLTEARSE, n CASILLAS DE UN SOLO TIRÓN (SIN FRENAR EN CADA UNA).
+# al_pasar(i) SE LLAMA CUANDO YA ESTÁ SOBRE LA CASILLA i DEL CAMINO. SI frenar, FRENA DE A POCO AL FINAL;
+# SI NO (CHOCA O SE CAE), LLEGA A TODA VELOCIDAD
+func deslizar(dir: Vector2i, n := 1, al_pasar := Callable(), frenar := true) -> void:
 	moviendo = true
+	var desde := position
+	var paso := Vector3(dir.x, 0, dir.y)
+	var hechos := [0]
+	var avanzar := func(p: float) -> void:
+		position = desde + paso * p
+		while hechos[0] < n and p >= hechos[0] + 0.6:
+			hechos[0] += 1
+			if al_pasar.is_valid():
+				al_pasar.call(hechos[0] - 1)
 	var tw := create_tween()
-	tw.tween_property(self, "position", position + Vector3(dir.x, 0, dir.y), 0.09)
+	var t := tw.tween_method(avanzar, 0.0, float(n), 0.05 + 0.065 * n)
+	if frenar:
+		t.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	colocar(bx + dir.x, bz + dir.y, o)
+	avanzar.call(float(n))
+	colocar(bx + dir.x * n, bz + dir.y * n, o)
 	moviendo = false
 
 # PORTAL: SE ENCOGE, APARECE EN LA OTRA PUNTA Y CRECE OTRA VEZ (SIEMPRE PARADO)
