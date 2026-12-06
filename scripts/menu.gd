@@ -1,6 +1,6 @@
 extends Control
 
-# MENÚ DE THIN ICE: PANTALLA PRINCIPAL, MODOS, SELECCIÓN DE NIVEL Y AJUSTES.
+# MENÚ DE THIN ICE: PANTALLA PRINCIPAL, MODOS (familias.gd), SUS PAQUETES, SELECCIÓN DE NIVEL, TIENDA Y AJUSTES.
 # TODO SE ARMA AQUÍ CON CÓDIGO, CON LOS MISMOS BOTONES DE HIELO DEL JUEGO (estilo.gd)
 
 # EL JUEGO SE CARGA AL ABRIR EL MENÚ Y NO AL HACER CLIC
@@ -10,7 +10,7 @@ static var MODOS: Array = Niveles.paquetes() + ["mios"]
 const TITULO := "THIN ICE"
 const BARRA_ABAJO := 44.0   # FRANJA LIBRE ABAJO: AHÍ VIVE EL TEXTO DEL VOLUMEN (musica.gd)
 
-static var _niveles_desde := "modos"   # A QUÉ PANTALLA VUELVE LA LISTA DE NIVELES (MIS NIVELES SE ABRE DESDE LA PRINCIPAL)
+static var _niveles_desde := "paquetes"   # A QUÉ PANTALLA VUELVE LA LISTA DE NIVELES (MIS NIVELES SE ABRE DESDE LA PRINCIPAL)
 static var _abrir_ajustes := false   # AL CAMBIAR DE IDIOMA EL MENÚ SE RECARGA Y VUELVE A AJUSTES
 
 var fundido: Fundido
@@ -36,10 +36,14 @@ var _titulo: Label
 var _lema: Control
 var _botones_opcion := {}       # NOMBRE DE LA OPCIÓN -> SU BOTÓN EN AJUSTES
 var _boton_borrar: Button
-var _boton_piel: Button
-var _piel_vista := 0            # LA PIEL QUE SE ESTÁ MOSTRANDO EN EL BOTÓN (PUEDE ESTAR BLOQUEADA)
 var _borrar_armado := false     # BORRAR EL PROGRESO PIDE DOS CLICS
 
+var _titulo_paquetes: Label
+var _rejilla_paquetes: GridContainer
+var _desc_paquete: Label
+var _familia: Dictionary
+var _tienda: PantallaTienda
+var _boton_libre: Button
 var _sombra_izq: Control      # OSCURECE LA IZQUIERDA EN LA PANTALLA PRINCIPAL (AHÍ VA EL MENÚ)
 var _sombra_toda: Control     # OSCURECE TODO EN LAS DEMÁS PANTALLAS
 
@@ -82,6 +86,10 @@ func _armar() -> void:
 
 	_pantallas["principal"] = _pantalla_principal()
 	_pantallas["modos"] = _pantalla_modos()
+	_pantallas["paquetes"] = _pantalla_paquetes()
+	_tienda = PantallaTienda.new(self)
+	_pantallas["tienda"] = _tienda
+	_foco["tienda"] = _tienda.primero
 	_pantallas["niveles"] = _pantalla_niveles()
 	_pantallas["ajustes"] = _pantalla_ajustes()
 	for p in _pantallas.values():
@@ -91,7 +99,10 @@ func _armar() -> void:
 	# AL SALIR DE UN NIVEL SE VUELVE A SU LISTA. AL CAMBIAR EL IDIOMA, A AJUSTES
 	if Niveles.volver_a_niveles:
 		Niveles.volver_a_niveles = false
-		# SE VUELVE A LA LISTA SIN OLVIDAR DESDE DÓNDE SE HABÍA ABIERTO
+		# SE VUELVE A LA LISTA SIN OLVIDAR DESDE DÓNDE SE HABÍA ABIERTO (Y CON SU MODO LISTO PARA VOLVER)
+		var fam := Familias.de(Niveles.pack)
+		if not fam.is_empty():
+			_llenar_paquetes(fam)
 		_llenar_niveles()
 		_mostrar("niveles")
 	elif _abrir_ajustes:
@@ -109,8 +120,13 @@ func _pantalla_principal() -> Control:
 	v.add_child(_espacio(26))
 	var jugar := _entrada(Idioma.t("jugar"), _mostrar.bind("modos"), 34)
 	v.add_child(jugar)
+	v.add_child(_entrada(Idioma.t("tienda"), _abrir_tienda, 24))
 	v.add_child(_entrada(Idioma.t("creativo"), _abrir_mios, 24))
 	v.add_child(_entrada(Idioma.t("ajustes"), _mostrar.bind("ajustes"), 24))
+	# SOLO PARA PRUEBAS Y PRESENTACIONES: ABRE TODOS LOS PAQUETES Y DA TODO LO DE LA TIENDA (OTRO CLIC LO QUITA)
+	_boton_libre = _entrada("", _alternar_libre, 20)
+	_pintar_libre()
+	v.add_child(_boton_libre)
 	v.add_child(_entrada(Idioma.t("salir"), get_tree().quit, 24))
 	_foco["principal"] = jugar
 	return v
@@ -138,35 +154,29 @@ func _tenir(b: Button, color: Color) -> void:
 	b.add_theme_stylebox_override("focus", encima)
 	b.add_theme_stylebox_override("pressed", encima)
 
-# UNA TARJETA POR MODO, EN UNA REJILLA DE SEIS: NOMBRE, ESTRELLAS Y BARRA. DE QUÉ VA CADA UNO
-# SE LEE DEBAJO AL PASAR POR ENCIMA (ASÍ NINGÚN TEXTO SE SALE DE SU TARJETA)
+# UNA TARJETA POR MODO (COMO LOS GRUPOS DE FLOW FREE): NOMBRE, ESTRELLAS DE TODOS SUS PAQUETES Y BARRA.
+# AL ENTRAR SE VEN SUS PAQUETES (EL NORMAL Y SUS MANÍAS)
 func _pantalla_modos() -> Control:
 	var v := _columna(14)
 	v.add_child(_texto(Idioma.t("elige_modo"), 30))
 	var rejilla := GridContainer.new()
-	rejilla.columns = 6
+	rejilla.columns = 5
 	rejilla.add_theme_constant_override("h_separation", 12)
 	rejilla.add_theme_constant_override("v_separation", 12)
 	v.add_child(rejilla)
-	for m in MODOS:
-		var lista: Array = _lista_de(m)
-		var color: Color = Estilo.COLOR_MODO[m]
-		var tarjeta := _boton("", _elegir_modo.bind(m), Vector2(196, 108))
-		_tenir(tarjeta, color)
-		var dentro := _columna(3)
-		dentro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		dentro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var nombre := _texto(Idioma.t(m), 22)
-		nombre.add_theme_font_override("font", Estilo.FUERTE)
-		dentro.add_child(nombre)
-		var ganadas := Progreso.total(m, lista.size())
-		var todas := lista.size() * 3
-		var est := _texto("★ %d / %d" % [ganadas, todas], 15)
-		est.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if ganadas < todas else Color(0.6, 1.0, 0.8))
-		dentro.add_child(est)
-		dentro.add_child(_barra(ganadas / float(maxi(todas, 1)), color, 150))
-		tarjeta.add_child(dentro)
-		var desc := "%s   ·   %d %s" % [Idioma.t("desc_" + m), lista.size(), Idioma.t("niveles_palabra")]
+	for f in Familias.familias():
+		var paquetes := Familias.paquetes(f)
+		var color: Color = Estilo.COLOR_MODO.get(paquetes[0], Color.WHITE)
+		var ganadas := 0
+		var todas := 0
+		var niveles := 0
+		for p in paquetes:
+			var n := _lista_de(p).size()
+			ganadas += Progreso.total(p, n)
+			todas += n * 3
+			niveles += n
+		var tarjeta := _tarjeta(Idioma.t(f["id"]), "★ %d / %d" % [ganadas, todas], ganadas / float(maxi(todas, 1)), color, _elegir_familia.bind(f))
+		var desc := "%s   ·   %d %s   ·   %d %s" % [Idioma.t("desc_" + f["id"]), paquetes.size(), Idioma.t("paquetes_palabra"), niveles, Idioma.t("niveles_palabra")]
 		tarjeta.mouse_entered.connect(_al_senalar_modo.bind(desc))
 		tarjeta.focus_entered.connect(_al_senalar_modo.bind(desc))
 		rejilla.add_child(tarjeta)
@@ -177,6 +187,75 @@ func _pantalla_modos() -> Control:
 	v.add_child(_desc_modo)
 	v.add_child(_centrado(_boton(Idioma.t("volver"), _mostrar.bind("principal"), Vector2(220, 52))))
 	return v
+
+# TARJETA DE MODO O DE PAQUETE: NOMBRE, UNA LÍNEA DEBAJO Y LA BARRA DE AVANCE
+func _tarjeta(nombre: String, linea: String, parte: float, color: Color, accion: Callable, cerrada := false) -> Button:
+	var tarjeta := _boton("", accion, Vector2(214, 112))
+	_tenir(tarjeta, color if not cerrada else Color(0.4, 0.45, 0.55))
+	var dentro := _columna(3)
+	dentro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dentro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t := _texto(nombre, 21)
+	t.add_theme_font_override("font", Estilo.FUERTE)
+	if cerrada:
+		t.add_theme_color_override("font_color", Color(0.55, 0.6, 0.7))
+	dentro.add_child(t)
+	var est := _texto(linea, 15)
+	est.add_theme_color_override("font_color", Color(0.55, 0.62, 0.75) if cerrada else (Color(1.0, 0.85, 0.3) if parte < 1.0 else Color(0.6, 1.0, 0.8)))
+	dentro.add_child(est)
+	if not cerrada:
+		dentro.add_child(_barra(parte, color, 160))
+	tarjeta.add_child(dentro)
+	return tarjeta
+
+# LOS PAQUETES DE UN MODO. LOS CERRADOS DICEN QUÉ HAY QUE TERMINAR ANTES
+func _pantalla_paquetes() -> Control:
+	var v := _columna(14)
+	_titulo_paquetes = _texto("", 30)
+	v.add_child(_titulo_paquetes)
+	_rejilla_paquetes = GridContainer.new()
+	_rejilla_paquetes.columns = 5
+	_rejilla_paquetes.add_theme_constant_override("h_separation", 12)
+	_rejilla_paquetes.add_theme_constant_override("v_separation", 12)
+	v.add_child(_centrado(_rejilla_paquetes))
+	_desc_paquete = _texto(" ", 20)
+	_desc_paquete.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
+	v.add_child(_desc_paquete)
+	v.add_child(_centrado(_boton(Idioma.t("volver"), _mostrar.bind("modos"), Vector2(220, 52))))
+	return v
+
+func _llenar_paquetes(f: Dictionary) -> void:
+	_familia = f
+	for hijo in _rejilla_paquetes.get_children():
+		_rejilla_paquetes.remove_child(hijo)
+		hijo.queue_free()
+	_titulo_paquetes.text = Idioma.t(f["id"])
+	_desc_paquete.text = " "
+	_foco.erase("paquetes")
+	var paquetes := Familias.paquetes(f)
+	_rejilla_paquetes.columns = mini(paquetes.size(), 5)
+	for p in paquetes:
+		var lista := _lista_de(p)
+		var color: Color = Estilo.COLOR_MODO.get(p, Color.WHITE)
+		var abierto := Familias.abierto(p)
+		var ganadas := Progreso.total(p, lista.size())
+		var linea := "★ %d / %d" % [ganadas, lista.size() * 3] if abierto else "🔒  " + Idioma.t("cerrado")
+		var tarjeta := _tarjeta(Idioma.t(p), linea, ganadas / float(maxi(lista.size() * 3, 1)), color, _elegir_modo.bind(p), not abierto)
+		var desc := "%s   ·   %d %s" % [Idioma.t("desc_" + p), lista.size(), Idioma.t("niveles_palabra")]
+		if not abierto:
+			desc = Idioma.t("termina_antes") % Idioma.t(Familias.requisito(p))
+		tarjeta.mouse_entered.connect(_al_senalar_paquete.bind(desc))
+		tarjeta.focus_entered.connect(_al_senalar_paquete.bind(desc))
+		_rejilla_paquetes.add_child(tarjeta)
+		if not _foco.has("paquetes"):
+			_foco["paquetes"] = tarjeta
+
+func _al_senalar_paquete(desc: String) -> void:
+	_desc_paquete.text = desc
+
+func _elegir_familia(f: Dictionary) -> void:
+	_llenar_paquetes(f)
+	_mostrar("paquetes")
 
 func _al_senalar_modo(desc: String) -> void:
 	_desc_modo.text = desc
@@ -372,12 +451,6 @@ func _pantalla_ajustes() -> Control:
 	_vol_efectos = _texto("", 24)
 	v.add_child(_fila_volumen(Idioma.t("efectos"), _vol_efectos, _mover_efectos))
 	_pintar_volumen()
-	# METAL DEL BLOQUE: CADA CLIC PASA AL SIGUIENTE Y EL BLOQUE DE LA ISLA (AL FONDO) SE PINTA DE ESE METAL
-	# PARA VERLO ANTES DE ELEGIRLO. LOS QUE FALTAN DICEN CUÁNTAS ESTRELLAS PIDEN
-	_boton_piel = _boton("", _cambiar_piel, Vector2(674, 52), 22)
-	_piel_vista = Pieles.elegida()
-	v.add_child(_centrado(_boton_piel))
-	_pintar_piel()
 	var teclas := _texto(Idioma.t("teclas_ayuda"), 15)
 	teclas.add_theme_color_override("font_color", Estilo.TENUE)
 	v.add_child(teclas)
@@ -396,21 +469,17 @@ func _cambiar_calidad() -> void:
 	if Ambiente.actual:
 		Ambiente.actual.refrescar_opciones()
 
-func _cambiar_piel() -> void:
-	_piel_vista = (_piel_vista + 1) % Pieles.LISTA.size()
-	Pieles.elegir(_piel_vista)   # SI ESTÁ BLOQUEADA NO CAMBIA NADA
-	_pintar_piel()
-	# EL BLOQUE DE LA ISLA SE VE DEL METAL SEÑALADO, AUNQUE AÚN NO ESTÉ DESBLOQUEADO
-	if _vitrina:
-		_vitrina.poner_metal(_piel_vista)
+func _abrir_tienda() -> void:
+	_tienda.pintar()
+	_mostrar("tienda")
 
-func _pintar_piel() -> void:
-	var piel: Dictionary = Pieles.LISTA[_piel_vista]
-	var texto := "%s:  %s" % [Idioma.t("color_bloque"), Idioma.t(piel["id"])]
-	if not Pieles.libre(_piel_vista):
-		texto += "   (%s)" % (Idioma.t("pide_estrellas") % int(piel["estrellas"]))
-	_boton_piel.text = texto
-	_tenir(_boton_piel, piel["claro"] if Pieles.libre(_piel_vista) else Color(0.45, 0.5, 0.6))
+func _alternar_libre() -> void:
+	Tienda.alternar_todo_libre()
+	_pintar_libre()
+
+func _pintar_libre() -> void:
+	_boton_libre.text = "%s:  %s" % [Idioma.t("desbloquear"), "ON" if Tienda.todo_libre() else "OFF"]
+	_boton_libre.add_theme_color_override("font_color", Color(0.6, 1.0, 0.75) if Tienda.todo_libre() else Estilo.TENUE)
 
 func _centrado(c: Control) -> Control:
 	var centro := CenterContainer.new()
@@ -436,6 +505,7 @@ func _borrar_progreso() -> void:
 		_boton_borrar.text = Idioma.t("borrar_seguro")
 		return
 	Progreso.borrar_todo()
+	Tienda.borrar()
 	_abrir_ajustes = true
 	_armar()   # EL MENÚ SE VUELVE A ARMAR CON LAS ESTRELLAS EN CERO
 
@@ -501,7 +571,7 @@ func _mostrar(nombre: String) -> void:
 		_borrar_armado = false
 		_boton_borrar.text = Idioma.t("borrar_progreso")
 	# AL SALIR DE AJUSTES EL BLOQUE DE LA ISLA VUELVE AL METAL ELEGIDO DE VERDAD
-	if nombre != "ajustes" and _vitrina:
+	if nombre != "tienda" and _vitrina:
 		_vitrina.poner_metal(Pieles.elegida())
 	var p: Control = _pantallas[nombre]
 	p.modulate.a = 0.0
@@ -536,7 +606,10 @@ func _volver_de_niveles() -> void:
 	_mostrar(_niveles_desde)
 
 func _elegir_modo(pack: String) -> void:
-	_niveles_desde = "modos"
+	if not Familias.abierto(pack):
+		_desc_paquete.text = Idioma.t("termina_antes") % Idioma.t(Familias.requisito(pack))
+		return
+	_niveles_desde = "paquetes"
 	Niveles.pack = pack
 	_llenar_niveles()
 	_mostrar("niveles")
@@ -560,7 +633,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	match _actual:
 		"niveles":
 			_volver_de_niveles()
-		"modos", "ajustes":
+		"paquetes":
+			_mostrar("modos")
+		"modos", "ajustes", "tienda":
 			_mostrar("principal")
 		_:
 			return
