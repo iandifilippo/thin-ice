@@ -23,39 +23,58 @@ var _acerca := 0.0            # CUÁNTO SE ACERCA A LO QUE MIRA (0 = NADA, 1 = E
 var _acerca_puesta := 0.0
 var _asomo: Tween
 var _objetivo: Node3D         # CUMBRES: LA CÁMARA SIGUE A ESTE NODO (EL CUBO)
-const DIRECCION_EDGE := Vector3(0.75, 1.05, 0.75)   # DE LADO Y DESDE ARRIBA, COMO EN EDGE
+# DESDE ARRIBA, DE FRENTE Y UN POCO DE LADO: SE VEN LAS CARAS DE LAS COLUMNAS PERO W SIGUE SIENDO "ARRIBA"
+# EN LA PANTALLA, A "IZQUIERDA", S "ABAJO" Y D "DERECHA" (EN DIAGONAL PURA LAS TECLAS CONFUNDÍAN)
+const DIRECCION_EDGE := Vector3(0.38, 1.05, 0.95)
 
 # CON UN NODO, LA CÁMARA LO SIGUE DE CERCA Y EN DIAGONAL. CON null VUELVE A SER FIJA
 # caja: TODO EL NIVEL. SI CABE EN PANTALLA SE MUESTRA ENTERO Y QUIETO; SI NO, LA CÁMARA SIGUE AL CUBO
 var _fijo := false
-func seguir(nodo: Node3D, caja := AABB()) -> void:
+# puntos: LAS ESQUINAS DE ARRIBA Y DE ABAJO DE CADA CASILLA DEL NIVEL. SE ENCUADRA JUSTO LO QUE HAY
+# (SIN DEJAR AIRE ARRIBA) Y, SI EL NIVEL ES ENORME, LA CÁMARA SIGUE AL CUBO
+var _puntos := PackedVector3Array()
+func seguir(nodo: Node3D, puntos := PackedVector3Array()) -> void:
 	_objetivo = nodo
-	# COMO EN EDGE: VISTA ISOMÉTRICA (ORTOGRÁFICA). LAS TORRES DE ADELANTE NO SE AGRANDAN NI TAPAN EL CAMINO
+	# COMO EN EDGE: VISTA ISOMÉTRICA (ORTOGRÁFICA). LAS TORRES DE ADELANTE NO SE AGRANDAN
 	projection = Camera3D.PROJECTION_ORTHOGONAL if nodo else Camera3D.PROJECTION_PERSPECTIVE
 	if nodo == null:
 		return
+	_puntos = puntos
+	_encuadrar()
+
+func _encuadrar() -> void:
 	_fijo = false
-	size = 10.5
-	centro = _punto_de(nodo)
-	if caja.size != Vector3.ZERO:
-		var mitad := caja.get_center()
+	size = 12.0
+	centro = _punto_de(_objetivo)
+	if not _puntos.is_empty():
 		var b := Basis.looking_at(-DIRECCION_EDGE.normalized(), Vector3.UP)
 		var tam := get_viewport().get_visible_rect().size
 		var aspecto := tam.x / maxf(tam.y, 1.0)
-		var necesita := 0.0
-		for i in 8:
-			var q := caja.get_endpoint(i) - mitad
-			necesita = maxf(necesita, maxf(absf(q.dot(b.y)) * 2.0, absf(q.dot(b.x)) * 2.0 / aspecto))
-		necesita *= 1.18
-		if necesita <= 14.0:
+		var x0 := INF
+		var x1 := -INF
+		var y0 := INF
+		var y1 := -INF
+		for p in _puntos:
+			x0 = minf(x0, p.dot(b.x))
+			x1 = maxf(x1, p.dot(b.x))
+			y0 = minf(y0, p.dot(b.y))
+			y1 = maxf(y1, p.dot(b.y))
+		# MARGEN: ARRIBA VA EL NOMBRE Y LOS MOVIMIENTOS, ABAJO LOS AVISOS
+		var necesita := maxf((y1 - y0) * 1.32, (x1 - x0) * 1.12 / aspecto)
+		if necesita <= 21.0:
 			_fijo = true
-			size = maxf(necesita, 6.5)
+			size = maxf(necesita, 6.0)
+			var mitad := b.x * ((x0 + x1) / 2.0) + b.y * ((y0 + y1) / 2.0 - (y1 - y0) * 0.02)
+			# EL CENTRO SE PONE SOBRE EL PLANO QUE PASA POR EL ORIGEN, A LO LARGO DE LA MIRADA
 			centro = mitad
 	_ubicar()
 
 func _ready() -> void:
 	# SI CAMBIA EL TAMAÑO DE LA VENTANA SE VUELVE A ENCUADRAR
-	get_viewport().size_changed.connect(_ubicar)
+	get_viewport().size_changed.connect(func() -> void:
+		if _objetivo:
+			_encuadrar()
+		_ubicar())
 
 # APUNTA AL CENTRO DEL TABLERO
 func enfocar(c: Vector3, ancho: float, alto: float) -> void:
@@ -73,7 +92,7 @@ func _ubicar() -> void:
 	var atras := (DIRECCION_EDGE if _objetivo else DIRECCION).normalized()
 	position = centro + atras
 	look_at(centro)
-	_distancia_fija = 40.0 if _objetivo else _distancia()
+	_distancia_fija = 60.0 if _objetivo else _distancia()
 	position = centro + atras * _distancia_fija
 	_base = position
 	# AL ENCUADRAR UN NIVEL NUEVO DEJA DE ASOMARSE

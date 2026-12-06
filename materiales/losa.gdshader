@@ -14,6 +14,10 @@ uniform float alto = 0.3;                             // ALTO DE LA PLACA (PARA 
 uniform float luz_propia : hint_range(0.0, 1.0) = 0.03;
 uniform float grieta : hint_range(0.0, 1.0) = 0.0;     // 1 = LE QUEDA UN SOLO GOLPE: SE VE QUEBRADA
 
+// RAYOS X (CUMBRES): DÓNDE ESTÁ EL CUBO Y QUÉ TAN GRANDE ES EL HUECO. LO PONE juego.gd CADA FRAME
+global uniform vec3 cubo_pos;
+global uniform float cubo_radio;
+
 varying vec3 pos_local;
 varying vec3 normal_local;
 varying vec3 pos_mundo;
@@ -117,4 +121,18 @@ void fragment() {
 	SPECULAR = mix(0.25, 0.65, cristal);
 	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	EMISSION = ALBEDO * luz_propia + vec3(destello * 1.6) + vec3(0.6, 0.85, 1.0) * trazo * 0.45 + color_lado.rgb * fresnel * 0.15 * (1.0 - arriba);
+	// SI ESTA PARTE DE LA COLUMNA QUEDA ENTRE LA CÁMARA Y EL CUBO, SE VUELVE UNA REJILLA SEMITRANSPARENTE
+	if (cubo_radio > 0.0) {
+		vec3 cubo_vista = (VIEW_MATRIX * vec4(cubo_pos, 1.0)).xyz;
+		float d = length(VERTEX.xy - cubo_vista.xy);
+		if (VERTEX.z > cubo_vista.z + 0.75 && d < cubo_radio) {
+			float borde = smoothstep(cubo_radio, cubo_radio * 0.55, d);
+			vec2 celda = floor(FRAGCOORD.xy);
+			float patron = mod(celda.x + celda.y, 2.0);
+			float patron2 = mod(floor(celda.x * 0.5) + floor(celda.y * 0.5), 2.0);
+			if (borde > 0.66 ? patron < 0.5 : (borde > 0.2 && patron < 0.5 && patron2 < 0.5)) {
+				discard;
+			}
+		}
+	}
 }

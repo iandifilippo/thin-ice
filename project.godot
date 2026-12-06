@@ -38,3 +38,14 @@ environment/defaults/default_clear_color=Color(0.02, 0.04, 0.1, 1)
 [gui]
 
 theme/custom="res://fuentes/tema.tres"
+
+[shader_globals]
+
+cubo_pos={
+"type": "vec3",
+"value": Vector3(0, -100, 0)
+}
+cubo_radio={
+"type": "float",
+"value": 0.0
+}
