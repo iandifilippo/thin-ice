@@ -74,6 +74,9 @@ func configurar(t: String) -> void:
 	elif tipo == "Y":
 		malla.material_override = mat_nieve
 		_hacer_prisma()
+	elif tipo == "U":
+		# IMÁN: COLUMNA MORADA; EL CUBO SE PEGA A SUS COSTADOS EN VEZ DE CAER
+		malla.material_override = _mat_iman()
 	elif tipo == "P":
 		# PARED ALTA QUE NO SE PUEDE PASAR
 		malla.mesh = Bisel.caja(Vector3(0.96, 1.6, 0.96), 0.06)
@@ -83,6 +86,17 @@ func configurar(t: String) -> void:
 		malla.material_override = mat_nieve
 	actualizar()
 	Casilla.al_tablero(self)
+
+static var _iman: ShaderMaterial
+func _mat_iman() -> Material:
+	if _iman == null and mat_nieve is ShaderMaterial:
+		_iman = (mat_nieve as ShaderMaterial).duplicate() as ShaderMaterial
+		_iman.set_shader_parameter("color_cara", Color(0.84, 0.74, 0.96))
+		_iman.set_shader_parameter("color_lado", Color(0.72, 0.5, 0.98))
+		_iman.set_shader_parameter("color_fondo", Color(0.2, 0.07, 0.4))
+		_iman.set_shader_parameter("luz_propia", 0.1)
+		_iman.set_shader_parameter("escarcha", 0.4)
+	return _iman if _iman else mat_nieve
 
 static var _mats_altos := {}   # NIEVE Y HIELO MÁS ALTOS, UNO POR ALTURA (EL CANTO SE DEGRADA EN TODO EL ALTO)
 
@@ -199,12 +213,13 @@ func temblar() -> void:
 	tw.tween_property(malla, "position:x", 0.0, 0.05)
 
 # SUBE DESDE EL AGUA AL EMPEZAR EL NIVEL
+# SUBE DESDE ABAJO Y FRENA SUAVE HASTA SU LUGAR, SIN PASARSE NI REBOTAR
 func entrar(retraso: float) -> void:
 	var destino := position.y
-	position.y = Caida.AGUA - 0.5
+	position.y = destino - 3.5
 	var tw := create_tween()
 	tw.tween_interval(retraso)
-	tw.tween_property(self, "position:y", destino, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "position:y", destino, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 # LA META ES UN AGUJERO EN EL HIELO: UN MARCO DE NIEVE, AGUA NEGRA ADENTRO, UN FILO DE LUZ
 # DEL COLOR DE LA AURORA QUE LATE Y CHISPITAS QUE SUBEN. SIN LUCES EXTRA (EN COMPATIBILITY BAJAN LOS FPS)
@@ -636,7 +651,7 @@ func _hacer_prisma() -> void:
 	_mat_prisma.roughness = 0.3
 	_mat_prisma.emission_enabled = true
 	_mat_prisma.emission = Color(1.0, 0.4, 0.7)
-	_mat_prisma.emission_energy_multiplier = 1.8
+	_mat_prisma.emission_energy_multiplier = 0.7   # BRILLO SUAVE: SE VE DE LEJOS SIN ENCANDILAR
 	_prisma.material_override = _mat_prisma
 	_prisma.position.y = 0.62
 	_prisma.rotation = Vector3(0.6, 0.0, 0.5)
@@ -644,8 +659,8 @@ func _hacer_prisma() -> void:
 	# UN HALO SUAVE ALREDEDOR, QUE SUMA LUZ
 	var halo := MeshInstance3D.new()
 	var cuadro := QuadMesh.new()
-	cuadro.size = Vector2(1.1, 1.1)
-	var mat_halo := Efectos.material_mota(Color(1.0, 0.6, 0.85, 0.3))
+	cuadro.size = Vector2(0.75, 0.75)
+	var mat_halo := Efectos.material_mota(Color(1.0, 0.6, 0.85, 0.1))
 	mat_halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat_halo.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	cuadro.material = mat_halo
@@ -672,9 +687,9 @@ func _flotar_prisma() -> void:
 
 func _tenir_prisma(h: float) -> void:
 	if _mat_prisma:
-		_mat_prisma.emission = Color.from_hsv(h, 0.75, 1.0)
+		_mat_prisma.emission = Color.from_hsv(h, 0.55, 1.0)
 	if _halo_prisma:
-		_halo_prisma.albedo_color = Color(Color.from_hsv(h, 0.6, 1.0), 0.3)
+		_halo_prisma.albedo_color = Color(Color.from_hsv(h, 0.45, 1.0), 0.1)
 
 # EL BLOQUE PASÓ POR ENCIMA: EL PRISMA SE INFLA, SE PONE BLANCO Y DESAPARECE EN CHISPAS
 func recoger_prisma() -> bool:
@@ -683,14 +698,15 @@ func recoger_prisma() -> bool:
 	prisma = false
 	if _gira:
 		_gira.kill()
+	# SALE DE UNA VEZ POR ENCIMA DEL BLOQUE (NUNCA SE VE ATRAVESÁNDOLO), SE ENCOGE GIRANDO Y SE APAGA
+	_prisma.position.y = altura + 1.35
 	_mat_prisma.emission = Color.WHITE
-	_mat_prisma.emission_energy_multiplier = 5.0
+	_mat_prisma.emission_energy_multiplier = 1.4
 	var tw := create_tween().set_parallel()
-	tw.tween_property(_prisma, "scale", Vector3(1.8, 1.8, 1.8), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_prisma, "position:y", 1.3 + altura, 0.25)
-	tw.chain().tween_property(_prisma, "scale", Vector3.ZERO, 0.12)
+	tw.tween_property(_prisma, "position:y", altura + 1.9, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_prisma, "rotation:y", _prisma.rotation.y + PI, 0.22)
+	tw.tween_property(_prisma, "scale", Vector3(0.05, 0.05, 0.05), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(_prisma.queue_free)
-	Efectos.polvo(self, Vector3(0, 0.7, 0))
 	return true
 
 # ---------- PLATAFORMAS QUE SE MUEVEN (EDGE) ----------
