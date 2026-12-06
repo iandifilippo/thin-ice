@@ -33,13 +33,19 @@ const TEXTOS := {
 	"portales": ["Portals", "Portales"],
 	"pintura": ["Paint", "Pintura"],
 	"resbaloso": ["Slippery", "Resbaloso"],
+	"resbaloso2": ["Slippery XL", "Resbaloso XL"],
 	"deshielo": ["Meltdown", "Deshielo"],
+	"deshielo2": ["Meltdown XL", "Deshielo XL"],
 	"forja": ["Forge", "Forja"],
 	"cumbres": ["Peaks", "Cumbres"],
+	"imanes": ["Magnets", "Imanes"],
 	"prismas": ["Prisms", "Prismas"],
 	"mania6": ["6×6 Mania", "Manía 6×6"],
+	"mania7": ["7×7 Mania", "Manía 7×7"],
 	"mania8": ["8×8 Mania", "Manía 8×8"],
+	"mania9": ["9×9 Mania", "Manía 9×9"],
 	"mania10": ["10×10 Mania", "Manía 10×10"],
+	"mania12": ["12×12 Mania", "Manía 12×12"],
 	"desc_facil": ["Snow only, some against the clock", "Solo nieve, algunos contra el reloj"],
 	"desc_intermedio": ["Ice that wears out", "Hielo que se gasta"],
 	"desc_dificil": ["Cracked ice, no second chances", "Hielo quebrado, sin segundas oportunidades"],
@@ -49,13 +55,19 @@ const TEXTOS := {
 	"desc_portales": ["Teleport from portal to portal", "Teletranspórtate de portal en portal"],
 	"desc_pintura": ["Paint the block to open doors", "Pinta el bloque para abrir puertas"],
 	"desc_resbaloso": ["Shiny ice: you slide until you stop", "Hielo brillante: resbalas hasta frenar"],
+	"desc_resbaloso2": ["Huge rinks full of pillars", "Pistas enormes llenas de pilares"],
 	"desc_deshielo": ["Melt every piece of ice", "Derrite hasta el último hielo"],
+	"desc_deshielo2": ["Bigger lakes, much longer routes", "Lagos más grandes, recorridos mucho más largos"],
 	"desc_forja": ["The block shrinks and grows", "El bloque se encoge y crece"],
 	"desc_cumbres": ["A cube that climbs steps, like EDGE", "Un cubo que sube escalones, como EDGE"],
+	"desc_imanes": ["Stick to the purple walls instead of falling", "Pégate a las paredes moradas en vez de caer"],
 	"desc_prismas": ["Collect every prism before the hole", "Recoge todos los prismas antes del hoyo"],
 	"desc_mania6": ["Pure puzzles on a 6×6 board", "Puzles puros en un tablero de 6×6"],
+	"desc_mania7": ["Pure puzzles on a 7×7 board", "Puzles puros en un tablero de 7×7"],
 	"desc_mania8": ["Pure puzzles on an 8×8 board", "Puzles puros en un tablero de 8×8"],
+	"desc_mania9": ["Pure puzzles on a 9×9 board", "Puzles puros en un tablero de 9×9"],
 	"desc_mania10": ["Pure puzzles on a 10×10 board", "Puzles puros en un tablero de 10×10"],
+	"desc_mania12": ["Pure puzzles on a 12×12 board", "Puzles puros en un tablero de 12×12"],
 	"mios": ["My levels", "Mis niveles"],
 	"desc_mios": ["Build your own", "Crea los tuyos"],
 	"editor": ["Test", "Prueba"],
@@ -145,6 +157,7 @@ const TEXTOS := {
 	"msg_prismas": ["Collect every prism before going into the hole", "Recoge todos los prismas antes de entrar al hoyo"],
 	"faltan_prismas": ["%d prisms missing!", "¡Faltan %d prismas!"],
 	"prismas_listos": ["All prisms! Go to the hole", "¡Todos los prismas! Ve al hoyo"],
+	"msg_imanes": ["Purple columns are magnets: roll off next to one and you stick to its side", "Las columnas moradas son imanes: si sales al vacío junto a una, te quedas pegado a su costado"],
 	"msg_cumbres": ["You're a cube: climb one step at a time, drop from anywhere, grab the prisms", "Eres un cubo: sube de a un escalón, cae desde donde sea y recoge los prismas"],
 	"controles": ["R restart   ·   F11 fullscreen", "R reiniciar   ·   F11 pantalla completa"],
 	"pantalla": ["Fullscreen", "Pantalla completa"],
@@ -244,6 +257,13 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	
+	
+	"Pista de carreras": "Race track", "Esquí": "Ski run", "Patinaje artístico": "Figure skating", "Pirueta": "Pirouette", "Medio tubo": "Halfpipe", "Trineo de perros": "Dog sled", "Pista infinita": "Endless rink", "Laberinto helado": "Icy maze", "Rebotes": "Rebounds", "Pilares": "Pillars", "Columnata": "Colonnade", "Tablero de billar": "Pool table", "Banda a banda": "Cushion to cushion", "Tiro de fantasía": "Trick shot", "Hielo negro": "Black ice", "Pista nocturna": "Night rink", "Gran premio": "Grand prix", "Final olímpica": "Olympic final", "Podio": "Podium", "Medalla de oro": "Gold medal",
+	"Glaciar": "Glacier", "Lago helado": "Frozen lake", "Fiordo": "Fjord", "Avalancha": "Avalanche", "Banquisa": "Pack ice", "Morrena": "Moraine", "Grieta azul": "Blue crevasse", "Estalactita": "Icicle", "Polo": "Pole", "Escarcha negra": "Black frost", "Sol de medianoche": "Midnight sun", "Equinoccio": "Equinox", "Solsticio": "Solstice", "Cambio de clima": "Climate shift", "Fusión": "Meltdown", "Inundación": "Flood", "Catarata": "Waterfall", "Río nuevo": "New river", "Desierto blanco": "White desert", "Antártida": "Antarctica", "Groenlandia": "Greenland", "Último glaciar": "Last glacier", "Mar abierto": "Open sea",
+	
+	"Pegajoso": "Sticky", "Trepar": "Climb up", "Imán": "Magnet", "Cornisa morada": "Purple ledge", "Atracción": "Attraction", "Polo sur": "South pole", "Brújula": "Compass", "Limaduras": "Iron filings", "Campo magnético": "Magnetic field", "Escalada": "Climbing", "Ventosa": "Suction cup", "Araña": "Spider", "Pared viva": "Living wall", "Abismo": "Abyss", "Colgado": "Hanging on", "Sin soltarse": "Don't let go", "Agarre": "Grip", "Equilibrista": "Tightrope", "Corriente": "Current", "Bobina": "Coil", "Dínamo": "Dynamo", "Magnetita": "Magnetite", "Aurora boreal": "Northern lights", "Tormenta solar": "Solar storm", "Imán gigante": "Giant magnet", "Gravedad cero": "Zero gravity", "Vértigo morado": "Purple vertigo", "Polo opuesto": "Opposite pole",
+	
 	
 	
 	

@@ -16,15 +16,21 @@ const PAQUETES := {
 	"laboratorio": preload("res://scripts/niveles/laboratorio.gd"),
 	"troll": preload("res://scripts/niveles/troll.gd"),
 	"cumbres": preload("res://scripts/niveles/cumbres.gd"),
+	"imanes": preload("res://scripts/niveles/imanes.gd"),
 	"prismas": preload("res://scripts/niveles/prismas.gd"),
 	"portales": preload("res://scripts/niveles/portales.gd"),
 	"pintura": preload("res://scripts/niveles/pintura.gd"),
 	"resbaloso": preload("res://scripts/niveles/resbaloso.gd"),
+	"resbaloso2": preload("res://scripts/niveles/resbaloso2.gd"),
 	"deshielo": preload("res://scripts/niveles/deshielo.gd"),
+	"deshielo2": preload("res://scripts/niveles/deshielo2.gd"),
 	"forja": preload("res://scripts/niveles/forja.gd"),
 	"mania6": preload("res://scripts/niveles/mania6.gd"),
+	"mania7": preload("res://scripts/niveles/mania7.gd"),
 	"mania8": preload("res://scripts/niveles/mania8.gd"),
+	"mania9": preload("res://scripts/niveles/mania9.gd"),
 	"mania10": preload("res://scripts/niveles/mania10.gd"),
+	"mania12": preload("res://scripts/niveles/mania12.gd"),
 }
 
 static func lista() -> Array:
