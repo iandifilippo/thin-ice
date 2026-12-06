@@ -30,7 +30,7 @@ var moviles: Array = []        # PLATAFORMAS QUE SE MUEVEN (EDGE): {"casilla", "
 var tic := 0                   # CUÁNTAS VECES SE HAN MOVIDO LAS PLATAFORMAS
 var plataformas_manual := false   # LAS PRUEBAS AUTOMÁTICAS LAS MUEVEN A MANO (avanzar_plataformas)
 var _reloj_tic := 0.0
-const PERIODO_TIC := 1.1       # SEGUNDOS ENTRE UN PASO Y EL SIGUIENTE DE LAS PLATAFORMAS
+const PERIODO_TIC := 0.85      # SEGUNDOS ENTRE UN PASO Y EL SIGUIENTE DE LAS PLATAFORMAS (TODAS IGUAL)
 var prismas_total := 0        # PRISMAS DEL NIVEL (EDGE): HAY QUE RECOGERLOS TODOS ANTES DEL HOYO
 var prismas := 0              # LOS QUE YA SE RECOGIERON
 
@@ -128,7 +128,7 @@ func _al_atascarse() -> void:
 
 # EL AVISO SALE DESPUÉS DE LA CAÍDA, ASÍ NO TAPA LA ANIMACIÓN
 func _al_hundirse() -> void:
-	if estado == "caido":
+	if estado == "caido" and not _modo_edge():
 		# NO ES LO MISMO CAERSE AL AGUA QUE QUEDAR TRABADO ENTRE DOS CASILLAS
 		hud.aviso(Idioma.t("atascado" if _trabado else "te_caiste"))
 		hud.derrota()
@@ -238,11 +238,20 @@ func cargar_nivel() -> void:
 		mas_alta = maxi(mas_alta, k.altura)
 	camara.enfocar(Vector3(ancho / 2.0, mas_alta * 0.35, alto / 2.0), ancho, alto + mas_alta * 0.9)
 	# CUMBRES (EDGE): LA CÁMARA VA DE LADO, MÁS CERCA, Y SIGUE AL CUBO
-	var caja := AABB(Vector3(0, -0.3, 0), Vector3(ancho, mas_alta + 1.3, alto))
-	camara.seguir(bloque if Niveles.pack == "cumbres" else null, caja)
+	# LAS ESQUINAS DE CADA CASILLA (ARRIBA Y ABAJO) Y LAS RUTAS DE LAS PLATAFORMAS: LO QUE LA CÁMARA TIENE QUE MOSTRAR
+	var puntos := PackedVector3Array()
+	for c: Vector2i in casillas:
+		var arriba := float(casillas[c].altura) + 1.0
+		for e in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			puntos.append(Vector3(c.x + e.x, arriba, c.y + e.y))
+			puntos.append(Vector3(c.x + e.x, -0.3, c.y + e.y))
+	for m in moviles:
+		for r: Vector2i in m["ruta"]:
+			puntos.append(Vector3(r.x + 0.5, float(m["casilla"].altura) + 1.0, r.y + 0.5))
+	camara.seguir(bloque if _modo_edge() else null, puntos)
 	# LA CÁMARA YA ESTÁ PUESTA: EL BLOQUE CAE DESDE JUSTO ARRIBA DEL BORDE DE LA PANTALLA
 	bloque.aparecer(ultima + 0.2, _altura_aparicion())
-	bloque.arcoiris(Niveles.pack == "cumbres")
+	bloque.arcoiris(_modo_edge())
 
 	volteos = 0
 	_mostrar_info()
@@ -292,9 +301,13 @@ func _mostrar_info() -> void:
 func _process(delta: float) -> void:
 	# JUSTO CUANDO PIERDE EL PISO, UN INSTANTE DE CÁMARA LENTA
 	if estado != _estado_antes:
-		if estado == "caido":
+		if estado == "caido" and not _modo_edge():
 			_camara_lenta()
 		_estado_antes = estado
+	# CUMBRES, COMO EN EDGE: AL CAER NO HAY PANTALLA DE DERROTA. EN CUANTO EL CUBO BAJA DEL TABLERO,
+	# EL NIVEL VUELVE A EMPEZAR SOLO (ASÍ SE REINTENTA AL TOQUE)
+	if estado == "caido" and _modo_edge() and not _reiniciando and bloque.position.y < -2.2:
+		_reiniciar()
 	if bloque.apareciendo:
 		entrando = maxf(entrando - delta, 0.01)   # EL RELOJ ARRANCA RECIÉN CUANDO EL BLOQUE TOCA EL SUELO
 	elif estado == "jugando":
@@ -305,6 +318,7 @@ func _process(delta: float) -> void:
 			if _reloj_tic >= PERIODO_TIC and not bloque.moviendo and not _plataformas_en_camino:
 				_reloj_tic = 0.0
 				avanzar_plataformas()
+	_rayos_x()
 	quieto += delta
 	if datos.get("sin_caida", false) and volteos == 0 and quieto > 4.0 and not ayuda_puesta:
 		ayuda_puesta = true
@@ -452,6 +466,19 @@ func mover(dir: Vector2i) -> void:
 	ocupado = false
 
 func _mover_bloque(dir: Vector2i) -> void:
+	# SI UNA PLATAFORMA VA LLEGANDO O SALIENDO DE DONDE VA EL BLOQUE, ESPERA A QUE TERMINE SU VIAJE
+	# (DURA UN INSTANTE) Y DECIDE CON LA PLATAFORMA YA QUIETA: NADA DE CAERSE POR UNA DÉCIMA DE SEGUNDO
+	if _plataformas_en_camino:
+		var cerca := bloque.celdas()
+		var hacia: Array[Vector2i] = []
+		for c in cerca:
+			hacia.append(c + dir)
+			hacia.append(c + dir * 2)
+		if _en_transito(hacia):
+			while _plataformas_en_camino:
+				await get_tree().process_frame
+			if estado != "jugando":
+				return
 	var sig := Bloque.siguiente(bloque.bx, bloque.bz, bloque.o, dir, bloque.largo)
 	var nuevas := Bloque.celdas_de(sig[0], sig[1], sig[2], bloque.largo)
 	# LAS PAREDES (Y LAS PUERTAS DE OTRO COLOR) NO DEJAN PASAR: SOLO UN TOPE
@@ -465,10 +492,14 @@ func _mover_bloque(dir: Vector2i) -> void:
 	for c in nuevas:
 		if not _firme(c):
 			cae = true
+	# IMÁN: SI AL LADO DEL VACÍO HAY UNA COLUMNA IMANTADA QUE LLEGA A SU ALTURA, EL CUBO SE QUEDA PEGADO
+	var colgado := cae and bloque.largo == 1 and _iman_al_lado(nuevas[0], int(bloque.altura))
+	if colgado:
+		cae = false
 	if cae and datos.get("sin_caida", false):
 		return   # EN EL TUTORIAL NO SE PUEDE CAER
 	# CUMBRES: SOLO SE SUBE DE A UN ESCALÓN, Y NO SE PUEDE QUEDAR ACOSTADO ENTRE DOS ALTURAS DISTINTAS
-	var h_nueva := -1
+	var h_nueva := int(bloque.altura) if colgado else -1
 	for c in nuevas:
 		if _firme(c):
 			if h_nueva >= 0 and casillas[c].altura != h_nueva:
@@ -490,9 +521,6 @@ func _mover_bloque(dir: Vector2i) -> void:
 		_soltar(bloque.celdas())
 		bloque.caer_del_borde(dir)
 		return
-	# SI EL DESTINO ES UNA PLATAFORMA QUE VA LLEGANDO, ESPERA A QUE TERMINE DE LLEGAR
-	while _plataformas_en_camino and _es_movil(nuevas):
-		await get_tree().process_frame
 
 	var viejas := bloque.celdas()
 	volteos += 1
@@ -501,6 +529,12 @@ func _mover_bloque(dir: Vector2i) -> void:
 	sonidos.tocar("volteo", randf_range(0.9, 1.15) - (0.0 if h_nueva <= int(bloque.altura) else 0.15))
 	await bloque.voltear(dir, sig, float(h_nueva) if h_nueva >= 0 else bloque.altura)
 	_soltar(viejas)
+	if colgado:
+		# PEGADO AL IMÁN: UN CHASQUIDO METÁLICO Y SIGUE JUGANDO
+		sonidos.tocar("interruptor", randf_range(1.25, 1.4))
+		bloque.aplastar()
+		camara.sacudir(0.02)
+		return
 
 	if cae:
 		estado = "caido"
@@ -587,6 +621,8 @@ func _mover_bloque(dir: Vector2i) -> void:
 func _soltar(viejas: Array[Vector2i]) -> void:
 	var se_rompio := false
 	for c in viejas:
+		if not casillas.has(c):
+			continue   # VENÍA COLGADO DE UN IMÁN
 		var k: Casilla = casillas[c]
 		var antes := k.roto
 		k.al_salir()
@@ -680,6 +716,20 @@ func _juntar() -> void:
 	sonidos.tocar("interruptor", 0.8)
 	camara.sacudir(0.04)
 	_avisar_grietas()
+
+# CUMBRES E IMANES: CUBO QUE SUBE ESCALONES, CÁMARA QUE LO SIGUE Y REAPARICIÓN SIN PANTALLA DE DERROTA
+func _modo_edge() -> bool:
+	return datos.has("alturas")
+
+func _iman_al_lado(c: Vector2i, h: int) -> bool:
+	for m in moviles:
+		if (m["ruta"] as Array).has(c):
+			return false
+	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var k: Casilla = casillas.get(c + d)
+		if k and k.tipo == "U" and k.altura >= h:
+			return true
+	return false
 
 func _firme(c: Vector2i) -> bool:
 	return casillas.has(c) and casillas[c].sostiene()
@@ -819,6 +869,13 @@ func _contar_hielo() -> void:
 	if datos.get("derretir_todo", false):
 		hud.ayuda(Idioma.t("faltan") % _hielo_que_falta())
 
+# RAYOS X: EN CUMBRES LAS COLUMNAS QUE TAPAN AL CUBO SE VUELVEN UNA REJILLA (EL SHADER LO HACE CON ESTOS DOS DATOS)
+func _rayos_x() -> void:
+	var activo := _modo_edge() and bloque.visible
+	RenderingServer.global_shader_parameter_set("cubo_radio", 1.25 if activo else 0.0)
+	if activo:
+		RenderingServer.global_shader_parameter_set("cubo_pos", bloque.global_position)
+
 # ---------- PLATAFORMAS QUE SE MUEVEN (EDGE) ----------
 
 # EN QUÉ CASILLA DE SU RUTA ESTÁ UNA PLATAFORMA EN EL PASO t: VA HASTA EL FINAL Y VUELVE
@@ -844,6 +901,8 @@ func avanzar_plataformas() -> void:
 		if antes == ahora:
 			continue
 		var placa: Casilla = m["casilla"]
+		_transito.append(antes)
+		_transito.append(ahora)
 		casillas.erase(antes)
 		casillas[ahora] = placa
 		var destino := Vector3(ahora.x + 0.5, placa.position.y, ahora.y + 0.5)
@@ -859,9 +918,18 @@ func avanzar_plataformas() -> void:
 		bloque.colocar(a.x, a.y, "S")
 		ocupado = false
 	_plataformas_en_camino = false
+	_transito.clear()
 
-const MOVIMIENTO_PLATAFORMA := 0.7
+const MOVIMIENTO_PLATAFORMA := 0.28   # EL VIAJE DE UNA CASILLA A OTRA: RÁPIDO, COMO EN EDGE
 var _plataformas_en_camino := false
+
+var _transito: Array[Vector2i] = []   # LAS CASILLAS DE DONDE SALEN Y A DONDE LLEGAN LAS PLATAFORMAS EN ESTE VIAJE
+
+func _en_transito(celdas: Array[Vector2i]) -> bool:
+	for c in celdas:
+		if _transito.has(c):
+			return true
+	return false
 
 func _es_movil(celdas: Array[Vector2i]) -> bool:
 	for m in moviles:
@@ -1006,6 +1074,7 @@ func _tiempo_normal() -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	RenderingServer.global_shader_parameter_set("cubo_radio", 0.0)
 
 func _ir_al_menu() -> void:
 	_tiempo_normal()
