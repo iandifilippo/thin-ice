@@ -257,6 +257,7 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	"Doblar el borde": "Over the edge", "Imantado": "Magnetized",
 	
 	
 	"Pista de carreras": "Race track", "Esquí": "Ski run", "Patinaje artístico": "Figure skating", "Pirueta": "Pirouette", "Medio tubo": "Halfpipe", "Trineo de perros": "Dog sled", "Pista infinita": "Endless rink", "Laberinto helado": "Icy maze", "Rebotes": "Rebounds", "Pilares": "Pillars", "Columnata": "Colonnade", "Tablero de billar": "Pool table", "Banda a banda": "Cushion to cushion", "Tiro de fantasía": "Trick shot", "Hielo negro": "Black ice", "Pista nocturna": "Night rink", "Gran premio": "Grand prix", "Final olímpica": "Olympic final", "Podio": "Podium", "Medalla de oro": "Gold medal",

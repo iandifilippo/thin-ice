@@ -44,7 +44,6 @@ var _luz_principal: DirectionalLight3D
 var _entorno: Environment
 var _camara: CamaraJuego
 var _luz_borde: DirectionalLight3D
-var _halo: MeshInstance3D
 
 # LA AURORA DE UN MODO ("" = LA DEL MENÚ)
 static func aurora(pack: String) -> Array:
@@ -77,7 +76,6 @@ func _ready() -> void:
 		luz.light_specular = 0.0    # SIN REFLEJO DIRECTO EN EL AGUA: LAS MANCHAS BLANCAS SE VEÍAN RARAS
 		luz.basis = Basis.looking_at(-Vector3(0.4, 0.35, -0.85).normalized(), Vector3.UP)
 	_crear_luces_tablero(a)
-	_crear_halo(a)
 	_crear_nieve()
 	_seguir()
 	refrescar_opciones()
@@ -205,45 +203,12 @@ func _crear_nieve() -> void:
 	_nieve.mesh = cuadro
 	add_child(_nieve)
 
-# LUZ BAJO EL HIELO: UNA MANCHA SUAVE EN EL AGUA, DEBAJO DEL TABLERO, COMO SI EL HIELO
-# DEJARA PASAR LA LUZ. ES SOLO UN CUADRO CON UN DEGRADADO REDONDO QUE SUMA COLOR
-func _crear_halo(a: Array) -> void:
-	var degradado := Gradient.new()
-	degradado.set_color(0, Color(1, 1, 1, 1))
-	degradado.set_color(1, Color(1, 1, 1, 0))
-	degradado.add_point(0.45, Color(1, 1, 1, 0.35))
-	var textura := GradientTexture2D.new()
-	textura.gradient = degradado
-	textura.fill = GradientTexture2D.FILL_RADIAL
-	textura.fill_from = Vector2(0.5, 0.5)
-	textura.fill_to = Vector2(1.0, 0.5)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_texture = textura
-	mat.albedo_color = Color((a[0] as Color).lerp(Color(0.5, 0.8, 1.0), 0.6), 0.22)
-	mat.disable_fog = true
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(1, 1)
-	_halo = MeshInstance3D.new()
-	_halo.mesh = plano
-	_halo.material_override = mat
-	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_halo)
-
 func _seguir() -> void:
 	if _camara == null:
 		# EN EL MENÚ (vitrina.gd) NO HAY CÁMARA DE JUEGO: LA ISLA ESTÁ EN EL CENTRO Y ES PEQUEÑA
-		if _halo:
-			_halo.position = Vector3(0, Caida.AGUA + 0.04, 0)
-			_halo.scale = Vector3(9, 1, 8)
 		if _nieve:
 			_nieve.position = Vector3(0, altura, 0)
 		return
-	if _camara and _halo:
-		_halo.global_position = _camara.centro + Vector3(0, Caida.AGUA + 0.04 - _camara.centro.y, 0)
-		_halo.scale = Vector3(_camara._ancho * 1.25, 1, _camara._alto * 1.6)
 	if _camara == null or _nieve == null:
 		return
 	_nieve.global_position = _camara.centro + Vector3(0, altura, 0)
