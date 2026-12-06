@@ -260,6 +260,7 @@ var _fisica: Caida
 var _avisado := false
 var solido: Callable   # LO PONE EL JUEGO: QUÉ CASILLAS SIGUEN EN PIE, PARA QUE LA CAÍDA NO LAS ATRAVIESE
 var tope: Callable     # LO PONE EL JUEGO: HASTA QUÉ ALTURA LLEGA CADA CASILLA (CUMBRES)
+var trabarse := true   # EN CUMBRES NO SE TRABA EN UN HUECO: SIEMPRE TERMINA EN EL AGUA
 
 # MEDIO BLOQUE SIGUE SOBRE EL HIELO: SE VUELCA SOBRE ESE BORDE
 # empuje: SI VENÍA RODANDO HACIA ESE LADO, ARRANCA YA GIRANDO RÁPIDO
@@ -268,24 +269,86 @@ func volcar(pivote: Vector3, hacia: Vector3, empuje: float) -> void:
 	_fisica.desde_borde(pivote, hacia, 1.0 + 3.0 * empuje)
 	_empezar_caida()
 
-# EL CUBO SALE POR UN BORDE AL VACÍO: RUEDA ACELERANDO HASTA QUE SU CENTRO PASA EL BORDE (55°)
-# Y AHÍ LA FÍSICA LO TOMA CON LA MISMA VELOCIDAD DE GIRO: NUNCA SE QUEDA QUIETO EN EL AIRE
+# EL CUBO SALE POR UN BORDE AL VACÍO: SE VUELCA SOBRE ESE BORDE CON EL IMPULSO DEL VOLTEO Y LA FÍSICA LO LLEVA
+# DESDE EL PRIMER CUADRO (ASÍ NUNCA ATRAVIESA UNA COLUMNA DE AL LADO NI SE QUEDA QUIETO EN EL AIRE)
 func caer_del_borde(dir: Vector2i) -> void:
 	_cortar_entrada()
-	moviendo = true
 	var hacia := Vector3(dir.x, 0, dir.y)
 	var pivote := Vector3(bx + 0.5, altura, bz + 0.5) + hacia * 0.5
-	var eje := Vector3.UP.cross(hacia)
-	var angulo := deg_to_rad(55.0)
-	var t := duracion * 1.15
-	var tw := create_tween()
-	tw.tween_method(_rodar.bind(transform, pivote, eje, 0.0), 0.0, angulo, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tw.finished
-	moviendo = false
 	_fisica = Caida.new(self, Vector3(0.5, largo / 2.0, 0.5))
-	_fisica.desde_borde(pivote, hacia, 2.0 * angulo / t)
-	_fisica.ya_girado(angulo)
+	_fisica.desde_borde(pivote, hacia, 3.2)
 	_empezar_caida()
+
+# GIRA ALREDEDOR DE UNA ARISTA (IMANES: DOBLAR UN BORDE, TREPAR UNA PARED, AVANZAR POR ELLA) Y QUEDA EN celda A LA ALTURA h
+func girar_sobre(pivote: Vector3, eje: Vector3, angulo: float, celda: Vector2i, h: float, tiempo := 1.0) -> void:
+	_cortar_entrada()
+	moviendo = true
+	var tw := create_tween()
+	tw.tween_method(_rodar.bind(transform, pivote, eje.normalized(), 0.0), 0.0, angulo, duracion * tiempo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	altura = h
+	colocar(celda.x, celda.y, "S")
+	moviendo = false
+	termino_volteo.emit()
+
+# ---------- IMANES: LA CARA QUE TOCA LA PARED BRILLA MORADO MIENTRAS ESTÁ PEGADO ----------
+
+var _contacto: MeshInstance3D
+var _aura: MeshInstance3D
+var _pulso: Tween
+
+func pegar(hacia: Vector2i) -> void:
+	if _contacto == null:
+		_contacto = MeshInstance3D.new()
+		var placa := BoxMesh.new()
+		placa.size = Vector3(1.08, 1.08, 0.03)   # UN POCO MÁS GRANDE QUE LA CARA: SE VE UN FILO MORADO ALREDEDOR
+		_contacto.mesh = placa
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.78, 0.55, 1.0, 0.85)
+		_contacto.material_override = mat
+		_contacto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_contacto.top_level = true
+		add_child(_contacto)
+		# AURA: UNA CAPA MORADA MUY SUAVE ENCIMA DEL CUBO MIENTRAS ESTÁ IMANTADO
+		_aura = MeshInstance3D.new()
+		var caja := BoxMesh.new()
+		caja.size = Vector3(1.03, 1.03, 1.03)
+		_aura.mesh = caja
+		var brillo := StandardMaterial3D.new()
+		brillo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		brillo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		brillo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		brillo.albedo_color = Color(0.6, 0.35, 1.0, 0.26)
+		_aura.material_override = brillo
+		_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_aura.top_level = true
+		add_child(_aura)
+	var n := Vector3(hacia.x, 0, hacia.y)
+	_contacto.global_transform = Transform3D(Basis.looking_at(-n, Vector3.UP), Vector3(bx + 0.5, altura + 0.5, bz + 0.5) + n * 0.5)
+	_contacto.visible = true
+	_aura.global_transform = Transform3D(Basis(), Vector3(bx + 0.5, altura + 0.5, bz + 0.5))
+	_aura.visible = true
+	# AL PEGARSE: UN APRETÓN CONTRA LA PARED Y LA PLACA SE ENCIENDE
+	if _pulso and _pulso.is_valid():
+		_pulso.kill()
+	_contacto.scale = Vector3(1.2, 1.2, 1.0)
+	var mat2 := _contacto.material_override as StandardMaterial3D
+	mat2.albedo_color.a = 1.0
+	_pulso = create_tween().set_parallel()
+	_pulso.tween_property(_contacto, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_pulso.tween_property(mat2, "albedo_color:a", 0.75, 0.3)
+	var origen := position
+	_pulso.tween_property(self, "position", origen + n * 0.04, 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_pulso.chain().tween_property(self, "position", origen, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+
+func despegar() -> void:
+	if _pulso and _pulso.is_valid():
+		_pulso.kill()
+	if _contacto:
+		_contacto.visible = false
+		_aura.visible = false
 
 # NO HAY NADA DEBAJO: SE CAE CASI EN SU SITIO, CON UN POCO DEL IMPULSO QUE TRAÍA (SIN SALIR DISPARADO).
 # impulso = 0 CAE DERECHO Y SIN GIRAR (UN PUENTE QUE SE HUNDE, O UN HUECO CON HIELO DEL OTRO LADO)
@@ -300,6 +363,7 @@ func _empezar_caida() -> void:
 	_fisica.al_atascarse = func() -> void: se_atasco.emit()
 	_fisica.solido = solido
 	_fisica.tope = tope
+	_fisica.trabarse = trabarse
 
 func _process(delta: float) -> void:
 	if _fisica == null:

@@ -33,6 +33,7 @@ var vel := Vector3.ZERO       # VELOCIDAD CUANDO YA VA EN EL AIRE
 var al_tocar_agua: Callable
 var solido: Callable          # (Vector2i) -> bool: SI ESA CASILLA SIGUE EN PIE. LO PONE EL JUEGO
 var tope: Callable            # (Vector2i) -> float: A QUÉ ALTURA LLEGA ESA CASILLA (CUMBRES: LAS COLUMNAS Y TORRES)
+var trabarse := true          # false: SI AL VOLCARSE CHOCA CON UNA COLUMNA, SE SUELTA Y CAE PEGADO A ELLA (NO LA ATRAVIESA)
 
 func _arriba(c: Vector2i) -> float:
 	return float(tope.call(c)) if tope.is_valid() else PISO_ARRIBA
@@ -90,6 +91,12 @@ func _volcar(delta: float) -> void:
 	# SI AL VOLCARSE CHOCA CON OTRA CASILLA (EL HUECO ES MÁS ANGOSTO QUE EL BLOQUE), SE TRABA AHÍ
 	if solido.is_valid() and _choque() != NINGUNA:
 		cuerpo.transform = antes
+		if not trabarse:
+			# CHOCÓ CON UNA COLUMNA: DEJA DE GIRAR SOBRE EL BORDE Y CAE ROZÁNDOLA, SIN METERSE
+			volcando = false
+			vel = Vector3(0.0, -0.5, 0.0)
+			giro *= 0.3
+			return
 		atascado = true
 		giro = 0.0
 		if al_atascarse.is_valid():
