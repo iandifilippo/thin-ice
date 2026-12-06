@@ -257,6 +257,7 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	"Mirada al vacío": "Edge of the void",
 	"Doblar el borde": "Over the edge", "Imantado": "Magnetized",
 	
 	
