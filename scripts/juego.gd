@@ -21,6 +21,7 @@ var plataformas: Plataformas
 var partes: Partido
 var caidas: Caidas
 var armado: Armado
+var imanes: Imanes
 
 var datos: Dictionary
 var casillas := {}            # Vector2i -> Casilla
@@ -57,6 +58,7 @@ func _init() -> void:
 	partes = Partido.new(self)
 	caidas = Caidas.new(self)
 	armado = Armado.new(self)
+	imanes = Imanes.new(self)
 
 func _ready() -> void:
 	pausa = Pausa.new()
@@ -138,6 +140,9 @@ func cargar_nivel() -> void:
 	# LA CÁMARA YA ESTÁ PUESTA: EL BLOQUE CAE DESDE JUSTO ARRIBA DEL BORDE DE LA PANTALLA
 	bloque.aparecer(ola + 0.2, armado.altura_aparicion())
 	bloque.arcoiris(modo_edge())
+	bloque.trabarse = not modo_edge()
+	bloque.despegar()
+	imanes.preparar()
 	volteos = 0
 	tiempo = 0.0
 	quieto = 0.0
@@ -211,7 +216,6 @@ func _process(delta: float) -> void:
 		tiempo += delta   # AL CAERSE O GANAR EL RELOJ SE DETIENE
 		controles.cada_frame(delta)
 		plataformas.cada_frame(delta)
-	_rayos_x()
 	quieto += delta
 	if datos.get("sin_caida", false) and volteos == 0 and quieto > 4.0 and not ayuda_puesta:
 		ayuda_puesta = true
@@ -221,13 +225,6 @@ func _process(delta: float) -> void:
 		estado = "tiempo"
 		hud.aviso(Idioma.t("sin_tiempo"))
 		hud.derrota()
-
-# RAYOS X: EN CUMBRES LAS COLUMNAS QUE TAPAN AL CUBO SE VUELVEN UNA REJILLA (EL SHADER LO HACE CON ESTOS DOS DATOS)
-func _rayos_x() -> void:
-	var ver := modo_edge() and bloque.visible
-	RenderingServer.global_shader_parameter_set("cubo_radio", 1.25 if ver else 0.0)
-	if ver:
-		RenderingServer.global_shader_parameter_set("cubo_pos", bloque.global_position)
 
 # ---------- TECLAS ----------
 
@@ -355,4 +352,3 @@ func _ir_al_menu() -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
-	RenderingServer.global_shader_parameter_set("cubo_radio", 0.0)

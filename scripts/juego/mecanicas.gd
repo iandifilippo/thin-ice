@@ -2,7 +2,7 @@ class_name Mecanicas
 extends RefCounted
 
 # LO QUE HACEN LAS CASILLAS ESPECIALES AL PISARLAS: INTERRUPTORES Y PUENTES, BRASA Y ESCARCHA (TAMAÑO),
-# HIELO RESBALOSO, PINTURA Y PUERTAS, DERRETIR TODO, PRISMAS, IMANES Y LAS GRIETAS QUE AVISAN
+# HIELO RESBALOSO, PINTURA Y PUERTAS, DERRETIR TODO, PRISMAS Y LAS GRIETAS QUE AVISAN
 
 var j: Juego
 
@@ -188,7 +188,7 @@ func contar_hielo() -> void:
 	if j.datos.get("derretir_todo", false):
 		j.hud.ayuda(Idioma.t("faltan") % hielo_que_falta())
 
-# ---------- PRISMAS E IMANES (EDGE) ----------
+# ---------- PRISMAS (EDGE) ----------
 
 # CUALQUIER PARTE DEL BLOQUE (O UN CUBO) QUE PASE POR UN PRISMA LO RECOGE. CADA UNO SUENA MÁS AGUDO
 func recoger_prismas(celdas: Array[Vector2i]) -> void:
@@ -204,16 +204,6 @@ func recoger_prismas(celdas: Array[Vector2i]) -> void:
 		j.bloque.duracion = 0.17 * (1.0 - 0.07 * mini(j.prismas, 4))
 		if j.prismas == j.prismas_total:
 			j.hud.ayuda(Idioma.t("prismas_listos"))
-
-# COLGADO: CELDA VACÍA (QUE NO SEA DE UNA PLATAFORMA) JUNTO A UNA COLUMNA IMANTADA QUE LLEGA A SU ALTURA
-func iman_al_lado(c: Vector2i, h: int) -> bool:
-	if j.plataformas.en_ruta(c):
-		return false
-	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-		var k := _k(c + d)
-		if k and k.tipo == "U" and k.altura >= h:
-			return true
-	return false
 
 # ---------- GRIETAS ----------
 

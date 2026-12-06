@@ -14,6 +14,11 @@ func mover_bloque(dir: Vector2i) -> void:
 	await _esperar_plataformas(dir)
 	if j.estado != "jugando":
 		return
+	if j.imanes.hay and b.largo == 1:
+		await j.imanes.mover(dir)
+		if j.estado == "jugando" and j.imanes.pared == Vector2i.ZERO:
+			_al_quedar_quieto(Vector2i(b.bx, b.bz))
+		return
 	var sig := Bloque.siguiente(b.bx, b.bz, b.o, dir, b.largo)
 	var nuevas := Bloque.celdas_de(sig[0], sig[1], sig[2], b.largo)
 	# LAS PAREDES (Y LAS PUERTAS DE OTRO COLOR) NO DEJAN PASAR: SOLO UN TOPE
@@ -21,14 +26,10 @@ func mover_bloque(dir: Vector2i) -> void:
 		_topar(dir)
 		return
 	var cae := not nuevas.all(j.firme)
-	# IMÁN: SI AL LADO DEL VACÍO HAY UNA COLUMNA IMANTADA QUE LLEGA A SU ALTURA, EL CUBO SE QUEDA PEGADO
-	var colgado := cae and b.largo == 1 and j.mec.iman_al_lado(nuevas[0], int(b.altura))
-	if colgado:
-		cae = false
 	if cae and j.datos.get("sin_caida", false):
 		return   # EN EL TUTORIAL NO SE PUEDE CAER
 	# CUMBRES: SOLO SE SUBE DE A UN ESCALÓN, Y NO SE PUEDE QUEDAR ACOSTADO ENTRE DOS ALTURAS DISTINTAS
-	var h_nueva := int(b.altura) if colgado else -1
+	var h_nueva := -1
 	for c in nuevas:
 		if j.firme(c):
 			if h_nueva >= 0 and j.casillas[c].altura != h_nueva:
@@ -55,12 +56,6 @@ func mover_bloque(dir: Vector2i) -> void:
 	await b.voltear(dir, sig, float(h_nueva) if h_nueva >= 0 else b.altura)
 	j.soltar(viejas)
 
-	if colgado:
-		# PEGADO AL IMÁN: UN CHASQUIDO METÁLICO Y SIGUE JUGANDO
-		j.sonidos.tocar("interruptor", randf_range(1.25, 1.4))
-		b.aplastar()
-		j.camara.sacudir(0.02)
-		return
 	if cae:
 		j.estado = "caido"
 		j.caidas.hacer_caer(nuevas, dir)
