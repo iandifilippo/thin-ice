@@ -21,6 +21,7 @@ const ISLA := [
 var _camara: Camera3D
 var _bloque: Node3D
 var _giro := 0.6
+var ambiente: Ambiente   # SU PROPIO AMBIENTE (LA TIENDA LE CAMBIA EL CIELO PARA MOSTRARLO)
 var lado := 3.6     # CUÁNTO SE CORRE LA ISLA A LA DERECHA (0 = CENTRADA)
 
 func _ready() -> void:
@@ -59,7 +60,7 @@ func _ready() -> void:
 	_camara.current = true
 
 	# EL MISMO AMBIENTE DEL JUEGO (SIN CamaraJuego USA LA AURORA DEL MENÚ)
-	var ambiente := Ambiente.new()
+	ambiente = Ambiente.new()
 	add_child(ambiente)
 
 	_armar_isla()
@@ -110,3 +111,42 @@ func poner_metal(i: int) -> void:
 		return
 	var mat := (_bloque.get_node("Malla") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
 	Pieles.aplicar_indice(mat, i)
+
+# ---------- TIENDA: LA ESTELA SE VE CON EL BLOQUE RODANDO ----------
+
+var _rodando: Tween
+var _estela_vista := -1
+var _base := Transform3D()
+
+# i = LA ESTELA QUE SE MIRA (-1 = NINGUNA: EL BLOQUE QUEDA QUIETO DE PIE). EL BLOQUE SE ACUESTA HACIA UN LADO
+# Y VUELVE A PARARSE, UNA Y OTRA VEZ, Y CADA VOLTEO DEJA LA ESTELA
+func mostrar_estela(i: int) -> void:
+	if _bloque == null or i == _estela_vista:
+		return
+	if _estela_vista < 0:
+		_base = Transform3D(Basis(), _bloque.position)
+	_estela_vista = i
+	if _rodando and _rodando.is_valid():
+		_rodando.kill()
+	_bloque.transform = _base
+	if i < 0:
+		return
+	var pivote := _base.origin + Vector3(0.5, -1.0, 0.0)   # LA ARISTA DE ABAJO, DEL LADO DE LAS CASILLAS DE HIELO
+	var eje := Vector3.UP.cross(Vector3.RIGHT)
+	_rodando = create_tween().set_loops()
+	_rodando.tween_interval(0.5)
+	_rodando.tween_callback(_soltar_estela)
+	_rodando.tween_method(_volcar.bind(pivote, eje), 0.0, PI / 2, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_rodando.tween_interval(0.5)
+	_rodando.tween_callback(_soltar_estela)
+	_rodando.tween_method(_volcar.bind(pivote, eje), PI / 2, 0.0, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _volcar(angulo: float, pivote: Vector3, eje: Vector3) -> void:
+	var giro := Basis(eje, angulo)
+	_bloque.transform = Transform3D(giro * _base.basis, pivote + giro * (_base.origin - pivote))
+
+func _soltar_estela() -> void:
+	if _estela_vista <= 0:
+		return
+	var cosa: Dictionary = Tienda.ESTELAS[_estela_vista]
+	Efectos.estela(self, _bloque.global_position, cosa["color"], cosa["id"] == "estela_arcoiris")

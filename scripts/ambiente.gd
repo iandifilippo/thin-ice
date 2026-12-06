@@ -66,7 +66,12 @@ static func aurora(pack: String) -> Array:
 
 # EL CIELO CAMBIÓ EN LA TIENDA: SE VUELVE A PINTAR AL TOQUE
 func refrescar_cielo() -> void:
-	var a := aurora(Niveles.pack if _camara else "")
+	mostrar_cielo(Tienda.colores_cielo())
+
+# PINTA LA AURORA CON ESTOS DOS COLORES ([] = LA DEL MODO). LA TIENDA LO USA PARA MOSTRAR UN CIELO ANTES DE COMPRARLO
+func mostrar_cielo(colores: Array) -> void:
+	var base: Array = AURORAS.get(Niveles.pack, AURORA_MENU) if _camara else AURORA_MENU
+	var a := base if colores.is_empty() else [colores[0], colores[1], base[2]]
 	if _entorno:
 		preparar_entorno(_entorno, a)
 	if _agua:

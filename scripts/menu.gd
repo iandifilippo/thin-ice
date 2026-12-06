@@ -43,6 +43,7 @@ var _rejilla_paquetes: GridContainer
 var _desc_paquete: Label
 var _familia: Dictionary
 var _tienda: PantallaTienda
+var _actual_antes := ""
 var _boton_libre: Button
 var _sombra_izq: Control      # OSCURECE LA IZQUIERDA EN LA PANTALLA PRINCIPAL (AHÍ VA EL MENÚ)
 var _sombra_toda: Control     # OSCURECE TODO EN LAS DEMÁS PANTALLAS
@@ -470,8 +471,8 @@ func _cambiar_calidad() -> void:
 		Ambiente.actual.refrescar_opciones()
 
 func _abrir_tienda() -> void:
-	_tienda.pintar()
 	_mostrar("tienda")
+	_tienda.abrir()
 
 func _alternar_libre() -> void:
 	Tienda.alternar_todo_libre()
@@ -555,24 +556,27 @@ func _mostrar(nombre: String) -> void:
 	for n in _pantallas:
 		_pantallas[n].visible = n == nombre
 	_actual = nombre
-	# SOLO LA PANTALLA PRINCIPAL LLEVA EL TÍTULO GRANDE Y EL LEMA; EN LAS DEMÁS SE ACHICA PARA DAR ESPACIO
+	# SOLO LA PANTALLA PRINCIPAL LLEVA EL TÍTULO GRANDE Y EL LEMA; EN LAS DEMÁS SE ACHICA PARA DAR ESPACIO.
+	# LA TIENDA TAMBIÉN VA A LA IZQUIERDA: A LA DERECHA SE VE LA ISLA CON LO QUE SE ESTÁ MIRANDO
 	var principal := nombre == "principal"
+	var izquierda := principal or nombre == "tienda"
+	if nombre != "tienda" and _tienda and _actual_antes == "tienda":
+		_tienda.cerrar()
+	_actual_antes = nombre
 	_titulo.add_theme_font_size_override("font_size", 92 if principal else 34)
 	_lema.visible = principal
 	# EN LA PRINCIPAL TODO VA A LA IZQUIERDA; EN LAS DEMÁS, AL CENTRO SOBRE EL FONDO MÁS OSCURO
-	var lado := HORIZONTAL_ALIGNMENT_LEFT if principal else HORIZONTAL_ALIGNMENT_CENTER
+	var lado := HORIZONTAL_ALIGNMENT_LEFT if izquierda else HORIZONTAL_ALIGNMENT_CENTER
 	_titulo.horizontal_alignment = lado
 	for l in _lema.get_children():
 		(l as Label).horizontal_alignment = lado
 	var sombras := create_tween().set_parallel()
-	sombras.tween_property(_sombra_izq, "modulate:a", 1.0 if principal else 0.0, 0.4)
-	sombras.tween_property(_sombra_toda, "modulate:a", 0.0 if principal else 1.0, 0.4)
+	sombras.tween_property(_sombra_izq, "modulate:a", 1.0 if izquierda else 0.0, 0.4)
+	sombras.tween_property(_sombra_toda, "modulate:a", 0.0 if izquierda else 1.0, 0.4)
 	if _borrar_armado:
 		_borrar_armado = false
 		_boton_borrar.text = Idioma.t("borrar_progreso")
 	# AL SALIR DE AJUSTES EL BLOQUE DE LA ISLA VUELVE AL METAL ELEGIDO DE VERDAD
-	if nombre != "tienda" and _vitrina:
-		_vitrina.poner_metal(Pieles.elegida())
 	var p: Control = _pantallas[nombre]
 	p.modulate.a = 0.0
 	var tw := create_tween().set_parallel()
@@ -592,8 +596,8 @@ func _ajustar() -> void:
 	_caja.pivot_offset = Vector2.ZERO
 	_caja.scale = Vector2(escala, escala)
 	_caja.position = ((libre - tam * escala) / 2.0).round()
-	if _actual == "principal":
-		_caja.position.x = roundf(libre.x * 0.07)
+	if _actual == "principal" or _actual == "tienda":
+		_caja.position.x = roundf(libre.x * 0.05)
 
 # EL MODO CREATIVO ABRE MIS NIVELES DESDE LA PANTALLA PRINCIPAL: VOLVER DEBE REGRESAR AHÍ
 func _abrir_mios() -> void:
