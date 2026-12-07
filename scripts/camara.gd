@@ -61,7 +61,7 @@ func _encuadrar() -> void:
 			y1 = maxf(y1, p.dot(b.y))
 		# MARGEN: ARRIBA VA EL NOMBRE Y LOS MOVIMIENTOS, ABAJO LOS AVISOS
 		var necesita := maxf((y1 - y0) * 1.32, (x1 - x0) * 1.12 / aspecto)
-		if necesita <= 21.0:
+		if necesita <= 16.0:
 			_fijo = true
 			# NUNCA DEMASIADO CERCA: UN NIVEL CHICO SE VE ENTERO Y CON AIRE ALREDEDOR
 			size = maxf(necesita * 1.08, 9.5)
