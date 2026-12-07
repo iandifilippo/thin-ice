@@ -15,9 +15,11 @@ const TECLAS_DIR := {KEY_D: Vector2i(1, 0), KEY_RIGHT: Vector2i(1, 0), KEY_A: Ve
 const BOTONES_DIR := {JOY_BUTTON_DPAD_RIGHT: Vector2i(1, 0), JOY_BUTTON_DPAD_LEFT: Vector2i(-1, 0),
 	JOY_BUTTON_DPAD_UP: Vector2i(0, -1), JOY_BUTTON_DPAD_DOWN: Vector2i(0, 1)}
 const REPETIR := 0.28   # SEGUNDOS CON LA FLECHA PRESIONADA ANTES DE QUE EL BLOQUE SIGA RODANDO SOLO
+const VENTANA := 0.15   # LA FLECHA GUARDADA SOLO VALE SI EL BLOQUE TERMINA DE RODAR ANTES DE ESTO: PULSACIONES VIEJAS NO SE COLAN
 
 var j: Juego
 var pendiente := Vector2i.ZERO   # LA FLECHA QUE SE PULSÓ MIENTRAS RODABA
+var _vence := 0.0                # CUÁNTO LE QUEDA A ESA FLECHA ANTES DE OLVIDARSE
 var sostenido := 0.0             # CUÁNTO LLEVA PRESIONADA UNA FLECHA
 # DESPUÉS DE ALGO QUE PASA SOLO (CRECER, ENCOGERSE, RESBALAR, PORTAL) LA FLECHA QUE SIGUE APRETADA NO REPITE:
 # HAY QUE SOLTARLA. ASÍ EL BLOQUE NUNCA SALE DISPARADO AL TERMINAR UNA ANIMACIÓN
@@ -30,8 +32,16 @@ func _init(juego: Juego) -> void:
 
 func limpiar() -> void:
 	pendiente = Vector2i.ZERO
+	_vence = 0.0
 	sostenido = 0.0
 	hasta_soltar = false
+
+# UNA FLECHA PULSADA MIENTRAS RUEDA: SE GUARDA SOLO UNA (LA ÚLTIMA) Y POR POCO TIEMPO.
+# ADEMÁS LA REPETICIÓN POR MANTENER EMPIEZA A CONTAR DESDE ESTA PULSACIÓN
+func guardar(dir: Vector2i) -> void:
+	pendiente = dir
+	_vence = VENTANA
+	sostenido = 0.0
 
 # DEVUELVE LA TECLA QUE EQUIVALE A ESTE EVENTO, O KEY_NONE
 func tecla_de(event: InputEvent) -> Key:
@@ -91,6 +101,9 @@ func cada_frame(delta: float) -> void:
 	if dir == Vector2i.ZERO:
 		hasta_soltar = false
 	sostenido = sostenido + delta if dir != Vector2i.ZERO and not hasta_soltar else 0.0
+	_vence -= delta
+	if _vence <= 0.0:
+		pendiente = Vector2i.ZERO
 	if j.en_movimiento():
 		return
 	if pendiente != Vector2i.ZERO:
