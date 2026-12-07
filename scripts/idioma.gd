@@ -66,6 +66,7 @@ const TEXTOS := {
 	"cumbres": ["Peaks", "Cumbres"],
 	"imanes": ["Magnets", "Imanes"],
 	"imanes2": ["Magnets Mania", "Imanes Manía"],
+	"archipielago": ["Archipelago", "Archipiélago"],
 	"prismas": ["Prisms", "Prismas"],
 	"mania6": ["6×6 Mania", "Manía 6×6"],
 	"mania7": ["7×7 Mania", "Manía 7×7"],
@@ -120,7 +121,7 @@ const TEXTOS := {
 	"desc_despegue": ["Every trick of the cube, one by one, then all together", "Todos los trucos del cubo, uno por uno y después juntos"],
 	"desc_quiebre": ["Floors that fall: think the order, or run", "Pisos que se caen: piensa el orden, o corre"],
 	"desc_rebote": ["Arrows that push you, for and against", "Flechas que te empujan, a favor y en contra"],
-	"desc_expedicion": ["Giant zigzag levels with everything", "Niveles gigantes en zigzag, con de todo"],
+	"desc_expedicion": ["Island maps: run, ride and cross to the right", "Mapas de islas: corre, súbete y cruza hacia la derecha"],
 	"desc_agarre": ["Hang from tall columns and ride tall platforms", "Cuélgate de columnas altas y viaja en plataformas altas"],
 	"desc_sombra": ["One or many dark cubes block you and press switches", "Uno o muchos cubos oscuros te tapan y pisan interruptores"],
 	"desc_aventura": ["Two or three tricks in every level", "Dos o tres trucos en cada nivel"],
@@ -172,6 +173,7 @@ const TEXTOS := {
 	"desc_cumbres": ["A cube that climbs steps, like EDGE", "Un cubo que sube escalones, como EDGE"],
 	"desc_imanes": ["Stick to the purple walls instead of falling", "Pégate a las paredes moradas en vez de caer"],
 	"desc_imanes2": ["Long climbs around many magnets", "Subidas largas alrededor de muchos imanes"],
+	"desc_archipielago": ["Island maps joined by magnet walls", "Mapas de islas unidas por paredes de imán"],
 	"desc_prismas": ["Collect every prism before the hole", "Recoge todos los prismas antes del hoyo"],
 	"desc_mania6": ["Pure puzzles on a 6×6 board", "Puzles puros en un tablero de 6×6"],
 	"desc_mania7": ["Pure puzzles on a 7×7 board", "Puzles puros en un tablero de 7×7"],
@@ -266,6 +268,7 @@ const TEXTOS := {
 	"tamano": ["Size: %d   ·   the hole needs: %d", "Tamaño: %d   ·   el hoyo pide: %d"],
 	"no_cabe": ["Wrong size for the hole!", "¡Ese tamaño no entra en el hoyo!"],
 	"msg_prismas": ["Collect every prism before going into the hole", "Recoge todos los prismas antes de entrar al hoyo"],
+	"msg_prismas_edge": ["Prisms are optional, but you need them all for 3 stars", "Los prismas son opcionales, pero sin todos no hay 3 estrellas"],
 	"faltan_prismas": ["%d prisms missing!", "¡Faltan %d prismas!"],
 	"prismas_listos": ["All prisms! Go to the hole", "¡Todos los prismas! Ve al hoyo"],
 	"msg_imanes": ["Purple columns are magnets: roll off next to one and you stick to its side", "Las columnas moradas son imanes: si sales al vacío junto a una, te quedas pegado a su costado"],
@@ -279,7 +282,8 @@ const TEXTOS := {
 	"mantener": ["HOLD %s!", "¡MANTÉN %s!"],
 	"msg_correr": ["Red-orange floor crumbles under you: don't stop! Hold the arrow to run", "El piso naranja se deshace bajo tus pies: ¡no te detengas! Mantén la flecha para correr"],
 	"msg_oscuros": ["Many dark cubes: watch their routes before you go", "Muchos cubos oscuros: mira sus recorridos antes de pasar"],
-	"msg_expedicion": ["Giant levels: the camera follows you. Keep going right!", "Niveles gigantes: la cámara te sigue. ¡Sigue hacia la derecha!"],
+	"msg_expedicion": ["Island maps: the camera follows you. Hold the arrow on the crumbling paths!", "Mapas de islas: la cámara te sigue. ¡Mantén la flecha en los pasillos que se rompen!"],
+	"msg_archipielago": ["Stick to the magnet walls to cross from island to island", "Pégate a las paredes de imán para cruzar de isla en isla"],
 	"msg_hielo": ["Blue ice holds two landings: on the third it breaks", "El hielo azul aguanta dos golpes: al tercero se rompe"],
 	"msg_grieta": ["Cracked ice holds just one: once you leave it, it's gone", "El hielo rajado aguanta uno solo: cuando te vas, se rompe"],
 	"msg_partir": ["The purple square splits the block in two: SPACE switches cube; put them side by side to join them", "La casilla morada parte el bloque en dos: ESPACIO cambia de cubo; ponlos lado a lado para juntarlos"],
@@ -387,6 +391,9 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	
+	
+	
 	
 	
 	

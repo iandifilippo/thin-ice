@@ -47,6 +47,7 @@ const PAQUETES := {
 	"cumbres": preload("res://scripts/niveles/cumbres.gd"),
 	"imanes": preload("res://scripts/niveles/imanes.gd"),
 	"imanes2": preload("res://scripts/niveles/imanes2.gd"),
+	"archipielago": preload("res://scripts/niveles/archipielago.gd"),
 	"cumbres2": preload("res://scripts/niveles/cumbres2.gd"),
 	"maestro": preload("res://scripts/niveles/maestro.gd"),
 	"relampago": preload("res://scripts/niveles/relampago.gd"),

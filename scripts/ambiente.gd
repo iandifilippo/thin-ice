@@ -45,6 +45,7 @@ const AURORAS := {
 	"puentes2": [Color(0.1, 1.0, 0.75), Color(0.15, 0.85, 0.35), 1.0],
 	"imanes": [Color(0.8, 0.5, 1.0), Color(0.35, 0.3, 1.0), 1.1],
 	"imanes2": [Color(0.8, 0.5, 1.0), Color(0.35, 0.3, 1.0), 1.1],
+	"archipielago": [Color(0.7, 0.55, 1.0), Color(0.3, 0.8, 0.9), 1.15],
 	"prismas": [Color(1.0, 0.3, 0.6), Color(0.3, 0.6, 1.0), 1.2],
 	"mania6": [Color(0.2, 0.9, 0.8), Color(0.2, 0.5, 1.0), 0.9],
 	"mania7": [Color(0.25, 0.85, 0.9), Color(0.25, 0.45, 1.0), 0.9],
