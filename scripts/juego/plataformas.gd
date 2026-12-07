@@ -5,7 +5,7 @@ extends RefCounted
 # UNA CASILLA POR PASO, TODAS AL MISMO RITMO. SI EL CUBO ESTÁ ENCIMA, SE LO LLEVAN
 
 const PERIODO := 0.6    # SEGUNDOS ENTRE UN PASO Y EL SIGUIENTE
-const VIAJE := 0.18     # LO QUE DURA EL VIAJE DE UNA CASILLA A OTRA: RÁPIDO, COMO EN EDGE
+const VIAJE := 0.48     # LO QUE DURA EL VIAJE DE UNA CASILLA A OTRA: CASI TODO EL PASO, ASÍ SE VEN ANDAR SIN PARAR
 
 var j: Juego
 var lista: Array = []          # {"casilla": Casilla, "ruta": [Vector2i]}

@@ -57,6 +57,8 @@ func colocar(x: int, z: int, ori: String) -> void:
 	apareciendo = false
 	_limpia = false
 	_avisado = false
+	if _grabado0 >= 0.0:
+		_brillar(false)
 	soltar_agarre()
 	_forma(1.0)
 	transform = transform_de(x, z, ori, largo)
@@ -359,47 +361,49 @@ func caer_recto(_hacia: Vector3, _impulso := 1.0) -> void:
 # CUMBRES E IMANES REINICIAN CUANDO BAJA DEL TABLERO; LOS DEMÁS SALPICAN EN EL AGUA Y AHÍ SALE EL AVISO
 
 var _limpia := false
-var _vel_limpia := 0.0
+var _vel3 := Vector3.ZERO      # VELOCIDAD DEL CENTRO EN LA CAÍDA LIBRE
 var _eje_limpia := Vector3.RIGHT
-var _giro_limpia := 0.0
-var _y_limpia := 0.0
+var _giro_limpia := 0.0         # VELOCIDAD DE GIRO (RAD/S): SIGUE LA QUE TRAÍA DEL VUELCO, SIN SALTOS
 var _mojado := false
 const GRAVEDAD_LIMPIA := 46.0
+const SUELTA := 1.0             # AL VOLCARSE SOBRE EL BORDE, A ESTE ÁNGULO SE SUELTA Y SIGUE CAYENDO
 
+# SE VUELCA SOBRE EL BORDE ACELERANDO Y, AL SOLTARSE, SIGUE CON LA MISMA VELOCIDAD Y EL MISMO GIRO (TODO CONTINUO).
+# MIENTRAS CAE, LAS ARISTAS BRILLAN: EL ACERO OSCURO NO SE PIERDE CONTRA EL FONDO
 func caer_limpio(dir: Vector2i, inclinar := true, pivote := Vector3.INF) -> void:
 	_cortar_entrada()
 	despegar()
 	soltar_agarre()
 	moviendo = true
 	_mojado = false
-	_y_limpia = altura
+	_brillar(true)
 	var hacia := Vector3(dir.x, 0, dir.y)
 	_eje_limpia = Vector3.UP.cross(hacia) if hacia != Vector3.ZERO else Vector3.RIGHT
 	if inclinar and hacia != Vector3.ZERO:
 		if pivote == Vector3.INF:
 			pivote = Vector3(bx + 0.5, altura, bz + 0.5) + hacia * 0.5
+		var t := duracion * (1.0 + 0.35 * (largo - 1)) + 0.08
 		var tw := create_tween()
-		tw.tween_method(_rodar.bind(transform, pivote, _eje_limpia, 0.0), 0.0, PI / 2, duracion * 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_method(_rodar.bind(transform, pivote, _eje_limpia, 0.0), 0.0, SUELTA, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await tw.finished
-		_vel_limpia = 4.0
-		_giro_limpia = 4.0
+		_giro_limpia = 2.0 * SUELTA / t
+		# EL CENTRO SALE CON LA VELOCIDAD QUE LLEVABA GIRANDO ALREDEDOR DEL BORDE
+		_vel3 = (_eje_limpia * _giro_limpia).cross(transform.origin - pivote)
 	else:
-		_vel_limpia = 1.5
+		_vel3 = Vector3(0, -1.5, 0)
 		_giro_limpia = 0.0
 	moviendo = false
 	_limpia = true
 
 func _paso_limpio(delta: float) -> void:
-	_vel_limpia += GRAVEDAD_LIMPIA * delta
-	var centro := transform * Vector3(0.5, largo / 2.0, 0.5)
-	# EL GIRO ESPERA A QUE ESTÉ POR DEBAJO DE LAS CASILLAS
-	var giro := _giro_limpia * delta if centro.y < _y_limpia - largo * 0.5 - 0.6 else 0.0
-	var b := Basis(_eje_limpia, giro) * transform.basis
-	centro.y -= _vel_limpia * delta
-	transform = Transform3D(b, centro - b * Vector3(0.5, largo / 2.0, 0.5))
+	_vel3.y -= GRAVEDAD_LIMPIA * delta
+	var b := Basis(_eje_limpia, _giro_limpia * delta) * transform.basis
+	var centro := transform.origin + _vel3 * delta
+	transform = Transform3D(b, centro)
+	_giro_limpia *= 1.0 - 0.8 * delta
 	if modo_edge or _mojado or centro.y > Caida.AGUA:
 		return
-	# TOCÓ EL AGUA: SALPICA, SE HUNDE RÁPIDO Y DESAPARECE; MEDIO SEGUNDO DESPUÉS SALE EL AVISO
+	# TOCÓ EL AGUA: SALPICA, SE HUNDE RÁPIDO Y DESAPARECE; UN MOMENTO DESPUÉS SALE EL AVISO
 	_mojado = true
 	_limpia = false
 	toco_agua.emit(Vector3(centro.x, Caida.AGUA + 0.05, centro.z))
@@ -411,6 +415,18 @@ func _paso_limpio(delta: float) -> void:
 		if not _avisado:
 			_avisado = true
 			se_hundio.emit())
+
+var _grabado0 := -1.0
+func _brillar(si: bool) -> void:
+	var mat := ($Malla as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
+	if mat == null:
+		return
+	if _grabado0 < 0.0:
+		_grabado0 = float(mat.get_shader_parameter("fuerza_grabado"))
+	if si:
+		create_tween().tween_property(mat, "shader_parameter/fuerza_grabado", _grabado0 * 2.6, 0.25)
+	else:
+		mat.set_shader_parameter("fuerza_grabado", _grabado0)
 
 # EDGE: ENTRA EN LA META ENCOGIÉNDOSE HACIA EL HOYO (NO BAJA ATRAVESANDO LA COLUMNA)
 func entrar_meta() -> void:
@@ -444,7 +460,7 @@ func aparecer(retraso: float, alto := 9.0) -> void:
 	moviendo = true
 	apareciendo = true
 	# ENTRA YA CAYENDO RÁPIDO Y ACELERA CON GRAVEDAD (NUNCA SE VE COLGADO ARRIBA); AL TOCAR REBOTA CORTO Y SE ASIENTA
-	var g := Caida.GRAVEDAD
+	var g := Caida.GRAVEDAD * 1.8   # CAE RÁPIDO: SE EMPIEZA A JUGAR ENSEGUIDA
 	var cae := (-v0 + sqrt(v0 * v0 + 2.0 * g * alto)) / g
 	_entrada = create_tween()
 	_entrada.tween_interval(retraso)
@@ -604,20 +620,20 @@ func aplastar() -> void:
 var _sombra: MeshInstance3D
 
 func _mover_sombra() -> void:
-	if not modo_edge or not visible or not solido.is_valid() or not tope.is_valid():
+	if not visible or not solido.is_valid() or not tope.is_valid():
 		if _sombra:
 			_sombra.visible = false
 		return
 	if _sombra == null:
 		_sombra = MeshInstance3D.new()
 		var plano := PlaneMesh.new()
-		plano.size = Vector2(1.2, 1.2)
+		plano.size = Vector2(1.0, 1.0)
 		_sombra.mesh = plano
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		var g := Gradient.new()
-		g.set_color(0, Color(0, 0.02, 0.08, 0.55))
+		g.set_color(0, Color(0, 0.02, 0.08, 0.8))
 		g.set_color(1, Color(0, 0.02, 0.08, 0.0))
 		var tex := GradientTexture2D.new()
 		tex.gradient = g
@@ -629,14 +645,21 @@ func _mover_sombra() -> void:
 		_sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_sombra.top_level = true
 		add_child(_sombra)
-	var centro := global_transform * Vector3(0.5, largo / 2.0, 0.5)
+	# LA CAJA DEL BLOQUE EN EL MUNDO (SIRVE PARADO, ACOSTADO, GIRANDO O CAYENDO): SU HUELLA Y SU PUNTO MÁS BAJO
+	var t := global_transform
+	var medio := Vector3(0.5, largo / 2.0, 0.5) * escala
+	var ext := Vector3(
+		absf(t.basis.x.x) * medio.x + absf(t.basis.y.x) * medio.y + absf(t.basis.z.x) * medio.z,
+		absf(t.basis.x.y) * medio.x + absf(t.basis.y.y) * medio.y + absf(t.basis.z.y) * medio.z,
+		absf(t.basis.x.z) * medio.x + absf(t.basis.y.z) * medio.y + absf(t.basis.z.z) * medio.z)
+	var centro := t.origin
 	var celda := Vector2i(floori(centro.x), floori(centro.z))
 	if not solido.call(celda):
 		_sombra.visible = false
 		return
 	var piso: float = tope.call(celda)
-	var sobre := maxf(centro.y - largo / 2.0 - piso, 0.0)
+	var sobre := maxf(centro.y - ext.y - piso, 0.0)
 	_sombra.visible = sobre < 12.0
-	var esc := 0.85 + sobre * 0.12
-	_sombra.global_transform = Transform3D(Basis().scaled(Vector3(esc, 1, esc)), Vector3(centro.x, piso + 0.012, centro.z))
-	(_sombra.material_override as StandardMaterial3D).albedo_color.a = clampf(1.0 - sobre * 0.12, 0.25, 1.0)
+	var crece := sobre * 0.12
+	_sombra.global_transform = Transform3D(Basis().scaled(Vector3(ext.x * 1.7 + crece, 1, ext.z * 1.7 + crece)), Vector3(centro.x, piso + 0.012, centro.z))
+	(_sombra.material_override as StandardMaterial3D).albedo_color.a = clampf(1.0 - sobre * 0.1, 0.3, 1.0)
