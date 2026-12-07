@@ -43,6 +43,10 @@ func guardar(dir: Vector2i) -> void:
 	_vence = VENTANA
 	sostenido = 0.0
 
+func refrescar() -> void:
+	if pendiente != Vector2i.ZERO:
+		_vence = VENTANA
+
 # DEVUELVE LA TECLA QUE EQUIVALE A ESTE EVENTO, O KEY_NONE
 func tecla_de(event: InputEvent) -> Key:
 	var tecla := event as InputEventKey
@@ -94,9 +98,11 @@ func direccion_sostenida() -> Vector2i:
 
 # CADA FRAME: SUELTA LA FLECHA GUARDADA O REPITE LA QUE SIGUE PRESIONADA
 func cada_frame(delta: float) -> void:
-	if j.estado != "jugando" or j.get_tree().paused or j.bloque.apareciendo:
+	if j.estado != "jugando" or j.get_tree().paused:
 		limpiar()
 		return
+	if j.bloque.apareciendo:
+		return   # LA FLECHA GUARDADA EN LA CAÍDA DE ENTRADA ESPERA A QUE TOQUE EL SUELO
 	var dir := direccion_sostenida()
 	if dir == Vector2i.ZERO:
 		hasta_soltar = false

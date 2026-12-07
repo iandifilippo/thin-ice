@@ -135,6 +135,8 @@ func al_llegar(c: Vector2i) -> bool:
 			k.pulsar()
 			j.sonidos.tocar("golpe", 1.4)
 			j.camara.sacudir(0.02)
+			j.controles.limpiar()
+			j.controles.hasta_soltar = true
 			await j.movimiento.mover_bloque(empujes[c], true)
 			return true
 	return false

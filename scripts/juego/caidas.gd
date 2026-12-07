@@ -14,7 +14,7 @@ func _init(juego: Juego) -> void:
 # NADA DE LO PRESIONADO EN EL AIRE QUEDA GUARDADO
 func al_aparecer() -> void:
 	j.entrando = 0.0
-	j.controles.limpiar()
+	j.controles.refrescar()   # LA FLECHA PULSADA EN EL AIRE SALE YA
 	j.camara.sacudir(0.06)
 	j.sonidos.tocar("golpe", 0.8)
 	_polvo()

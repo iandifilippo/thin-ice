@@ -5,6 +5,7 @@ extends RefCounted
 # HIELO QUE SE AGRIETA, INTERRUPTORES, RESBALOSO, TAMAÑO, PORTALES, PRISMAS Y LA META
 
 var j: Juego
+var rodando := false   # UN VOLTEO DEL JUGADOR EN CURSO: SOLO AHÍ SE GUARDA LA FLECHA SIGUIENTE (NO EN TOPES, EMPUJES NI CAÍDAS)
 
 func _init(juego: Juego) -> void:
 	j = juego
@@ -18,7 +19,9 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 	if j.estado != "jugando":
 		return
 	if j.imanes.hay and b.largo == 1:
+		rodando = true
 		await j.imanes.mover(dir)
+		rodando = false
 		if j.estado == "jugando" and j.imanes.pared == Vector2i.ZERO:
 			_al_quedar_quieto(Vector2i(b.bx, b.bz))
 		return
@@ -72,7 +75,9 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 	_contar()
 	j.hud.ayuda("")
 	j.sonidos.tocar("volteo", randf_range(0.9, 1.15) - (0.0 if h_nueva <= int(b.altura) else 0.15))
+	rodando = not auto
 	await b.voltear(dir, sig, float(h_nueva) if h_nueva >= 0 else b.altura)
+	rodando = false
 	j.soltar(viejas)
 
 	if cae:
@@ -163,6 +168,11 @@ func _pisar(nuevas: Array[Vector2i], parado: bool) -> void:
 	# EL INTERRUPTOR DE CRUZ NECESITA PESO: EL CUBO NO LO ACTIVA
 	if not b.es_mini():
 		j.mec.pisar_interruptores(nuevas, parado and b.largo >= 2)
+	# EL INTERRUPTOR DE CRUZ PISADO ACOSTADO: SE AVISA QUE NECESITA EL BLOQUE PARADO
+	if not (parado and b.largo >= 2):
+		for c in nuevas:
+			if j.casillas[c].tipo == "X":
+				j.hud.ayuda(Idioma.t("x_parado"))
 
 # PORTAL: PARADO ENCIMA, SALE PARADO POR SU PAREJA. DEVUELVE DÓNDE QUEDÓ
 func _portal() -> Vector2i:
