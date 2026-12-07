@@ -7,6 +7,7 @@ extends RefCounted
 # SOLO SE MUESTRAN LOS PAQUETES QUE EXISTEN EN niveles.gd
 
 const LISTA := [
+	{"id": "fam_aventura", "paquetes": ["despegue", "quiebre", "rebote", "mini", "agarre", "sombra", "aventura"]},
 	{"id": "fam_clasico", "paquetes": ["facil", "intermedio", "dificil", "mania6", "mania7", "mania8", "mania9", "mania10", "mania12", "maestro"]},
 	{"id": "fam_puentes", "paquetes": ["puentes", "puentes2", "troll"]},
 	{"id": "fam_resbaloso", "paquetes": ["resbaloso", "resbaloso2"]},
@@ -23,7 +24,7 @@ const PIDE_ANTES := {
 	"mania6": "dificil", "mania7": "mania6", "mania8": "mania7", "mania9": "mania8", "mania10": "mania9", "mania12": "mania10",
 	"puentes2": "puentes", "troll": "puentes2", "resbaloso2": "resbaloso", "deshielo2": "deshielo", "deshielo3": "deshielo2",
 	"pintura2": "pintura", "portales2": "portales", "forja2": "forja", "prismas2": "prismas", "cumbres2": "cumbres", "imanes2": "imanes",
-	"maestro": "dificil", "travesia": "relampago", "mundial": "dificil", "imposible": "mundial",
+	"aventura": "despegue", "maestro": "dificil", "travesia": "relampago", "mundial": "dificil", "imposible": "mundial",
 }
 
 static func familias() -> Array:

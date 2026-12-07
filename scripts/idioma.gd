@@ -48,6 +48,13 @@ const TEXTOS := {
 	"mundial": ["World Mania", "Manía Mundial"],
 	"imposible": ["Impossible", "Imposible"],
 	"forja": ["Forge", "Forja"],
+	"despegue": ["Liftoff", "Despegue"],
+	"quiebre": ["Breakpoint", "Quiebre"],
+	"rebote": ["Rebound", "Rebote"],
+	"mini": ["Mini", "Mini"],
+	"agarre": ["Grip", "Agarre"],
+	"sombra": ["Shadow", "Sombra"],
+	"aventura": ["Adventure Mania", "Aventura Manía"],
 	"cumbres": ["Peaks", "Cumbres"],
 	"imanes": ["Magnets", "Imanes"],
 	"imanes2": ["Magnets Mania", "Imanes Manía"],
@@ -90,6 +97,7 @@ const TEXTOS := {
 	"fam_portales": ["Portals", "Portales"],
 	"fam_forja": ["Forge", "Forja"],
 	"fam_prismas": ["Prisms", "Prismas"],
+	"fam_aventura": ["Adventure", "Aventura"],
 	"fam_cumbres": ["Peaks", "Cumbres"],
 	"fam_especial": ["Special", "Especiales"],
 	"desc_fam_clasico": ["Roll the block into the hole", "Lleva el bloque hasta el hoyo"],
@@ -100,6 +108,14 @@ const TEXTOS := {
 	"desc_fam_portales": ["From portal to portal", "De portal en portal"],
 	"desc_fam_forja": ["Change the size of the block", "Cambia el tamaño del bloque"],
 	"desc_fam_prismas": ["Pick up every prism", "Recoge todos los prismas"],
+	"desc_fam_aventura": ["Climb, hang, shrink and dodge the dark cube", "Trepa, cuélgate, encógete y esquiva al cubo oscuro"],
+	"desc_despegue": ["Every trick of the cube, one by one, then all together", "Todos los trucos del cubo, uno por uno y después juntos"],
+	"desc_quiebre": ["Floors that fall when you leave them", "Pisos que se caen cuando te bajas"],
+	"desc_rebote": ["Arrows that push you, for and against", "Flechas que te empujan, a favor y en contra"],
+	"desc_mini": ["Shrink to climb walls and slip through tunnels", "Encógete para trepar paredes y pasar túneles"],
+	"desc_agarre": ["Hang from tall columns and ride tall platforms", "Cuélgate de columnas altas y viaja en plataformas altas"],
+	"desc_sombra": ["The dark cube blocks you and presses switches", "El cubo oscuro te tapa y pisa interruptores"],
+	"desc_aventura": ["Two or three tricks in every level", "Dos o tres trucos en cada nivel"],
 	"desc_fam_cumbres": ["A cube that climbs, and magnets", "Un cubo que trepa, e imanes"],
 	"desc_fam_especial": ["Everything mixed, and the impossible", "Todo mezclado, y lo imposible"],
 	"paquetes_palabra": ["packs", "paquetes"],
@@ -245,6 +261,12 @@ const TEXTOS := {
 	"faltan_prismas": ["%d prisms missing!", "¡Faltan %d prismas!"],
 	"prismas_listos": ["All prisms! Go to the hole", "¡Todos los prismas! Ve al hoyo"],
 	"msg_imanes": ["Purple columns are magnets: roll off next to one and you stick to its side", "Las columnas moradas son imanes: si sales al vacío junto a una, te quedas pegado a su costado"],
+	"msg_quebradiza": ["Red-orange floor breaks: once you step off, it falls", "El piso naranja rojizo es quebradizo: cuando te bajas, se cae"],
+	"msg_empujador": ["Yellow arrows push you one square the way they point", "Las flechas amarillas te empujan una casilla hacia donde apuntan"],
+	"msg_mini": ["Pink shrinks you: tiny, you fit in tunnels and climb walls. Green makes you big again", "El rosado te encoge: chiquito cabes en los túneles y trepas paredes. El verde te devuelve tu tamaño"],
+	"msg_trepar": ["Tiny, you climb walls of any height. But you're too light for switches", "Chiquito trepas paredes de cualquier alto. Pero pesas muy poco para los interruptores"],
+	"msg_colgar": ["Roll into a tall column or a tall platform to hang from its side. Any other arrow lets go", "Rueda contra una columna o plataforma alta y te agarras de su costado. Cualquier otra flecha te suelta"],
+	"msg_oscuro": ["The dark cube walks on its own: it blocks the way and presses switches", "El cubo oscuro anda solo: tapa el paso y pisa interruptores"],
 	"msg_cumbres": ["You're a cube: climb one step at a time, drop from anywhere, grab the prisms", "Eres un cubo: sube de a un escalón, cae desde donde sea y recoge los prismas"],
 	"controles": ["R restart   ·   F11 fullscreen", "R reiniciar   ·   F11 pantalla completa"],
 	"pantalla": ["Fullscreen", "Pantalla completa"],
@@ -344,6 +366,13 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	
+	
+	
+	
+	
+	
+	"Despertar": "Awakening", "Ruta de prismas": "Prism route", "Chiquito": "Tiny", "Trepador": "Climber", "Agárrate": "Hold on", "La sombra": "The shadow",
 	
 	
 	

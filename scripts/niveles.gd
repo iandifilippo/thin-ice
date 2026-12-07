@@ -9,6 +9,13 @@ static var volver_a_niveles := false   # AL SALIR DE UN NIVEL, EL MENÚ ABRE LA 
 # LETRAS: . AGUA, N NIEVE, I INICIO, H HIELO (AGUANTA 2), G GRIETA (AGUANTA 1), M META, P PARED
 # CADA PAQUETE ES UN ARCHIVO EN scripts/niveles/. EL ORDEN DE AQUÍ ES EL ORDEN DEL MENÚ
 const PAQUETES := {
+	"despegue": preload("res://scripts/niveles/despegue.gd"),
+	"quiebre": preload("res://scripts/niveles/quiebre.gd"),
+	"rebote": preload("res://scripts/niveles/rebote.gd"),
+	"mini": preload("res://scripts/niveles/mini.gd"),
+	"agarre": preload("res://scripts/niveles/agarre.gd"),
+	"sombra": preload("res://scripts/niveles/sombra.gd"),
+	"aventura": preload("res://scripts/niveles/aventura.gd"),
 	"facil": preload("res://scripts/niveles/facil.gd"),
 	"intermedio": preload("res://scripts/niveles/intermedio.gd"),
 	"dificil": preload("res://scripts/niveles/dificil.gd"),
