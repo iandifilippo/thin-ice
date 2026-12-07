@@ -201,7 +201,7 @@ func recoger_prismas(celdas: Array[Vector2i]) -> void:
 		j.hud.prismas(j.prismas, j.prismas_total)
 		j.bloque.destellar()
 		# COMO EN EDGE: CADA PRISMA HACE AL BLOQUE UN POCO MÁS RÁPIDO
-		j.bloque.duracion = 0.17 * (1.0 - 0.07 * mini(j.prismas, 4))
+		j.bloque.duracion = Bloque.duracion_base(j.modo_edge()) * (1.0 - 0.07 * mini(j.prismas, 4))
 		if j.prismas == j.prismas_total:
 			j.hud.ayuda(Idioma.t("prismas_listos"))
 

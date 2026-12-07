@@ -133,7 +133,7 @@ func cargar_nivel() -> void:
 	bloque.pintar("")
 	bloque.largo = int(datos.get("largo", 2))   # CASI SIEMPRE 2; ALGUNOS NIVELES EMPIEZAN CON OTRO TAMAÑO
 	bloque.altura = float(casillas[inicio].altura)
-	bloque.duracion = 0.17
+	bloque.duracion = Bloque.duracion_base(modo_edge())
 	bloque.colocar(inicio.x, inicio.y, "S")
 	var ola := armado.duracion_ola(datos)
 	_poner_camara()
@@ -141,6 +141,7 @@ func cargar_nivel() -> void:
 	bloque.aparecer(ola + 0.2, armado.altura_aparicion())
 	bloque.arcoiris(modo_edge())
 	bloque.trabarse = not modo_edge()
+	bloque.modo_edge = modo_edge()
 	bloque.despegar()
 	imanes.preparar()
 	volteos = 0
@@ -208,7 +209,7 @@ func _process(delta: float) -> void:
 		_estado_antes = estado
 	# CUMBRES, COMO EN EDGE: AL CAER NO HAY PANTALLA DE DERROTA. EN CUANTO EL CUBO BAJA DEL TABLERO,
 	# EL NIVEL VUELVE A EMPEZAR SOLO (ASÍ SE REINTENTA AL TOQUE)
-	if estado == "caido" and modo_edge() and not _reiniciando and bloque.position.y < -2.2:
+	if estado == "caido" and modo_edge() and not _reiniciando and bloque.position.y < -2.6:
 		reiniciar()
 	if bloque.apareciendo:
 		entrando = maxf(entrando - delta, 0.01)   # EL RELOJ ARRANCA RECIÉN CUANDO EL BLOQUE TOCA EL SUELO
@@ -306,7 +307,10 @@ func soltar(viejas: Array[Vector2i]) -> void:
 func ganar() -> void:
 	estado = "gano"
 	# EL BLOQUE ENTRA AL HOYO Y LA META SE PONE VERDE. LAS ESTRELLAS SALEN EN LA PANTALLA DE VICTORIA
-	bloque.hundir(2.6, 0.6)
+	if modo_edge():
+		bloque.entrar_meta()
+	else:
+		bloque.hundir(2.6, 0.6)
 	(casillas[meta] as Casilla).celebrar()
 	# LA CÁMARA SE ACERCA UN POCO A LA META PARA CELEBRAR
 	camara.asomarse(Vector3(meta.x + 0.5, 0.0, meta.y + 0.5), 0.45)

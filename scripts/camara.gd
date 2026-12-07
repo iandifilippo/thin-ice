@@ -64,7 +64,7 @@ func _encuadrar() -> void:
 		if necesita <= 21.0:
 			_fijo = true
 			# NUNCA DEMASIADO CERCA: UN NIVEL CHICO SE VE ENTERO Y CON AIRE ALREDEDOR
-			size = maxf(necesita * 1.08, 11.0)
+			size = maxf(necesita * 1.08, 9.5)
 			var mitad := b.x * ((x0 + x1) / 2.0) + b.y * ((y0 + y1) / 2.0 - (y1 - y0) * 0.02)
 			# EL CENTRO SE PONE SOBRE EL PLANO QUE PASA POR EL ORIGEN, A LO LARGO DE LA MIRADA
 			centro = mitad
