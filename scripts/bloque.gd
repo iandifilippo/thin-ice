@@ -422,8 +422,11 @@ func _brillar(si: bool) -> void:
 	if mat == null:
 		return
 	if _grabado0 < 0.0:
-		_grabado0 = float(mat.get_shader_parameter("fuerza_grabado"))
+		# SIN TOCAR TODAVÍA, EL MATERIAL DEVUELVE null: VALE LO DEL SHADER (1.2)
+		var v: Variant = mat.get_shader_parameter("fuerza_grabado")
+		_grabado0 = 1.2 if v == null else float(v)
 	if si:
+		mat.set_shader_parameter("fuerza_grabado", _grabado0)   # ASÍ EL TWEEN PARTE DE UN NÚMERO, NO DE null
 		create_tween().tween_property(mat, "shader_parameter/fuerza_grabado", _grabado0 * 2.6, 0.25)
 	else:
 		mat.set_shader_parameter("fuerza_grabado", _grabado0)

@@ -38,10 +38,17 @@ func limpiar() -> void:
 
 # UNA FLECHA PULSADA MIENTRAS RUEDA: SE GUARDA SOLO UNA (LA ÚLTIMA) Y POR POCO TIEMPO.
 # ADEMÁS LA REPETICIÓN POR MANTENER EMPIEZA A CONTAR DESDE ESTA PULSACIÓN
-func guardar(dir: Vector2i) -> void:
+func guardar(dir: Vector2i, larga := false) -> void:
 	pendiente = dir
-	_vence = VENTANA
+	_vence = Plataformas.PERIODO + 0.1 if larga else VENTANA
 	sostenido = 0.0
+	hasta_soltar = false   # UNA PULSACIÓN NUEVA ES UNA ORDEN NUEVA: SI LA MANTIENE, REPITE
+
+# AL EMPEZAR O REAPARECER: LA FLECHA QUE YA VENÍA APRETADA (DE ANTES DE CAER) NO MUEVE AL CUBO NUEVO.
+# HAY QUE SOLTARLA O PULSAR OTRA
+func empezar() -> void:
+	limpiar()
+	hasta_soltar = direccion_sostenida() != Vector2i.ZERO
 
 func refrescar() -> void:
 	if pendiente != Vector2i.ZERO:

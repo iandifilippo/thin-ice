@@ -118,7 +118,7 @@ func reiniciar() -> void:
 func cargar_nivel() -> void:
 	intento += 1
 	entrando = 99.0   # TODAVÍA NO SE JUEGA: SE ESTÁ ARMANDO
-	controles.limpiar()
+	controles.empezar()
 	caidas.tiempo_normal()
 	# EL TABLERO ESPERA DOS FRAMES QUIETO: LO PESADO DE CARGAR PASA ANTES DE LA ANIMACIÓN DE ENTRADA
 	tablero.process_mode = Node.PROCESS_MODE_DISABLED
@@ -196,7 +196,6 @@ func _calentar() -> void:
 		Efectos.pedazos(muestra, foco + e)
 		Efectos.polvo(muestra, foco + e)
 		Efectos.onda(muestra, foco + e)
-	Efectos.rayo(muestra, foco, foco + Vector3(2, 0, 0))
 	for i in 3:
 		await get_tree().process_frame
 	muestra.queue_free()
@@ -233,7 +232,7 @@ func _poner_hud() -> void:
 			prismas_total += 1
 	hud.prismas(0, prismas_total)
 	if prismas_total > 0 and not datos.has("mensaje"):
-		hud.mensaje(Idioma.t("msg_prismas"))
+		hud.mensaje(Idioma.t("msg_prismas_edge" if modo_edge() else "msg_prismas"))
 	# CONTRA EL RELOJ: TIEMPO LÍMITE DEL NIVEL. DEBAJO DEL RELOJ, LA MEJOR MARCA
 	hud.reloj.limite = float(datos.get("tiempo", 0))
 	hud.marca({} if Niveles.pack == "editor" else Progreso.marca(Niveles.pack, Niveles.actual))
@@ -291,8 +290,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# MIENTRAS RUEDA, LA FLECHA SE GUARDA PARA CUANDO TERMINE. MIENTRAS PASA ALGO SOLO (UN TOPE, UN EMPUJE, UNA CAÍDA,
 	# UN CAMBIO DE TAMAÑO) LA FLECHA SE PIERDE: ASÍ NADA SE EJECUTA TARDE NI DE MÁS
 	if en_movimiento():
-		if es_flecha and estado == "jugando" and movimiento.rodando:
-			controles.guardar(Controles.TECLAS_DIR[codigo])
+		if es_flecha and estado == "jugando" and (movimiento.rodando or plataformas.llevando):
+			# ENCIMA DE UNA PLATAFORMA QUE ANDA: LA FLECHA ESPERA HASTA QUE LLEGUE A SU CASILLA (AHÍ SE BAJA)
+			controles.guardar(Controles.TECLAS_DIR[codigo], plataformas.llevando)
 		return
 	if es_flecha:
 		mover(Controles.TECLAS_DIR[codigo])
@@ -371,6 +371,9 @@ func ganar() -> void:
 		estrellas = 3
 	elif volteos <= par * 1.5:
 		estrellas = 2
+	# CUMBRES: LOS PRISMAS SON OPCIONALES. SI FALTA ALGUNO, COMO MUCHO 2 ESTRELLAS; SI FALTA MÁS DE LA MITAD, 1
+	if modo_edge() and prismas < prismas_total:
+		estrellas = mini(estrellas, 2 if prismas * 2 >= prismas_total else 1)
 	var marca_antes := {} if Niveles.pack == "editor" else Progreso.marca(Niveles.pack, Niveles.actual)
 	if Niveles.pack == "editor":
 		# PROBANDO UN NIVEL PROPIO: QUEDA ANOTADO QUE SU AUTOR LO GANÓ Y EN CUÁNTOS MOVIMIENTOS

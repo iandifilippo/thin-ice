@@ -524,10 +524,14 @@ func pulsar() -> void:
 	if _adorno == null:
 		return
 	var mat := (_adorno.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+	# SE HUNDE UN POCO Y VUELVE A SU ALTURA (LA DE LA COLUMNA: ANTES VOLVÍA A LA DEL PISO Y SE ESCONDÍA DENTRO)
+	if not _adorno.has_meta("y0"):
+		_adorno.set_meta("y0", _adorno.position.y)
+	var base: float = _adorno.get_meta("y0")
 	var tw := create_tween()
-	tw.tween_property(_adorno, "position:y", 0.13, 0.06)
+	tw.tween_property(_adorno, "position:y", base - 0.04, 0.06)
 	tw.parallel().tween_property(mat, "emission_energy_multiplier", 2.0, 0.06)
-	tw.tween_property(_adorno, "position:y", 0.17, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_adorno, "position:y", base, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(mat, "emission_energy_multiplier", 0.55, 0.5)
 
 # EL PUENTE SE MATERIALIZA DENTRO DE SU FANTASMA AL ABRIRSE Y SE DESHACE AL CERRARSE
