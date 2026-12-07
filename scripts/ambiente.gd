@@ -28,7 +28,7 @@ const AURORAS := {
 	"despegue": [Color(0.4, 0.9, 1.0), Color(0.9, 0.3, 0.8), 1.15],
 	"quiebre": [Color(1.0, 0.5, 0.3), Color(0.8, 0.2, 0.4), 1.1],
 	"rebote": [Color(1.0, 0.85, 0.3), Color(1.0, 0.45, 0.2), 1.1],
-	"mini": [Color(1.0, 0.45, 0.85), Color(0.5, 0.4, 1.0), 1.1],
+	"expedicion": [Color(0.4, 1.0, 0.7), Color(0.3, 0.6, 1.0), 1.15],
 	"agarre": [Color(0.4, 0.95, 1.0), Color(0.3, 0.5, 1.0), 1.1],
 	"sombra": [Color(1.0, 0.25, 0.35), Color(0.4, 0.1, 0.5), 1.2],
 	"aventura": [Color(0.75, 0.5, 1.0), Color(1.0, 0.4, 0.6), 1.2],

@@ -48,10 +48,18 @@ const TEXTOS := {
 	"mundial": ["World Mania", "Manía Mundial"],
 	"imposible": ["Impossible", "Imposible"],
 	"forja": ["Forge", "Forja"],
+	"tutorial": ["Tutorial", "Tutorial"],
+	"tutorial_bloque": ["Block", "Bloque"],
+	"tutorial_cubo": ["Cube", "Cubo"],
+	"tutorial_pro": ["How to be a pro", "Cómo ser pro"],
+	"fam_tutorial": ["Tutorial", "Tutorial"],
+	"desc_tutorial_bloque": ["The 2-long block: rolling, standing, and every special square", "El bloque de dos: rodar, pararse y cada casilla especial"],
+	"desc_tutorial_cubo": ["The cube: steps, magnets and every trick of Adventure", "El cubo: escalones, imanes y cada truco de Aventura"],
+	"desc_tutorial_pro": ["The block turns that pros use to finish in few moves", "Los giros del bloque que usan los pros para terminar en pocos movimientos"],
 	"despegue": ["Liftoff", "Despegue"],
 	"quiebre": ["Breakpoint", "Quiebre"],
 	"rebote": ["Rebound", "Rebote"],
-	"mini": ["Mini", "Mini"],
+	"expedicion": ["Expedition", "Expedición"],
 	"agarre": ["Grip", "Agarre"],
 	"sombra": ["Shadow", "Sombra"],
 	"aventura": ["Adventure Mania", "Aventura Manía"],
@@ -110,11 +118,11 @@ const TEXTOS := {
 	"desc_fam_prismas": ["Pick up every prism", "Recoge todos los prismas"],
 	"desc_fam_aventura": ["Climb, hang, shrink and dodge the dark cube", "Trepa, cuélgate, encógete y esquiva al cubo oscuro"],
 	"desc_despegue": ["Every trick of the cube, one by one, then all together", "Todos los trucos del cubo, uno por uno y después juntos"],
-	"desc_quiebre": ["Floors that fall when you leave them", "Pisos que se caen cuando te bajas"],
+	"desc_quiebre": ["Floors that fall: think the order, or run", "Pisos que se caen: piensa el orden, o corre"],
 	"desc_rebote": ["Arrows that push you, for and against", "Flechas que te empujan, a favor y en contra"],
-	"desc_mini": ["Shrink to climb walls and slip through tunnels", "Encógete para trepar paredes y pasar túneles"],
+	"desc_expedicion": ["Giant zigzag levels with everything", "Niveles gigantes en zigzag, con de todo"],
 	"desc_agarre": ["Hang from tall columns and ride tall platforms", "Cuélgate de columnas altas y viaja en plataformas altas"],
-	"desc_sombra": ["The dark cube blocks you and presses switches", "El cubo oscuro te tapa y pisa interruptores"],
+	"desc_sombra": ["One or many dark cubes block you and press switches", "Uno o muchos cubos oscuros te tapan y pisan interruptores"],
 	"desc_aventura": ["Two or three tricks in every level", "Dos o tres trucos en cada nivel"],
 	"desc_fam_cumbres": ["A cube that climbs, and magnets", "Un cubo que trepa, e imanes"],
 	"desc_fam_especial": ["Everything mixed, and the impossible", "Todo mezclado, y lo imposible"],
@@ -268,6 +276,18 @@ const TEXTOS := {
 	"msg_colgar": ["Roll into a tall column or a tall platform to hang from its side. Any other arrow lets go", "Rueda contra una columna o plataforma alta y te agarras de su costado. Cualquier otra flecha te suelta"],
 	"msg_oscuro": ["The dark cube walks on its own: it blocks the way and presses switches", "El cubo oscuro anda solo: tapa el paso y pisa interruptores"],
 	"x_parado": ["The cross switch only works with the block standing on it", "El interruptor de cruz solo se activa con el bloque parado encima"],
+	"mantener": ["HOLD %s!", "¡MANTÉN %s!"],
+	"msg_correr": ["Red-orange floor crumbles under you: don't stop! Hold the arrow to run", "El piso naranja se deshace bajo tus pies: ¡no te detengas! Mantén la flecha para correr"],
+	"msg_oscuros": ["Many dark cubes: watch their routes before you go", "Muchos cubos oscuros: mira sus recorridos antes de pasar"],
+	"msg_expedicion": ["Giant levels: the camera follows you. Keep going right!", "Niveles gigantes: la cámara te sigue. ¡Sigue hacia la derecha!"],
+	"msg_hielo": ["Blue ice holds two landings: on the third it breaks", "El hielo azul aguanta dos golpes: al tercero se rompe"],
+	"msg_grieta": ["Cracked ice holds just one: once you leave it, it's gone", "El hielo rajado aguanta uno solo: cuando te vas, se rompe"],
+	"msg_partir": ["The purple square splits the block in two: SPACE switches cube; put them side by side to join them", "La casilla morada parte el bloque en dos: ESPACIO cambia de cubo; ponlos lado a lado para juntarlos"],
+	"msg_pro_ritmo": ["Standing or lying lengthwise you cover 2 squares: in a 1-wide path you stand up again only every 3", "Parado o acostado a lo largo avanzas 2 casillas: en un pasillo de una casilla solo vuelves a quedar parado cada 3"],
+	"msg_pro_un_paso": ["To move ONE square and end standing: lie down to the side, roll along, stand back up", "Para avanzar UNA sola casilla y quedar parado: acuéstate hacia un lado, rueda de costado y vuelve a pararte"],
+	"msg_pro_esquina": ["At corners, arrive lying along the new path: arriving upright leaves you a square short or long", "En las esquinas, llega acostado a lo largo del nuevo pasillo: si llegas parado te sobra o te falta una casilla"],
+	"msg_pro_carril": ["Lying sideways you move just one square: use it to change lanes without losing the rhythm", "Acostado de costado avanzas una sola casilla: úsalo para cambiar de carril sin perder el ritmo"],
+	"msg_pro_planear": ["Pros think backwards: see how you must reach the hole (standing) and count from there", "Los pros piensan al revés: miran cómo tienen que llegar al hoyo (parados) y cuentan desde ahí"],
 	"msg_cumbres": ["You're a cube: climb one step at a time, drop from anywhere, grab the prisms", "Eres un cubo: sube de a un escalón, cae desde donde sea y recoge los prismas"],
 	"controles": ["R restart   ·   F11 fullscreen", "R reiniciar   ·   F11 pantalla completa"],
 	"pantalla": ["Fullscreen", "Pantalla completa"],
@@ -367,6 +387,29 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	"El botón": "The button",
+	"Ritmo": "Rhythm", "Un solo paso": "A single step", "La esquina": "The corner", "Cambio de carril": "Lane change", "Al revés": "Backwards",
+	
+	"Hielo azul": "Blue ice", "Hielo rajado": "Cracked ice",
+	
+	
+	
+	
+	
+	
+	"¡Corre!": "Run!", "Sombras": "Shadows",
 	
 	
 	
