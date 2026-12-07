@@ -14,7 +14,6 @@ uniform float alto = 0.3;                             // ALTO DE LA PLACA (PARA 
 uniform float luz_propia : hint_range(0.0, 1.0) = 0.03;
 uniform float grieta : hint_range(0.0, 1.0) = 0.0;     // 1 = LE QUEDA UN SOLO GOLPE: SE VE QUEBRADA
 
-// RAYOS X (CUMBRES): DÓNDE ESTÁ EL CUBO Y QUÉ TAN GRANDE ES EL HUECO. LO PONE juego.gd CADA FRAME
 
 varying vec3 pos_local;
 varying vec3 normal_local;
@@ -90,7 +89,6 @@ void fragment() {
 	// ---- CANTO ----
 	float y01 = clamp(pos_local.y / alto + 0.5, 0.0, 1.0);
 	vec3 lado = mix(color_fondo.rgb, color_lado.rgb, pow(y01, 0.8));
-	lado *= 0.92 + ruido(vec2(p.x + p.y, pos_local.y * 14.0)) * 0.12;   // VETAS VERTICALES SUAVES
 	lado = mix(lado, color_cara.rgb, smoothstep(0.86, 1.0, y01) * 0.6); // LABIO DE NIEVE ARRIBA
 
 	ALBEDO = mix(lado, cara, arriba);

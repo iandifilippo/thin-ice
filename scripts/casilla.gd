@@ -91,11 +91,12 @@ static var _iman: ShaderMaterial
 func _mat_iman() -> Material:
 	if _iman == null and mat_nieve is ShaderMaterial:
 		_iman = (mat_nieve as ShaderMaterial).duplicate() as ShaderMaterial
-		_iman.set_shader_parameter("color_cara", Color(0.84, 0.74, 0.96))
-		_iman.set_shader_parameter("color_lado", Color(0.72, 0.5, 0.98))
-		_iman.set_shader_parameter("color_fondo", Color(0.2, 0.07, 0.4))
-		_iman.set_shader_parameter("luz_propia", 0.1)
-		_iman.set_shader_parameter("escarcha", 0.4)
+		# MORADO ENTERO, ARRIBA Y A LOS LADOS: SE RECONOCE DE UN VISTAZO
+		_iman.set_shader_parameter("color_cara", Color(0.68, 0.5, 1.0))
+		_iman.set_shader_parameter("color_lado", Color(0.6, 0.4, 1.0))
+		_iman.set_shader_parameter("color_fondo", Color(0.36, 0.18, 0.78))
+		_iman.set_shader_parameter("luz_propia", 0.12)
+		_iman.set_shader_parameter("escarcha", 0.0)
 	return _iman if _iman else mat_nieve
 
 static var _mats_altos := {}   # NIEVE Y HIELO MÁS ALTOS, UNO POR ALTURA (EL CANTO SE DEGRADA EN TODO EL ALTO)
