@@ -29,6 +29,8 @@ func pisar_interruptores(celdas: Array[Vector2i], parado: bool) -> void:
 		for accion in _acciones(c):
 			var puente := _k(accion[0])
 			var antes := puente.abierto
+			Efectos.rayo(j.tablero, k.global_position + Vector3(0, 0.25, 0), puente.global_position + Vector3(0, 0.25, 0),
+				Color(1.0, 0.35, 0.45) if j.des.oscuro and j.des.oscuro.celda == c else Color(0.45, 0.85, 1.0))
 			match accion[1]:
 				"abre":
 					puente.poner_abierto(true)

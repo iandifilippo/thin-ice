@@ -267,6 +267,7 @@ const TEXTOS := {
 	"msg_trepar": ["Tiny, you climb walls of any height. But you're too light for switches", "Chiquito trepas paredes de cualquier alto. Pero pesas muy poco para los interruptores"],
 	"msg_colgar": ["Roll into a tall column or a tall platform to hang from its side. Any other arrow lets go", "Rueda contra una columna o plataforma alta y te agarras de su costado. Cualquier otra flecha te suelta"],
 	"msg_oscuro": ["The dark cube walks on its own: it blocks the way and presses switches", "El cubo oscuro anda solo: tapa el paso y pisa interruptores"],
+	"x_parado": ["The cross switch only works with the block standing on it", "El interruptor de cruz solo se activa con el bloque parado encima"],
 	"msg_cumbres": ["You're a cube: climb one step at a time, drop from anywhere, grab the prisms", "Eres un cubo: sube de a un escalón, cae desde donde sea y recoge los prismas"],
 	"controles": ["R restart   ·   F11 fullscreen", "R reiniciar   ·   F11 pantalla completa"],
 	"pantalla": ["Fullscreen", "Pantalla completa"],

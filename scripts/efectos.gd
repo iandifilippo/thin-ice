@@ -93,6 +93,36 @@ static func onda(padre: Node3D, pos: Vector3, retraso := 0.0, hasta := 3.0) -> v
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(aro.queue_free)
 
+# ---------- RAYO: UNE UN INTERRUPTOR CON LO QUE MUEVE ----------
+# UNA LÍNEA DE LUZ VA DEL INTERRUPTOR AL PUENTE Y SE APAGA: SE VE QUÉ ABRIÓ O CERRÓ (TAMBIÉN CUANDO LO PISA EL CUBO OSCURO)
+static var _mat_rayo: StandardMaterial3D
+static func rayo(padre: Node3D, desde: Vector3, hasta: Vector3, color := Color(0.45, 0.85, 1.0)) -> void:
+	if _mat_rayo == null:
+		_mat_rayo = StandardMaterial3D.new()
+		_mat_rayo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_rayo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat_rayo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var largo := desde.distance_to(hasta)
+	if largo < 0.05:
+		return
+	var tubo := MeshInstance3D.new()
+	var malla := BoxMesh.new()
+	malla.size = Vector3(0.06, 0.06, largo)
+	tubo.mesh = malla
+	var mat := _mat_rayo.duplicate() as StandardMaterial3D
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.0)
+	tubo.material_override = mat
+	tubo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	padre.add_child(tubo)
+	tubo.global_transform = Transform3D(Basis.looking_at(hasta - desde, Vector3.UP if absf((hasta - desde).normalized().y) < 0.99 else Vector3.RIGHT), (desde + hasta) * 0.5)
+	tubo.scale = Vector3(1, 1, 0.05)
+	var tw := tubo.create_tween()
+	tw.set_parallel()
+	tw.tween_property(tubo, "scale:z", 1.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mat, "albedo_color:a", 0.9, 0.12)
+	tw.chain().tween_property(mat, "albedo_color:a", 0.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(tubo.queue_free)
+
 # ---------- HIELO QUE SE ROMPE ----------
 
 # PEDACITOS DE HIELO QUE SALTAN Y SE HUNDEN EN EL AGUA

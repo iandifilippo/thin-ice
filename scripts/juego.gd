@@ -117,6 +117,7 @@ func reiniciar() -> void:
 
 func cargar_nivel() -> void:
 	intento += 1
+	entrando = 99.0   # TODAVÍA NO SE JUEGA: SE ESTÁ ARMANDO
 	controles.limpiar()
 	caidas.tiempo_normal()
 	# EL TABLERO ESPERA DOS FRAMES QUIETO: LO PESADO DE CARGAR PASA ANTES DE LA ANIMACIÓN DE ENTRADA
@@ -143,7 +144,7 @@ func cargar_nivel() -> void:
 	var ola := armado.duracion_ola(datos)
 	_poner_camara()
 	# LA CÁMARA YA ESTÁ PUESTA: EL BLOQUE CAE DESDE JUSTO ARRIBA DEL BORDE DE LA PANTALLA
-	bloque.aparecer(ola + 0.2, armado.altura_aparicion())
+	bloque.aparecer(ola * 0.6 + 0.1, armado.altura_aparicion())
 	bloque.arcoiris(modo_edge())
 	bloque.modo_edge = modo_edge()
 	bloque.despegar()
@@ -160,10 +161,45 @@ func cargar_nivel() -> void:
 	_poner_hud()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	await _calentar()
 	tablero.process_mode = Node.PROCESS_MODE_INHERIT
 	bloque.process_mode = Node.PROCESS_MODE_INHERIT
-	entrando = ola + 0.75   # EL RELOJ ARRANCA CUANDO EL BLOQUE TOCA EL HIELO
+	entrando = ola + 0.5   # EL RELOJ ARRANCA CUANDO EL BLOQUE TOCA EL HIELO
 	fundido.aclarar()
+
+# LA PRIMERA VEZ QUE SE ENTRA A UN NIVEL, CON LA PANTALLA TODAVÍA OSCURA, SE DIBUJA UN MUESTRARIO CON TODAS LAS
+# CASILLAS, CUBOS Y EFECTOS DELANTE DE LA CÁMARA: ASÍ LA TARJETA COMPILA TODOS SUS SHADERS AHORA Y NO EN MEDIO DEL
+# JUEGO (ESO ERAN LOS TIRONES AL ENTRAR A UN NIVEL O AL PISAR ALGO NUEVO)
+static var _calentado := false
+
+func _calentar() -> void:
+	if _calentado:
+		return
+	_calentado = true
+	var muestra := Node3D.new()
+	add_child(muestra)
+	var foco := camara.global_position + (-camara.global_transform.basis.z) * 7.0
+	var letras := "NIMPHGOXBATFRWCKDEYUQJVZL"
+	for i in letras.length():
+		var k := preload("res://escenas/casilla.tscn").instantiate() as Casilla
+		k.position = foco + Vector3((i % 6) - 2.5, -1.0, (i / 6) - 2.0)
+		muestra.add_child(k)
+		k.configurar(letras[i])
+		k.elevar(i % 3)
+		if letras[i] == "C" or letras[i] == "K":
+			k.poner_color("rojo")
+	var oscuro := CuboOscuro.new()
+	muestra.add_child(oscuro)
+	oscuro.position = foco + Vector3(2.0, 0.5, 2.0)
+	for e in [Vector3(-1, 0, 0), Vector3(1, 0, 1)]:
+		Efectos.salpicadura(muestra, foco + e)
+		Efectos.pedazos(muestra, foco + e)
+		Efectos.polvo(muestra, foco + e)
+		Efectos.onda(muestra, foco + e)
+	Efectos.rayo(muestra, foco, foco + Vector3(2, 0, 0))
+	for i in 3:
+		await get_tree().process_frame
+	muestra.queue_free()
 
 # CÁMARA FIJA MIRANDO AL CENTRO DEL TABLERO; EN CUMBRES VA DE LADO, ENCUADRA EL NIVEL Y SIGUE AL CUBO
 func _poner_camara() -> void:
@@ -248,12 +284,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	quieto = 0.0
 	var es_flecha := Controles.TECLAS_DIR.has(codigo)
-	# MIENTRAS EL BLOQUE APARECE CAYENDO, LAS FLECHAS NO CUENTAN (NI SE GUARDAN): EL CONTROL EMPIEZA AL TOCAR EL SUELO
+	# MIENTRAS EL BLOQUE APARECE CAYENDO, LA FLECHA SE GUARDA: SALE APENAS TOCA EL SUELO (SE EMPIEZA A JUGAR AL TOQUE)
 	if bloque.apareciendo and es_flecha:
+		controles.guardar(Controles.TECLAS_DIR[codigo])
 		return
-	# MIENTRAS ALGO RUEDA, LA FLECHA SE GUARDA PARA CUANDO TERMINE (LAS DEMÁS TECLAS SE IGNORAN)
+	# MIENTRAS RUEDA, LA FLECHA SE GUARDA PARA CUANDO TERMINE. MIENTRAS PASA ALGO SOLO (UN TOPE, UN EMPUJE, UNA CAÍDA,
+	# UN CAMBIO DE TAMAÑO) LA FLECHA SE PIERDE: ASÍ NADA SE EJECUTA TARDE NI DE MÁS
 	if en_movimiento():
-		if es_flecha and estado == "jugando":
+		if es_flecha and estado == "jugando" and movimiento.rodando:
 			controles.guardar(Controles.TECLAS_DIR[codigo])
 		return
 	if es_flecha:
