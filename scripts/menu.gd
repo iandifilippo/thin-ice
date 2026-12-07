@@ -121,6 +121,7 @@ func _pantalla_principal() -> Control:
 	v.add_child(_espacio(26))
 	var jugar := _entrada(Idioma.t("jugar"), _mostrar.bind("modos"), 34)
 	v.add_child(jugar)
+	v.add_child(_entrada(Idioma.t("tutorial"), _elegir_familia.bind(Familias.TUTORIAL), 24))
 	v.add_child(_entrada(Idioma.t("tienda"), _abrir_tienda, 24))
 	v.add_child(_entrada(Idioma.t("creativo"), _abrir_mios, 24))
 	v.add_child(_entrada(Idioma.t("ajustes"), _mostrar.bind("ajustes"), 24))
@@ -222,7 +223,8 @@ func _pantalla_paquetes() -> Control:
 	_desc_paquete = _texto(" ", 20)
 	_desc_paquete.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
 	v.add_child(_desc_paquete)
-	v.add_child(_centrado(_boton(Idioma.t("volver"), _mostrar.bind("modos"), Vector2(220, 52))))
+	v.add_child(_centrado(_boton(Idioma.t("volver"), func() -> void:
+		_mostrar("principal" if _familia.get("id", "") == "fam_tutorial" else "modos"), Vector2(220, 52))))
 	return v
 
 func _llenar_paquetes(f: Dictionary) -> void:
