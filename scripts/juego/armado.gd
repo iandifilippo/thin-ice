@@ -40,6 +40,11 @@ func armar(datos: Dictionary) -> Vector2i:
 			elif letra == "M":
 				j.meta = Vector2i(x, z)
 	j.plataformas.crear(datos)
+	# EMPUJADORES: LA FLECHA MIRA HACIA DONDE EMPUJAN
+	var empujes: Dictionary = datos.get("empujes", {})
+	for c in empujes:
+		if j.casillas.has(c):
+			j.casillas[c].poner_empuje(empujes[c])
 	# PINTURAS Y PUERTAS DE COLOR
 	var colores: Dictionary = datos.get("colores", {})
 	for c in colores:

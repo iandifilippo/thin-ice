@@ -9,9 +9,12 @@ var j: Juego
 func _init(juego: Juego) -> void:
 	j = juego
 
-func mover_bloque(dir: Vector2i) -> void:
+# auto: LO MUEVE UN EMPUJADOR (NO CUENTA COMO MOVIMIENTO DEL JUGADOR)
+func mover_bloque(dir: Vector2i, auto := false) -> void:
 	var b := j.bloque
-	await _esperar_plataformas(dir)
+	_auto = auto
+	if not auto:
+		await _esperar_plataformas(dir)
 	if j.estado != "jugando":
 		return
 	if j.imanes.hay and b.largo == 1:
@@ -19,10 +22,21 @@ func mover_bloque(dir: Vector2i) -> void:
 		if j.estado == "jugando" and j.imanes.pared == Vector2i.ZERO:
 			_al_quedar_quieto(Vector2i(b.bx, b.bz))
 		return
+	if j.des.colgado:
+		await j.des.mover_colgado(dir)
+		return
 	var sig := Bloque.siguiente(b.bx, b.bz, b.o, dir, b.largo)
 	var nuevas := Bloque.celdas_de(sig[0], sig[1], sig[2], b.largo)
-	# LAS PAREDES (Y LAS PUERTAS DE OTRO COLOR) NO DEJAN PASAR: SOLO UN TOPE
+	# EL CUBO OSCURO Y LOS TÚNELES (SI NO ES MINI) TAMBIÉN TAPAN
+	if nuevas.any(j.des.tapa):
+		_topar(dir)
+		return
+	# LAS PAREDES (Y LAS PUERTAS DE OTRO COLOR) NO DEJAN PASAR: SOLO UN TOPE. CON AGARRE, SE CUELGA DE ELLAS
 	if nuevas.any(j.mec.tapa):
+		if not auto and j.des.puede_colgar(nuevas[0]):
+			contar()
+			await j.des.colgar(dir, nuevas[0])
+			return
 		_topar(dir)
 		return
 	var cae := not nuevas.all(j.firme)
@@ -36,7 +50,12 @@ func mover_bloque(dir: Vector2i) -> void:
 				h_nueva = 99
 			else:
 				h_nueva = maxi(h_nueva, j.casillas[c].altura)
-	if h_nueva > int(b.altura) + 1:
+	# EL MINI TREPA CUALQUIER ALTO; EL NORMAL, CON AGARRE, SE CUELGA DEL COSTADO DE LA COLUMNA
+	if h_nueva > int(b.altura) + 1 and not (b.es_mini() and h_nueva != 99):
+		if not auto and j.des.puede_colgar(nuevas[0]):
+			contar()
+			await j.des.colgar(dir, nuevas[0])
+			return
 		_topar(dir)
 		return
 
@@ -87,7 +106,7 @@ func mover_bloque(dir: Vector2i) -> void:
 	j.mec.actualizar_puertas()
 	j.mec.contar_hielo()
 	j.mec.mostrar_tamano()
-	_al_quedar_quieto(donde)
+	await _al_quedar_quieto(donde)
 
 # SI UNA PLATAFORMA VA LLEGANDO O SALIENDO DE DONDE VA EL BLOQUE, ESPERA A QUE TERMINE SU VIAJE
 # (DURA UN INSTANTE) Y DECIDE CON LA PLATAFORMA YA QUIETA: NADA DE CAERSE POR UNA DÉCIMA DE SEGUNDO
@@ -103,7 +122,13 @@ func _esperar_plataformas(dir: Vector2i) -> void:
 	while j.plataformas.en_camino:
 		await j.get_tree().process_frame
 
+var _auto := false
+
 func _contar() -> void:
+	if not _auto:
+		contar()
+
+func contar() -> void:
 	j.volteos += 1
 	j.mostrar_info()
 
@@ -136,7 +161,8 @@ func _pisar(nuevas: Array[Vector2i], parado: bool) -> void:
 		j.sonidos.tocar("golpe", randf_range(0.9, 1.1))
 	# INTERRUPTORES: PUEDEN ABRIR O CERRAR PUENTES, INCLUSO EL QUE ESTÁ DEBAJO
 	# EL INTERRUPTOR DE CRUZ NECESITA PESO: EL CUBO NO LO ACTIVA
-	j.mec.pisar_interruptores(nuevas, parado and b.largo >= 2)
+	if not b.es_mini():
+		j.mec.pisar_interruptores(nuevas, parado and b.largo >= 2)
 
 # PORTAL: PARADO ENCIMA, SALE PARADO POR SU PAREJA. DEVUELVE DÓNDE QUEDÓ
 func _portal() -> Vector2i:
@@ -155,6 +181,8 @@ func _portal() -> Vector2i:
 # YA QUIETO: ¿GANÓ, LE FALTAN PRISMAS, NO CABE EN EL HOYO O SE PARTE?
 func _al_quedar_quieto(donde: Vector2i) -> void:
 	var b := j.bloque
+	if j.modo_edge() and await j.des.al_llegar(donde):
+		return
 	if b.o == "S" and donde == j.meta and j.mec.todo_derretido():
 		if j.prismas < j.prismas_total:
 			# FALTAN PRISMAS: EL HOYO NO SE ABRE TODAVÍA
@@ -174,3 +202,11 @@ func _al_quedar_quieto(donde: Vector2i) -> void:
 func _no_entra() -> void:
 	j.sonidos.tocar("golpe", 0.5)
 	j.camara.sacudir(0.03)
+
+# LLEGÓ A UNA CASILLA SIN VOLTEARSE (SE SOLTÓ DE UNA PARED): LO MISMO QUE AL TERMINAR UN VOLTEO
+func asentar(c: Vector2i) -> void:
+	_auto = false
+	_pisar([c] as Array[Vector2i], true)
+	j.mec.recoger_prismas([c] as Array[Vector2i])
+	j.mec.actualizar_puertas()
+	await _al_quedar_quieto(c)

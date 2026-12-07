@@ -45,29 +45,36 @@ func crear(datos: Dictionary) -> void:
 
 # LAS PRUEBAS AUTOMÁTICAS LAS MUEVEN A MANO (Juego.avanzar_plataformas)
 func cada_frame(delta: float) -> void:
-	if lista.is_empty() or j.plataformas_manual:
+	if (lista.is_empty() and j.des.oscuro == null) or j.plataformas_manual:
 		return
 	_reloj += delta
 	if _reloj >= PERIODO and not j.bloque.moviendo and not en_camino:
 		_reloj = 0.0
 		avanzar()
 
-# TODAS AVANZAN UNA CASILLA. SI EL CUBO ESTÁ ENCIMA, SE LO LLEVAN
+# TODAS AVANZAN UNA CASILLA. SI EL CUBO ESTÁ ENCIMA (O COLGADO DE UNA), SE LO LLEVAN. DESPUÉS DA SU PASO EL CUBO OSCURO
 func avanzar() -> void:
-	if lista.is_empty() or j.estado != "jugando":
+	if j.estado != "jugando" or (lista.is_empty() and j.des.oscuro == null):
 		return
 	tic += 1
 	var bloque := j.bloque
 	var encima := Vector2i(bloque.bx, bloque.bz)
 	var lleva := Vector2i(-999, -999)
+	var colgado_a := Vector2i(-999, -999)
 	en_camino = true
+	if j.des.oscuro:
+		_transito.append(j.des.oscuro.celda)
+		_transito.append(j.des.destino_oscuro())
 	var tw := j.create_tween().set_parallel()
-	for m in lista:
+	var hay := false
+	for i in lista.size():
+		var m: Dictionary = lista[i]
 		var ruta: Array = m["ruta"]
 		var antes: Vector2i = ruta[indice_ruta(ruta.size(), tic - 1)]
 		var ahora: Vector2i = ruta[indice_ruta(ruta.size(), tic)]
 		if antes == ahora:
 			continue
+		hay = true
 		var placa: Casilla = m["casilla"]
 		_transito.append(antes)
 		_transito.append(ahora)
@@ -76,15 +83,27 @@ func avanzar() -> void:
 		# DESLIZA SUAVE: ARRANCA Y FRENA DESPACIO Y DESCANSA UN RATO EN CADA CASILLA
 		var destino := Vector3(ahora.x + 0.5, placa.position.y, ahora.y + 0.5)
 		tw.tween_property(placa, "position", destino, VIAJE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		if not j.partido and bloque.largo == 1 and antes == encima and not bloque.moviendo:
+		var paso := Vector3(ahora.x - antes.x, 0, ahora.y - antes.y)
+		if j.des.lleva(i):
+			# COLGADO DE ESTA PLATAFORMA: VA CON ELLA
+			colgado_a = encima + (ahora - antes)
+			j.ocupado = true
+			tw.tween_property(bloque, "position", bloque.position + paso, VIAJE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		elif not j.des.colgado and not j.partido and bloque.largo == 1 and antes == encima and not bloque.moviendo:
 			lleva = ahora
 			j.ocupado = true
-			var paso := Vector3(ahora.x - antes.x, 0, ahora.y - antes.y)
 			tw.tween_property(bloque, "position", bloque.position + paso, VIAJE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await tw.finished
+	if hay:
+		await tw.finished
+	else:
+		tw.kill()
 	if lleva.x != -999:
 		bloque.colocar(lleva.x, lleva.y, "S")
 		j.ocupado = false
+	if colgado_a.x != -999:
+		j.des.al_llevarlo(colgado_a)
+		j.ocupado = false
+	await j.des.paso_oscuro()
 	en_camino = false
 	_transito.clear()
 

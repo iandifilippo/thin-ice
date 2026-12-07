@@ -6,7 +6,7 @@ extends Node3D
 #   controles.gd   TECLADO, MANDO Y MOVIMIENTO FLUIDO      movimiento.gd  UN VOLTEO Y LO QUE PASA AL LLEGAR
 #   mecanicas.gd   LAS CASILLAS ESPECIALES                 plataformas.gd LAS PLATAFORMAS QUE VAN Y VIENEN
 #   partido.gd     EL BLOQUE PARTIDO EN DOS CUBOS          caidas.gd      GOLPES, CAÍDAS Y CÁMARA LENTA
-#   armado.gd      ARMAR EL TABLERO DE UN NIVEL
+#   armado.gd      ARMAR EL TABLERO DE UN NIVEL           destrezas.gd   COLGARSE, EMPUJADORES, MINI Y CUBO OSCURO
 
 @onready var tablero: Node3D = $Tablero
 @onready var bloque: Bloque = $Bloque
@@ -22,6 +22,7 @@ var partes: Partido
 var caidas: Caidas
 var armado: Armado
 var imanes: Imanes
+var des: Destrezas
 
 var datos: Dictionary
 var casillas := {}            # Vector2i -> Casilla
@@ -48,6 +49,9 @@ var record := false           # LA ÚLTIMA VICTORIA MEJORÓ LA MARCA DEL NIVEL
 var fundido: Fundido
 var pausa: Pausa
 var _reiniciando := false
+var caidas_nivel := 0         # CAÍDAS DESDE QUE SE ENTRÓ A ESTE NIVEL (LOS REINICIOS NO LAS BORRAN): BAJAN EL RANGO
+var tiempo_colgado := 0.0     # EL TIEMPO AGARRADO DE UNA COLUMNA SE DESCUENTA DEL RANGO, COMO EL "EDGE TIME"
+var _nivel_visto := ""
 var _estado_antes := ""
 
 func _init() -> void:
@@ -59,6 +63,7 @@ func _init() -> void:
 	caidas = Caidas.new(self)
 	armado = Armado.new(self)
 	imanes = Imanes.new(self)
+	des = Destrezas.new(self)
 
 func _ready() -> void:
 	pausa = Pausa.new()
@@ -132,7 +137,9 @@ func cargar_nivel() -> void:
 	bloque.largo = int(datos.get("largo", 2))   # CASI SIEMPRE 2; ALGUNOS NIVELES EMPIEZAN CON OTRO TAMAÑO
 	bloque.altura = float(casillas[inicio].altura)
 	bloque.duracion = Bloque.duracion_base(modo_edge())
+	bloque.escala = 1.0
 	bloque.colocar(inicio.x, inicio.y, "S")
+	des.preparar(datos)
 	var ola := armado.duracion_ola(datos)
 	_poner_camara()
 	# LA CÁMARA YA ESTÁ PUESTA: EL BLOQUE CAE DESDE JUSTO ARRIBA DEL BORDE DE LA PANTALLA
@@ -143,6 +150,11 @@ func cargar_nivel() -> void:
 	imanes.preparar()
 	volteos = 0
 	tiempo = 0.0
+	tiempo_colgado = 0.0
+	var este := Niveles.pack + ":" + str(Niveles.actual)
+	if este != _nivel_visto:
+		_nivel_visto = este
+		caidas_nivel = 0
 	quieto = 0.0
 	estado = "jugando"
 	_poner_hud()
@@ -201,8 +213,10 @@ func mostrar_info() -> void:
 func _process(delta: float) -> void:
 	# JUSTO CUANDO PIERDE EL PISO, UN INSTANTE DE CÁMARA LENTA
 	if estado != _estado_antes:
-		if estado == "caido" and not modo_edge():
-			caidas.camara_lenta()
+		if estado == "caido":
+			caidas_nivel += 1
+			if not modo_edge():
+				caidas.camara_lenta()
 		_estado_antes = estado
 	# CUMBRES, COMO EN EDGE: AL CAER NO HAY PANTALLA DE DERROTA. EN CUANTO EL CUBO BAJA DEL TABLERO,
 	# EL NIVEL VUELVE A EMPEZAR SOLO (ASÍ SE REINTENTA AL TOQUE)
@@ -212,6 +226,8 @@ func _process(delta: float) -> void:
 		entrando = maxf(entrando - delta, 0.01)   # EL RELOJ ARRANCA RECIÉN CUANDO EL BLOQUE TOCA EL SUELO
 	elif estado == "jugando":
 		tiempo += delta   # AL CAERSE O GANAR EL RELOJ SE DETIENE
+		if des.colgado:
+			tiempo_colgado += delta
 		controles.cada_frame(delta)
 		plataformas.cada_frame(delta)
 	quieto += delta
@@ -326,7 +342,7 @@ func ganar() -> void:
 	else:
 		Progreso.guardar(Niveles.pack, Niveles.actual, estrellas)
 		record = Progreso.guardar_marca(Niveles.pack, Niveles.actual, volteos, tiempo)
-	hud.victoria.mostrar(estrellas, volteos, tiempo, marca_antes, record, par)
+	hud.victoria.mostrar(estrellas, volteos, tiempo, marca_antes, record, par, caidas_nivel, int(datos.get("esperas", 0)), tiempo_colgado)
 
 func siguiente_nivel() -> void:
 	if _reiniciando:
