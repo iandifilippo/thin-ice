@@ -8,7 +8,9 @@ extends RefCounted
 #   PARADO FRENTE A UN IMÁN DOS O MÁS ESCALONES MÁS ALTO: TREPA A SU PARED
 #   PEGADO, HACIA LA PARED: TREPA UN ESCALÓN; SI YA LLEGÓ ARRIBA, VOLTEA Y QUEDA PARADO EN LA CIMA
 #   PEGADO, DE LADO: AVANZA POR LA PARED; EN UNA ESQUINA DE AFUERA LA DOBLA; EN UNA DE ADENTRO PASA A LA OTRA PARED
-#   PEGADO, HACIA AFUERA (O SIN PARED A DONDE IR): SE SUELTA Y CAE
+#   PEGADO, HACIA AFUERA: NO SE SUELTA NI AVANZA. CON PISO AL LADO A SU MISMA ALTURA, SALE RODANDO A ÉL;
+#   SI VENÍA SUBIENDO O BAJANDO, BAJA UN ESCALÓN POR LA PARED; SI NO, SE QUEDA PEGADO
+#   PEGADO, DE LADO SIN PARED NI ESQUINA A DONDE IR: SE QUEDA. PEGADO NUNCA SE CAE
 
 const NADA := Vector2i.ZERO
 const VERTICAL := Vector2i(9, 9)   # RUMBO CUANDO EL CUBO VENÍA SUBIENDO O BAJANDO POR LA PARED
@@ -81,15 +83,18 @@ func paso(c: Vector2i, h: int, d: Vector2i, ru := Vector2i.ZERO) -> Dictionary:
 		var a := _alto(c + pared)
 		return _r("sube", c + pared, a, NADA, NADA) if a == h + 1 else _r("trepa", c, h + 1, pared, VERTICAL)
 	if d == -pared:
-		# HACIA AFUERA NUNCA SE SUELTA: SI VENÍA AVANZANDO POR LA PARED, SIGUE EN ESA DIRECCIÓN (DOBLA LAS ESQUINAS
-		# CON LA MISMA TECLA); SI NO, BAJA UN ESCALÓN POR LA PARED (Y SI ABAJO HAY PISO, QUEDA PARADO EN ÉL)
-		if ru != NADA and ru != VERTICAL and ru != pared and ru != -pared:
-			return paso(c, h, ru, ru)
-		if _firme(c) and _alto(c) == h - 1:
-			return _r("desciende", c, h - 1, NADA, NADA)
-		if h - 1 < 0 or (_firme(c) and _alto(c) > h - 1):
-			return _r("topa", c, h, pared, ru)
-		return _r("desciende", c, h - 1, pared, VERTICAL)
+		# HACIA AFUERA EL IMÁN NO LO SUELTA (NO CAE) Y NO LO HACE AVANZAR NI SUBIR (ESO ES DE LAS FLECHAS DE LADO).
+		# SI AL LADO HAY PISO A SU MISMA ALTURA, SE DESPEGA Y SALE RODANDO A ÉL. SI VENÍA SUBIENDO O BAJANDO POR LA
+		# PARED, BAJA UN ESCALÓN (Y SI ABAJO HAY PISO, QUEDA PARADO EN ÉL). SI NO, SE QUEDA (TOPA)
+		if _firme(v) and j.casillas[v].tipo != "P" and _alto(v) == h:
+			return _r("rueda", v, h, NADA, NADA)
+		if ru == VERTICAL:
+			if _firme(c) and _alto(c) == h - 1:
+				return _r("desciende", c, h - 1, NADA, NADA)
+			if h - 1 < 0 or (_firme(c) and _alto(c) > h - 1):
+				return _r("topa", c, h, pared, ru)
+			return _r("desciende", c, h - 1, pared, VERTICAL)
+		return _r("topa", c, h, pared, ru)
 	if _firme(v):
 		if j.casillas[v].tipo == "P":
 			return _r("topa", c, h, pared, ru)
@@ -106,7 +111,8 @@ func paso(c: Vector2i, h: int, d: Vector2i, ru := Vector2i.ZERO) -> Dictionary:
 		return _r("esquina", w, h, -d, pared)
 	if not at2.is_empty():
 		return _r("rueda", v, at2[0], at2[1], VERTICAL)
-	return _r("cae", v, h, NADA, NADA)
+	# DE LADO SIN PARED NI ESQUINA A DONDE IR: EL IMÁN NO LO SUELTA (SE QUEDA)
+	return _r("topa", c, h, pared, ru)
 
 func _r(tipo: String, celda: Vector2i, h: int, hacia: Vector2i, ru: Vector2i) -> Dictionary:
 	return {"tipo": tipo, "celda": celda, "h": h, "pared": hacia, "rumbo": ru}
@@ -145,7 +151,6 @@ func mover(d: Vector2i) -> void:
 	b.despegar()
 	match tipo:
 		"rueda":
-			# LA DIRECCIÓN DE VERDAD (HACIA AFUERA DE LA PARED PUEDE SEGUIR EL RUMBO EN VEZ DE LA TECLA)
 			await b.voltear(celda - c, [celda.x, celda.y, "S"], float(h2))
 		"baja":
 			# DESDE LA CIMA: VOLTEA MEDIA VUELTA SOBRE EL BORDE Y QUEDA PEGADO A LA PARED, UN ESCALÓN MÁS ABAJO
@@ -162,7 +167,6 @@ func mover(d: Vector2i) -> void:
 			await b.girar_sobre(_borde(c, hacia, float(h + 1)), _eje_rodar(hacia), PI / 2, celda, float(h2), 1.2)
 		"repta", "esquina":
 			# POR LA PARED: GIRA SOBRE LA ARISTA VERTICAL QUE TOCA LA PARED (EN LA ESQUINA, MEDIA VUELTA).
-			# LA DIRECCIÓN DE VERDAD PUEDE SER OTRA QUE LA TECLA (HACIA AFUERA SIGUE EL RUMBO)
 			var hacia := celda - c if tipo == "repta" else _lado_esquina(c, estaba, celda)
 			var arista := Vector3(c.x + 0.5 + (estaba.x + hacia.x) * 0.5, float(h) + 0.5, c.y + 0.5 + (estaba.y + hacia.y) * 0.5)
 			var angulo := PI if tipo == "esquina" else PI / 2
