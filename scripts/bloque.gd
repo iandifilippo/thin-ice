@@ -9,16 +9,15 @@ signal termino_volteo
 signal aparecio
 signal toco_agua(donde: Vector3)
 signal se_hundio
-signal se_atasco
 signal aterrizo(caida: float)   # TOCÓ UN PISO MÁS BAJO (CUMBRES): EL JUEGO PONE POLVO, SONIDO Y TEMBLOR
 
 const AGUA := Caida.AGUA     # ALTURA DEL AGUA (EL NODO Agua DE juego.tscn LA TOMA AL EMPEZAR)
  
 @export var duracion := 0.17   # SEGUNDOS POR VOLTEO (RÁPIDO Y PESADO)
 
-# CUMBRES E IMANES VAN MÁS RÁPIDO, COMO EN EDGE
+# RUEDA RÁPIDO, COMO EN EDGE (CUMBRES E IMANES UN POCO MÁS)
 static func duracion_base(edge: bool) -> float:
-	return 0.125 if edge else 0.17
+	return 0.115 if edge else 0.14
  
 var bx := 0
 var bz := 0
@@ -56,7 +55,6 @@ func colocar(x: int, z: int, ori: String) -> void:
 		if tw and tw.is_valid():
 			tw.kill()
 	apareciendo = false
-	_fisica = null
 	_limpia = false
 	_avisado = false
 	_forma(1.0)
@@ -269,34 +267,19 @@ func pintar(nombre: String) -> void:
 	Casilla.al_tablero(_franja)
 
 # ---------- CAÍDA AL AGUA ----------
-# LA CAÍDA ES FÍSICA (caida.gd): SE VUELCA SOBRE EL BORDE, VUELA CON EL IMPULSO QUE TRAÍA Y SE HUNDE
 
-var _fisica: Caida
 var _avisado := false
 var solido: Callable   # LO PONE EL JUEGO: QUÉ CASILLAS SIGUEN EN PIE, PARA QUE LA CAÍDA NO LAS ATRAVIESE
 var tope: Callable     # LO PONE EL JUEGO: HASTA QUÉ ALTURA LLEGA CADA CASILLA (CUMBRES)
-var trabarse := true   # EN CUMBRES NO SE TRABA EN UN HUECO: SIEMPRE TERMINA EN EL AGUA
 var modo_edge := false # CUMBRES E IMANES: CAÍDA LIMPIA, BAJADAS RÁPIDAS Y SOMBRA DEBAJO DEL CUBO
 
-# MEDIO BLOQUE SIGUE SOBRE EL HIELO: SE VUELCA SOBRE ESE BORDE
-# empuje: SI VENÍA RODANDO HACIA ESE LADO, ARRANCA YA GIRANDO RÁPIDO
-func volcar(pivote: Vector3, hacia: Vector3, empuje: float) -> void:
-	_fisica = Caida.new(self, Vector3(0.5, largo / 2.0, 0.5))
-	_fisica.desde_borde(pivote, hacia, 1.0 + 3.0 * empuje)
-	_empezar_caida()
+# MEDIO BLOQUE SIGUE SOBRE EL HIELO: SE VUELCA SOBRE ESE BORDE Y CAE DERECHO (CAÍDA LIMPIA, SIN RESBALAR)
+func volcar(pivote: Vector3, hacia: Vector3, _empuje: float) -> void:
+	caer_limpio(Vector2i(roundi(hacia.x), roundi(hacia.z)), true, pivote)
 
-# EL CUBO SALE POR UN BORDE AL VACÍO: SE VUELCA SOBRE ESE BORDE CON EL IMPULSO DEL VOLTEO Y LA FÍSICA LO LLEVA
-# DESDE EL PRIMER CUADRO (ASÍ NUNCA ATRAVIESA UNA COLUMNA DE AL LADO NI SE QUEDA QUIETO EN EL AIRE)
+# EL CUBO SALE POR UN BORDE AL VACÍO: SE INCLINA SOBRE ESE BORDE Y CAE DERECHO
 func caer_del_borde(dir: Vector2i) -> void:
-	if modo_edge:
-		caer_limpio(dir)
-		return
-	_cortar_entrada()
-	var hacia := Vector3(dir.x, 0, dir.y)
-	var pivote := Vector3(bx + 0.5, altura, bz + 0.5) + hacia * 0.5
-	_fisica = Caida.new(self, Vector3(0.5, largo / 2.0, 0.5))
-	_fisica.desde_borde(pivote, hacia, 3.2)
-	_empezar_caida()
+	caer_limpio(dir)
 
 # GIRA ALREDEDOR DE UNA ARISTA (IMANES: DOBLAR UN BORDE, TREPAR UNA PARED, AVANZAR POR ELLA) Y QUEDA EN celda A LA ALTURA h
 func girar_sobre(pivote: Vector3, eje: Vector3, angulo: float, celda: Vector2i, h: float, tiempo := 1.0) -> void:
@@ -352,56 +335,67 @@ func despegar() -> void:
 	if _contacto:
 		_contacto.visible = false
 
-# NO HAY NADA DEBAJO: SE CAE CASI EN SU SITIO, CON UN POCO DEL IMPULSO QUE TRAÍA (SIN SALIR DISPARADO).
-# impulso = 0 CAE DERECHO Y SIN GIRAR (UN PUENTE QUE SE HUNDE, O UN HUECO CON HIELO DEL OTRO LADO)
-func caer_recto(hacia: Vector3, impulso := 1.0) -> void:
-	if modo_edge:
-		caer_limpio(Vector2i(roundi(hacia.x), roundi(hacia.z)), false)
-		return
-	_fisica = Caida.new(self, Vector3(0.5, largo / 2.0, 0.5))
-	# SE ALEJA UN POCO DEL BORDE MIENTRAS GIRA DESPACIO: ASÍ NO ROZA LA CASILLA DE LA QUE SALIÓ
-	_fisica.en_el_aire(hacia, 1.4 * impulso, 1.4 * impulso)
-	_empezar_caida()
+# NO HAY NADA DEBAJO: CAE DERECHO HACIA ABAJO, SIN GIRAR NI MOVERSE DE LADO (NUNCA ROZA LAS CASILLAS DE AL LADO)
+func caer_recto(_hacia: Vector3, _impulso := 1.0) -> void:
+	caer_limpio(Vector2i.ZERO, false)
 
-# ---------- CAÍDA LIMPIA (CUMBRES E IMANES) ----------
-# SIN FÍSICA DE CHOQUES: SE INCLINA SOBRE EL BORDE (UN CUARTO DE VUELTA, ACELERANDO, SOLO DENTRO DE LA CELDA VACÍA)
-# Y CAE DERECHO HACIA ABAJO CON GRAVEDAD, GIRANDO UN POCO. NUNCA TOCA NI ATRAVIESA OTRA COLUMNA.
-# EL JUEGO REINICIA EL NIVEL CUANDO YA BAJÓ DEL TABLERO
+# ---------- CAÍDA LIMPIA (TODOS LOS MODOS, COMO EN EDGE) ----------
+# SIN FÍSICA DE CHOQUES: SE INCLINA SOBRE EL BORDE (UN CUARTO DE VUELTA, ACELERANDO, SOLO HACIA EL HUECO)
+# Y CAE DERECHO CON GRAVEDAD. SOLO EMPIEZA A GIRAR CUANDO YA BAJÓ DE LAS CASILLAS: NUNCA TOCA NI ATRAVIESA NADA.
+# CUMBRES E IMANES REINICIAN CUANDO BAJA DEL TABLERO; LOS DEMÁS SALPICAN EN EL AGUA Y AHÍ SALE EL AVISO
 
 var _limpia := false
 var _vel_limpia := 0.0
 var _eje_limpia := Vector3.RIGHT
 var _giro_limpia := 0.0
+var _y_limpia := 0.0
+var _mojado := false
 const GRAVEDAD_LIMPIA := 46.0
 
-func caer_limpio(dir: Vector2i, inclinar := true) -> void:
+func caer_limpio(dir: Vector2i, inclinar := true, pivote := Vector3.INF) -> void:
 	_cortar_entrada()
 	despegar()
-	_fisica = null
 	moviendo = true
+	_mojado = false
+	_y_limpia = altura
 	var hacia := Vector3(dir.x, 0, dir.y)
 	_eje_limpia = Vector3.UP.cross(hacia) if hacia != Vector3.ZERO else Vector3.RIGHT
 	if inclinar and hacia != Vector3.ZERO:
-		var pivote := Vector3(bx + 0.5, altura, bz + 0.5) + hacia * 0.5
+		if pivote == Vector3.INF:
+			pivote = Vector3(bx + 0.5, altura, bz + 0.5) + hacia * 0.5
 		var tw := create_tween()
 		tw.tween_method(_rodar.bind(transform, pivote, _eje_limpia, 0.0), 0.0, PI / 2, duracion * 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await tw.finished
 		_vel_limpia = 4.0
-		_giro_limpia = 5.0
+		_giro_limpia = 4.0
 	else:
 		_vel_limpia = 1.5
-		_giro_limpia = 2.0 if hacia != Vector3.ZERO else 0.0
+		_giro_limpia = 0.0
 	moviendo = false
 	_limpia = true
 
 func _paso_limpio(delta: float) -> void:
 	_vel_limpia += GRAVEDAD_LIMPIA * delta
-	# GIRA SOBRE SU PROPIO CENTRO Y BAJA
 	var centro := transform * Vector3(0.5, largo / 2.0, 0.5)
-	var b := Basis(_eje_limpia, _giro_limpia * delta) * transform.basis
+	# EL GIRO ESPERA A QUE ESTÉ POR DEBAJO DE LAS CASILLAS
+	var giro := _giro_limpia * delta if centro.y < _y_limpia - largo * 0.5 - 0.6 else 0.0
+	var b := Basis(_eje_limpia, giro) * transform.basis
 	centro.y -= _vel_limpia * delta
 	transform = Transform3D(b, centro - b * Vector3(0.5, largo / 2.0, 0.5))
-	_giro_limpia *= 1.0 - 1.5 * delta
+	if modo_edge or _mojado or centro.y > Caida.AGUA:
+		return
+	# TOCÓ EL AGUA: SALPICA, SE HUNDE RÁPIDO Y DESAPARECE; MEDIO SEGUNDO DESPUÉS SALE EL AVISO
+	_mojado = true
+	_limpia = false
+	toco_agua.emit(Vector3(centro.x, Caida.AGUA + 0.05, centro.z))
+	_hundir = create_tween()
+	_hundir.tween_property(self, "position:y", position.y - 2.5, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_hundir.tween_callback(hide)
+	_hundir.tween_interval(0.15)
+	_hundir.tween_callback(func() -> void:
+		if not _avisado:
+			_avisado = true
+			se_hundio.emit())
 
 # EDGE: ENTRA EN LA META ENCOGIÉNDOSE HACIA EL HOYO (NO BAJA ATRAVESANDO LA COLUMNA)
 func entrar_meta() -> void:
@@ -414,25 +408,10 @@ func entrar_meta() -> void:
 		transform = Transform3D(b, c - b * Vector3(0.5, largo / 2.0, 0.5)), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_hundir.chain().tween_callback(hide)
 
-func _empezar_caida() -> void:
-	_fisica.al_tocar_agua = func(donde: Vector3) -> void: toco_agua.emit(donde)
-	_fisica.al_atascarse = func() -> void: se_atasco.emit()
-	_fisica.solido = solido
-	_fisica.tope = tope
-	_fisica.trabarse = trabarse
-
 func _process(delta: float) -> void:
 	_mover_sombra()
 	if _limpia:
 		_paso_limpio(delta)
-		return
-	if _fisica == null:
-		return
-	# SIGUE FLOTANDO HASTA QUE SE REINICIA EL NIVEL. EL AVISO SALE UNA SOLA VEZ, CUANDO YA SALPICÓ
-	_fisica.paso(delta)
-	if _fisica.listo and not _avisado:
-		_avisado = true
-		se_hundio.emit()
  
 func hundir(profundidad: float, segundos: float) -> void:
 	_hundir = create_tween()

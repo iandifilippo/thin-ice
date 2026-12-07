@@ -5,7 +5,6 @@ extends RefCounted
 # LA SALPICADURA, LAS ONDAS, EL AVISO DE DERROTA Y EL INSTANTE DE CÁMARA LENTA
 
 var j: Juego
-var trabado := false   # EL BLOQUE QUEDÓ TRABADO EN UN HUECO (NO CAYÓ AL AGUA)
 var _lenta: Tween
 
 func _init(juego: Juego) -> void:
@@ -36,9 +35,8 @@ func al_tocar_agua(donde: Vector3) -> void:
 		return
 	Efectos.salpicadura(j.tablero, donde)   # DENTRO DEL TABLERO: AL REINICIAR SE BORRA
 	j.sonidos.tocar("salpicadura", randf_range(0.95, 1.05))
-	j.camara.sacudir(0.04)
-	# LA CÁMARA SE ASOMA UN POCO HACIA DONDE CAYÓ, Y DOS ONDAS MÁS MIENTRAS EL HIELO SALE A FLOTE
-	j.camara.asomarse(donde)
+	j.camara.sacudir(0.03)
+	# LA CÁMARA SE QUEDA QUIETA (SIN ACERCARSE NI INCLINARSE); DOS ONDAS MÁS EN EL AGUA
 	for espera in [0.45, 1.0]:
 		j.get_tree().create_timer(espera).timeout.connect(_onda_tardia.bind(donde, j.intento))
 
@@ -47,17 +45,10 @@ func _onda_tardia(donde: Vector3, intento: int) -> void:
 	if j.estado == "caido" and intento == j.intento and is_instance_valid(j.tablero):
 		Efectos.onda(j.tablero, donde)
 
-# SE TRABÓ EN UN HUECO MÁS ANGOSTO QUE ÉL: GOLPE SECO Y LA CÁMARA SE ACERCA A VERLO
-func al_atascarse() -> void:
-	trabado = true
-	j.sonidos.tocar("golpe", 0.7)
-	j.camara.sacudir(0.05)
-	j.camara.asomarse(j.bloque.position, 0.8)
-
 # EL AVISO SALE DESPUÉS DE LA CAÍDA, ASÍ NO TAPA LA ANIMACIÓN (EN CUMBRES NO HAY AVISO: VUELVE A EMPEZAR SOLO)
 func al_hundirse() -> void:
 	if j.estado == "caido" and not j.modo_edge():
-		j.hud.aviso(Idioma.t("atascado" if trabado else "te_caiste"))
+		j.hud.aviso(Idioma.t("te_caiste"))
 		j.hud.derrota()
 
 # SI MEDIO BLOQUE SIGUE SOBRE EL HIELO, SE VUELCA SOBRE ESE BORDE. SI NO, CAE DERECHO

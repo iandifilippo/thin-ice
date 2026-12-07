@@ -71,7 +71,6 @@ func _ready() -> void:
 	bloque.aparecio.connect(caidas.al_aparecer)
 	bloque.toco_agua.connect(caidas.al_tocar_agua)
 	bloque.se_hundio.connect(caidas.al_hundirse)
-	bloque.se_atasco.connect(caidas.al_atascarse)
 	bloque.aterrizo.connect(caidas.al_aterrizar)
 	bloque.solido = firme
 	bloque.tope = func(c: Vector2i) -> float: return float(casillas[c].altura) if casillas.has(c) else 0.0
@@ -113,7 +112,6 @@ func reiniciar() -> void:
 
 func cargar_nivel() -> void:
 	intento += 1
-	caidas.trabado = false
 	controles.limpiar()
 	caidas.tiempo_normal()
 	# EL TABLERO ESPERA DOS FRAMES QUIETO: LO PESADO DE CARGAR PASA ANTES DE LA ANIMACIÓN DE ENTRADA
@@ -140,7 +138,6 @@ func cargar_nivel() -> void:
 	# LA CÁMARA YA ESTÁ PUESTA: EL BLOQUE CAE DESDE JUSTO ARRIBA DEL BORDE DE LA PANTALLA
 	bloque.aparecer(ola + 0.2, armado.altura_aparicion())
 	bloque.arcoiris(modo_edge())
-	bloque.trabarse = not modo_edge()
 	bloque.modo_edge = modo_edge()
 	bloque.despegar()
 	imanes.preparar()
@@ -241,7 +238,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# MIENTRAS ALGO RUEDA, LA FLECHA SE GUARDA PARA CUANDO TERMINE (LAS DEMÁS TECLAS SE IGNORAN)
 	if en_movimiento():
 		if es_flecha and estado == "jugando":
-			controles.pendiente = Controles.TECLAS_DIR[codigo]
+			controles.guardar(Controles.TECLAS_DIR[codigo])
 		return
 	if es_flecha:
 		mover(Controles.TECLAS_DIR[codigo])

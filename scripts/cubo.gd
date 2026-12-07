@@ -52,7 +52,7 @@ func colocar(c: Vector2i) -> void:
 	celda = c
 	if _anim and _anim.is_valid():
 		_anim.kill()
-	_fisica = null
+	_cayendo = false
 	_avisado = false
 	transform = Transform3D(Basis(), Vector3(c.x + 0.5, 0.5, c.y + 0.5))
 	moviendo = false
@@ -61,7 +61,7 @@ func colocar(c: Vector2i) -> void:
 func ocultar() -> void:
 	if _anim and _anim.is_valid():
 		_anim.kill()
-	_fisica = null
+	_cayendo = false
 	_avisado = false
 	moviendo = false
 	visible = false
@@ -95,25 +95,34 @@ func _girar(angulo: float, inicio: Transform3D, pivote: Vector3, eje: Vector3) -
 	var giro := Transform3D(Basis(eje, angulo), Vector3.ZERO)
 	transform = Transform3D(Basis(), pivote) * giro * Transform3D(Basis(), -pivote) * inicio
 
-# CAE AL AGUA CON EL IMPULSO QUE TRAÍA (caida.gd): SALPICA AL TOCAR EL AGUA Y SE HUNDE
-# (NO MARCA moviendo: ASÍ LA R FUNCIONA MIENTRAS SE HUNDE)
-var _fisica: Caida
+# CAE DERECHO AL AGUA (CAÍDA LIMPIA, COMO EL BLOQUE): SALPICA, SE HUNDE Y DESAPARECE
+# (NO MARCA moviendo: ASÍ LA R FUNCIONA MIENTRAS CAE)
+var _cayendo := false
+var _vel := 0.0
 var _avisado := false
-var solido: Callable   # LO PONE EL JUEGO, IGUAL QUE EN EL BLOQUE
+var solido: Callable   # LO PONE EL JUEGO (YA NO HACE FALTA: LA CAÍDA ES DERECHA)
 
-func caer(hacia := Vector3.ZERO) -> void:
+func caer(_hacia := Vector3.ZERO) -> void:
 	_flecha.visible = false
-	_fisica = Caida.new(self, Vector3(0.5, 0.5, 0.5))
-	var impulso := 1.0 if hacia != Vector3.ZERO else 0.0
-	_fisica.en_el_aire(hacia, 1.2 * impulso, 1.6 * impulso)
-	_fisica.al_tocar_agua = func(donde: Vector3) -> void: toco_agua.emit(donde)
-	_fisica.solido = solido
+	_cayendo = true
+	_avisado = false
+	_vel = 1.5
 
 func _process(delta: float) -> void:
-	if _fisica == null:
+	if not _cayendo:
 		return
-	# SIGUE FLOTANDO HASTA QUE SE REINICIA EL NIVEL. EL AVISO SALE UNA SOLA VEZ, CUANDO YA SALPICÓ
-	_fisica.paso(delta)
-	if _fisica.listo and not _avisado:
-		_avisado = true
-		se_hundio.emit()
+	_vel += Bloque.GRAVEDAD_LIMPIA * delta
+	position.y -= _vel * delta
+	if position.y > AGUA:
+		return
+	_cayendo = false
+	toco_agua.emit(Vector3(position.x, AGUA + 0.05, position.z))
+	_anim = create_tween()
+	var tw := _anim
+	tw.tween_property(self, "position:y", position.y - 2.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(hide)
+	tw.tween_interval(0.15)
+	tw.tween_callback(func() -> void:
+		if not _avisado:
+			_avisado = true
+			se_hundio.emit())
