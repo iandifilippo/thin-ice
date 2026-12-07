@@ -7,6 +7,7 @@ extends Node3D
 var celda := Vector2i.ZERO
 var altura := 0.0
 var moviendo := false
+var destino := Vector2i.ZERO   # A DÓNDE VA RODANDO
 var _malla: MeshInstance3D
 var _anim: Tween
 
@@ -45,6 +46,7 @@ func colocar(c: Vector2i, h: float) -> void:
 # RUEDA SOBRE EL BORDE DE ABAJO HACIA LA CASILLA DE AL LADO (A LA MISMA ALTURA)
 func rodar(hacia: Vector2i, tiempo: float) -> void:
 	moviendo = true
+	destino = hacia
 	var dir := hacia - celda
 	var d3 := Vector3(dir.x, 0, dir.y)
 	var pivote := Vector3(celda.x + 0.5, altura, celda.y + 0.5) + d3 * 0.5
@@ -53,6 +55,6 @@ func rodar(hacia: Vector2i, tiempo: float) -> void:
 	_anim = create_tween()
 	_anim.tween_method(func(a: float) -> void:
 		var giro := Transform3D(Basis(eje, a), Vector3.ZERO)
-		transform = Transform3D(Basis(), pivote) * giro * Transform3D(Basis(), -pivote) * inicio, 0.0, PI / 2, tiempo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		transform = Transform3D(Basis(), pivote) * giro * Transform3D(Basis(), -pivote) * inicio, 0.0, PI / 2, tiempo)   # GIRO PAREJO, COMO UNA RUEDA
 	await _anim.finished
 	colocar(hacia, altura)

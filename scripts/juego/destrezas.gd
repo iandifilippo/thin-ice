@@ -44,9 +44,14 @@ func preparar(datos: Dictionary) -> void:
 func hay_oscuros() -> bool:
 	return not oscuros.is_empty()
 
+var _rodando := 0
+func rodando() -> bool:
+	return _rodando > 0
+
+# TAMBIÉN CUENTA LA CASILLA A LA QUE VA RODANDO (EL CUBO NO SE PUEDE METER AHÍ A MEDIO GIRO)
 func oscuro_en(c: Vector2i) -> bool:
 	for o in oscuros:
-		if o.celda == c:
+		if o.celda == c or (o.moviendo and o.destino == c):
 			return true
 	return false
 
@@ -152,8 +157,8 @@ func al_llegar(c: Vector2i) -> bool:
 			k.pulsar()
 			j.sonidos.tocar("golpe", 1.4)
 			j.camara.sacudir(0.02)
-			j.controles.limpiar()
-			j.controles.hasta_soltar = true
+			# LA FLECHA MANTENIDA SIGUE VALIENDO: AL TERMINAR EL EMPUJE EL CUBO SIGUE RODANDO HACIA DONDE APRIETAS
+			j.controles.pendiente = Vector2i.ZERO
 			await j.movimiento.mover_bloque(empujes[c], true)
 			return true
 	return false
@@ -173,12 +178,10 @@ func destinos() -> Array[Vector2i]:
 	return out
 
 # UN PASO: CADA UNO AVANZA SI LA CASILLA ESTÁ LIBRE (NI EL CUBO NI OTRO OSCURO) Y FIRME; SI NO, ESPERA.
-# RUEDAN TODOS A LA VEZ. LOS INTERRUPTORES QUE PISAN SE ACTIVAN AL LLEGAR (CON SU RAYO DE LUZ ROJO)
-func paso_oscuro() -> void:
+# RUEDAN TODOS A LA VEZ. LOS INTERRUPTORES QUE PISAN SE ACTIVAN AL LLEGAR
+func paso_oscuro(yo: Vector2i, llegan := {}, se_van := {}) -> void:
 	if oscuros.is_empty():
 		return
-	var b := j.bloque
-	var yo := Vector2i(b.bx, b.bz)
 	var ocupadas: Array[Vector2i] = []
 	for o in oscuros:
 		ocupadas.append(o.celda)
@@ -187,26 +190,32 @@ func paso_oscuro() -> void:
 		if (_rutas[i]["ruta"] as Array).size() < 2:
 			continue
 		var nx := _siguiente(i)
-		if nx == yo or ocupadas.has(nx) or not j.firme(nx):
+		var firme := llegan.has(nx) or (j.firme(nx) and not se_van.has(nx))   # LAS PLATAFORMAS YA EN SU CASILLA NUEVA
+		if nx == yo or ocupadas.has(nx) or not firme:
 			continue
 		_gs[i] += 1
 		ocupadas[i] = nx
 		van.append([i, nx])
 	if van.is_empty():
 		return
+	_rodando = van.size()
 	for k in van.size():
 		var cubo: CuboOscuro = oscuros[van[k][0]]
 		if k < van.size() - 1:
-			cubo.rodar(van[k][1], Plataformas.VIAJE + 0.04)
+			cubo.rodar(van[k][1], Plataformas.VIAJE - 0.02)
 		else:
-			await cubo.rodar(van[k][1], Plataformas.VIAJE + 0.04)
+			await cubo.rodar(van[k][1], Plataformas.VIAJE - 0.02)
+	_rodando = 0
 	j.sonidos.tocar("golpe", 0.5)
 	for v in van:
 		if _tipo(v[1]) == "O":
 			j.mec.pisar_interruptores([v[1]] as Array[Vector2i], false)
-	# SI EL PUENTE DONDE ESTÁ PARADO SE CERRÓ, CAE
+
+# AL TERMINAR EL PASO (CON EL CUBO YA DONDE LO DEJÓ SU PLATAFORMA): SI EL PUENTE DONDE ESTÁ PARADO SE CERRÓ, CAE
+func revisar_piso() -> void:
+	var b := j.bloque
 	var p := Vector2i(b.bx, b.bz)
-	if j.estado == "jugando" and not colgado and not j.firme(p):
+	if j.estado == "jugando" and not colgado and not b.moviendo and not j.firme(p):
 		j.estado = "caido"
 		b.caer_recto(Vector3.ZERO, 0.0)
 

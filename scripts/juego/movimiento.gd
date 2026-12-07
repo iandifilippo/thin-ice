@@ -72,6 +72,8 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 		return
 
 	var viejas := b.celdas()
+	# SE SUBE A UNA PLATAFORMA QUE ESTÁ ANDANDO: AL TERMINAR DE RODAR SIGUE CON ELLA
+	var montar_en: Casilla = j.plataformas.en_marcha(nuevas[0]) if b.largo == 1 and not cae else null
 	_contar()
 	j.hud.ayuda("")
 	j.sonidos.tocar("volteo", randf_range(0.9, 1.15) - (0.0 if h_nueva <= int(b.altura) else 0.15))
@@ -79,6 +81,9 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 	await b.voltear(dir, sig, float(h_nueva) if h_nueva >= 0 else b.altura)
 	rodando = false
 	j.soltar(viejas)
+	if montar_en != null and j.estado == "jugando":
+		var fin := await j.plataformas.montar(montar_en, nuevas[0])
+		nuevas = [fin] as Array[Vector2i]
 
 	if cae:
 		j.estado = "caido"
@@ -113,19 +118,15 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 	j.mec.mostrar_tamano()
 	await _al_quedar_quieto(donde)
 
-# SI UNA PLATAFORMA VA LLEGANDO O SALIENDO DE DONDE VA EL BLOQUE, ESPERA A QUE TERMINE SU VIAJE
-# (DURA UN INSTANTE) Y DECIDE CON LA PLATAFORMA YA QUIETA: NADA DE CAERSE POR UNA DÉCIMA DE SEGUNDO
+# UNA PLATAFORMA VIENE LLEGANDO A DONDE VA EL CUBO PERO TODAVÍA NO ESTÁ DEBAJO: ESPERA A QUE LLEGUE A LA MITAD DEL VIAJE
+# (UN INSTANTE) Y AHÍ RUEDA ENCIMA Y SE MONTA. NADA DE CAERSE POR UNA DÉCIMA DE SEGUNDO
 func _esperar_plataformas(dir: Vector2i) -> void:
 	if not j.plataformas.en_camino:
 		return
-	var hacia: Array[Vector2i] = []
 	for c in j.bloque.celdas():
-		hacia.append(c + dir)
-		hacia.append(c + dir * 2)
-	if not j.plataformas.en_transito(hacia):
-		return
-	while j.plataformas.en_camino:
-		await j.get_tree().process_frame
+		var t := c + dir
+		while j.plataformas.en_camino and j.plataformas.llega_a(t) and j.plataformas.en_marcha(t) == null:
+			await j.get_tree().process_frame
 
 var _auto := false
 
@@ -194,8 +195,8 @@ func _al_quedar_quieto(donde: Vector2i) -> void:
 	if j.modo_edge() and await j.des.al_llegar(donde):
 		return
 	if b.o == "S" and donde == j.meta and j.mec.todo_derretido():
-		if j.prismas < j.prismas_total:
-			# FALTAN PRISMAS: EL HOYO NO SE ABRE TODAVÍA
+		if j.prismas < j.prismas_total and not j.modo_edge():
+			# FALTAN PRISMAS: EL HOYO NO SE ABRE TODAVÍA (EN CUMBRES SON OPCIONALES: ENTRA Y PIERDE ESTRELLAS)
 			j.hud.ayuda(Idioma.t("faltan_prismas") % (j.prismas_total - j.prismas))
 			_no_entra()
 		elif j.mec.cabe_en_meta():
