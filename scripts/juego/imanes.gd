@@ -11,17 +11,20 @@ extends RefCounted
 #   PEGADO, HACIA AFUERA (O SIN PARED A DONDE IR): SE SUELTA Y CAE
 
 const NADA := Vector2i.ZERO
+const VERTICAL := Vector2i(9, 9)   # RUMBO CUANDO EL CUBO VENÍA SUBIENDO O BAJANDO POR LA PARED
 const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 var j: Juego
 var pared := NADA   # HACIA DÓNDE ESTÁ LA PARED A LA QUE ESTÁ PEGADO EL CUBO (NADA = NO ESTÁ PEGADO)
 var hay := false    # EL NIVEL TIENE IMANES
+var rumbo := NADA   # HACIA DÓNDE VENÍA AVANZANDO POR LA PARED (VER paso)
 
 func _init(juego: Juego) -> void:
 	j = juego
 
 func preparar() -> void:
 	pared = NADA
+	rumbo = NADA
 	hay = false
 	for k in j.casillas.values():
 		if k.tipo == "U":
@@ -53,51 +56,60 @@ func _enganche(v: Vector2i, h: int, preferida: Vector2i) -> Array:
 			mejor = [queda, e]
 	return mejor
 
-# QUÉ PASA SI EL CUBO EN c (ALTURA h, PEGADO A pared) VA HACIA d.
-# {"tipo", "celda", "h", "pared"}; tipo: rueda, baja, sube, trepa, repta, esquina, topa O cae
-func paso(c: Vector2i, h: int, d: Vector2i) -> Dictionary:
+# QUÉ PASA SI EL CUBO EN c (ALTURA h, PEGADO A pared, VINIENDO POR rumbo) VA HACIA d.
+# {"tipo", "celda", "h", "pared", "rumbo"}; tipo: rueda, baja, sube, trepa, desciende, repta, esquina, topa O cae.
+# RUMBO: HACIA DÓNDE VENÍA AVANZANDO POR LA PARED; VERTICAL SI SUBÍA O BAJABA; NADA SI NADA
+func paso(c: Vector2i, h: int, d: Vector2i, ru := Vector2i.ZERO) -> Dictionary:
 	var v := c + d
 	if pared == NADA:
 		if _firme(v):
 			if j.casillas[v].tipo == "P":
-				return _r("topa", c, h, NADA)
+				return _r("topa", c, h, NADA, NADA)
 			if _alto(v) > h + 1:
-				return _r("trepa", c, h + 1, d) if _iman(v) >= 0 else _r("topa", c, h, NADA)
-			return _r("rueda", v, _alto(v), NADA)
+				return _r("trepa", c, h + 1, d, VERTICAL) if _iman(v) >= 0 else _r("topa", c, h, NADA, NADA)
+			return _r("rueda", v, _alto(v), NADA, NADA)
 		var at := _enganche(v, h, -d)
 		if not at.is_empty() and at[0] == h:
-			return _r("rueda", v, h, at[1])
+			return _r("rueda", v, h, at[1], d if d != at[1] else NADA)
 		if _iman(c) >= 0 and h >= 1:
-			return _r("baja", v, h - 1, -d)
+			return _r("baja", v, h - 1, -d, VERTICAL)
 		if not at.is_empty():
-			return _r("rueda", v, at[0], at[1])
-		return _r("cae", v, h, NADA)
+			return _r("rueda", v, at[0], at[1], VERTICAL)
+		return _r("cae", v, h, NADA, NADA)
 	# PEGADO A LA PARED
 	if d == pared:
 		var a := _alto(c + pared)
-		return _r("sube", c + pared, a, NADA) if a == h + 1 else _r("trepa", c, h + 1, pared)
+		return _r("sube", c + pared, a, NADA, NADA) if a == h + 1 else _r("trepa", c, h + 1, pared, VERTICAL)
+	if d == -pared:
+		# HACIA AFUERA NUNCA SE SUELTA: SI VENÍA AVANZANDO POR LA PARED, SIGUE EN ESA DIRECCIÓN (DOBLA LAS ESQUINAS
+		# CON LA MISMA TECLA); SI NO, BAJA UN ESCALÓN POR LA PARED (Y SI ABAJO HAY PISO, QUEDA PARADO EN ÉL)
+		if ru != NADA and ru != VERTICAL and ru != pared and ru != -pared:
+			return paso(c, h, ru, ru)
+		if _firme(c) and _alto(c) == h - 1:
+			return _r("desciende", c, h - 1, NADA, NADA)
+		if h - 1 < 0 or (_firme(c) and _alto(c) > h - 1):
+			return _r("topa", c, h, pared, ru)
+		return _r("desciende", c, h - 1, pared, VERTICAL)
 	if _firme(v):
 		if j.casillas[v].tipo == "P":
-			return _r("topa", c, h, pared)
+			return _r("topa", c, h, pared, ru)
 		if _alto(v) > h + 1:
-			return _r("trepa", c, h + 1, d) if _iman(v) >= 0 else _r("topa", c, h, pared)
-		return _r("rueda", v, _alto(v), NADA)
-	if d == -pared:
-		return _r("cae", v, h, NADA)
+			return _r("trepa", c, h + 1, d, VERTICAL) if _iman(v) >= 0 else _r("topa", c, h, pared, ru)
+		return _r("rueda", v, _alto(v), NADA, NADA)
 	if _iman(v + pared) >= h + 1:
-		return _r("repta", v, h, pared)
+		return _r("repta", v, h, pared, d)
 	var at2 := _enganche(v, h, pared)
 	if not at2.is_empty() and at2[0] == h:
-		return _r("repta", v, h, at2[1])
+		return _r("repta", v, h, at2[1], d)
 	var w := c + pared + d
 	if not _firme(v + pared) and not _firme(w) and _iman(c + pared) >= 0:
-		return _r("esquina", w, h, -d)
+		return _r("esquina", w, h, -d, pared)
 	if not at2.is_empty():
-		return _r("rueda", v, at2[0], at2[1])
-	return _r("cae", v, h, NADA)
+		return _r("rueda", v, at2[0], at2[1], VERTICAL)
+	return _r("cae", v, h, NADA, NADA)
 
-func _r(tipo: String, celda: Vector2i, h: int, hacia: Vector2i) -> Dictionary:
-	return {"tipo": tipo, "celda": celda, "h": h, "pared": hacia}
+func _r(tipo: String, celda: Vector2i, h: int, hacia: Vector2i, ru: Vector2i) -> Dictionary:
+	return {"tipo": tipo, "celda": celda, "h": h, "pared": hacia, "rumbo": ru}
 
 # ---------- EL MOVIMIENTO ----------
 
@@ -105,7 +117,7 @@ func mover(d: Vector2i) -> void:
 	var b := j.bloque
 	var c := Vector2i(b.bx, b.bz)
 	var h := int(b.altura)
-	var r := paso(c, h, d)
+	var r := paso(c, h, d, rumbo)
 	var tipo: String = r["tipo"]
 	if tipo == "topa":
 		j.camara.sacudir(0.02)
@@ -118,39 +130,43 @@ func mover(d: Vector2i) -> void:
 	var h2: int = r["h"]
 	var nueva: Vector2i = r["pared"]
 	var estaba := pared
+	rumbo = r["rumbo"]
 	if tipo == "cae":
 		pared = NADA
 		b.despegar()
 		j.estado = "caido"
 		j.soltar(b.celdas())
 		j.sonidos.tocar("volteo", randf_range(0.9, 1.1))
-		if estaba == NADA:
-			b.caer_del_borde(d)
-		else:
-			# SE SUELTA DE LA PARED: SALE HACIA AFUERA Y CAE
-			b.caer_recto(Vector3(d.x, 0, d.y), 0.6)
+		# SE VUELCA SOBRE EL BORDE (O, SI ESTABA PEGADO, SE SUELTA) Y CAE DERECHO
+		b.caer_limpio(r["celda"] - c, estaba == NADA)
 		return
 	j.sonidos.tocar("volteo", randf_range(0.95, 1.1))
 	var viejas := b.celdas()
 	b.despegar()
 	match tipo:
 		"rueda":
-			await b.voltear(d, [celda.x, celda.y, "S"], float(h2))
+			# LA DIRECCIÓN DE VERDAD (HACIA AFUERA DE LA PARED PUEDE SEGUIR EL RUMBO EN VEZ DE LA TECLA)
+			await b.voltear(celda - c, [celda.x, celda.y, "S"], float(h2))
 		"baja":
 			# DESDE LA CIMA: VOLTEA MEDIA VUELTA SOBRE EL BORDE Y QUEDA PEGADO A LA PARED, UN ESCALÓN MÁS ABAJO
 			await b.girar_sobre(_borde(c, d, float(h)), _eje_rodar(d), PI, celda, float(h2), 1.7)
 		"sube":
 			# DESDE LA PARED: MEDIA VUELTA SOBRE EL BORDE DE ARRIBA Y QUEDA PARADO EN LA CIMA
 			await b.girar_sobre(_borde(c, estaba, float(h + 1)), _eje_rodar(estaba), PI, celda, float(h2), 1.7)
+		"desciende":
+			# BAJA UN ESCALÓN POR LA PARED: GIRA SOBRE LA ARISTA DE ABAJO, DEL LADO DE LA PARED
+			await b.girar_sobre(_borde(c, estaba, float(h)), _eje_rodar(estaba), -PI / 2, celda, float(h2), 1.0)
 		"trepa":
 			# SUBE UN ESCALÓN POR LA PARED: GIRA SOBRE EL BORDE DE ARRIBA, DEL LADO DE LA PARED
 			var hacia: Vector2i = nueva
 			await b.girar_sobre(_borde(c, hacia, float(h + 1)), _eje_rodar(hacia), PI / 2, celda, float(h2), 1.2)
 		"repta", "esquina":
-			# POR LA PARED: GIRA SOBRE LA ARISTA VERTICAL QUE TOCA LA PARED (EN LA ESQUINA, MEDIA VUELTA)
-			var arista := Vector3(c.x + 0.5 + (estaba.x + d.x) * 0.5, float(h) + 0.5, c.y + 0.5 + (estaba.y + d.y) * 0.5)
+			# POR LA PARED: GIRA SOBRE LA ARISTA VERTICAL QUE TOCA LA PARED (EN LA ESQUINA, MEDIA VUELTA).
+			# LA DIRECCIÓN DE VERDAD PUEDE SER OTRA QUE LA TECLA (HACIA AFUERA SIGUE EL RUMBO)
+			var hacia := celda - c if tipo == "repta" else _lado_esquina(c, estaba, celda)
+			var arista := Vector3(c.x + 0.5 + (estaba.x + hacia.x) * 0.5, float(h) + 0.5, c.y + 0.5 + (estaba.y + hacia.y) * 0.5)
 			var angulo := PI if tipo == "esquina" else PI / 2
-			await b.girar_sobre(arista, _eje_vertical(c, h, arista, d), angulo, celda, float(h2), 1.0 if tipo == "repta" else 1.6)
+			await b.girar_sobre(arista, _eje_vertical(c, h, arista, hacia), angulo, celda, float(h2), 1.0 if tipo == "repta" else 1.6)
 	j.soltar(viejas)
 	pared = nueva
 	if pared != NADA:
@@ -167,6 +183,10 @@ func mover(d: Vector2i) -> void:
 	var pisada: Array[Vector2i] = [celda]
 	j.mec.recoger_prismas(pisada)
 	j.mec.contar_hielo()
+
+# EN UNA ESQUINA: HACIA QUÉ LADO SALIÓ (LA CELDA FINAL ES c + pared + lado)
+func _lado_esquina(c: Vector2i, hacia_pared: Vector2i, celda: Vector2i) -> Vector2i:
+	return celda - c - hacia_pared
 
 # EL BORDE DE ARRIBA DE LA CASILLA c HACIA d, A LA ALTURA y
 func _borde(c: Vector2i, d: Vector2i, y: float) -> Vector3:
