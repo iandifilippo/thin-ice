@@ -7,7 +7,7 @@ extends RefCounted
 # SOLO SE MUESTRAN LOS PAQUETES QUE EXISTEN EN niveles.gd
 
 const LISTA := [
-	{"id": "fam_clasico", "paquetes": ["facil", "intermedio", "dificil", "mania6", "mania7", "mania8", "mania9", "mania10", "mania12"]},
+	{"id": "fam_clasico", "paquetes": ["facil", "intermedio", "dificil", "mania6", "mania7", "mania8", "mania9", "mania10", "mania12", "maestro"]},
 	{"id": "fam_puentes", "paquetes": ["puentes", "puentes2", "troll"]},
 	{"id": "fam_resbaloso", "paquetes": ["resbaloso", "resbaloso2"]},
 	{"id": "fam_deshielo", "paquetes": ["deshielo", "deshielo2", "deshielo3"]},
@@ -16,14 +16,14 @@ const LISTA := [
 	{"id": "fam_forja", "paquetes": ["forja", "forja2"]},
 	{"id": "fam_prismas", "paquetes": ["prismas", "prismas2"]},
 	{"id": "fam_cumbres", "paquetes": ["cumbres", "imanes", "cumbres2", "imanes2"]},
-	{"id": "fam_especial", "paquetes": ["mundial", "imposible"]},
+	{"id": "fam_especial", "paquetes": ["relampago", "travesia", "mundial", "imposible"]},
 ]
 # QUÉ PAQUETE HAY QUE TERMINAR PARA ABRIR CADA MANÍA (LOS QUE NO ESTÁN AQUÍ VIENEN ABIERTOS)
 const PIDE_ANTES := {
 	"mania6": "dificil", "mania7": "mania6", "mania8": "mania7", "mania9": "mania8", "mania10": "mania9", "mania12": "mania10",
 	"puentes2": "puentes", "troll": "puentes2", "resbaloso2": "resbaloso", "deshielo2": "deshielo", "deshielo3": "deshielo2",
 	"pintura2": "pintura", "portales2": "portales", "forja2": "forja", "prismas2": "prismas", "cumbres2": "cumbres", "imanes2": "imanes",
-	"mundial": "dificil", "imposible": "mundial",
+	"maestro": "dificil", "travesia": "relampago", "mundial": "dificil", "imposible": "mundial",
 }
 
 static func familias() -> Array:
