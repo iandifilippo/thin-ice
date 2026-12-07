@@ -89,10 +89,13 @@ func ocultar() -> void:
 
 # marca ES LA MEJOR MARCA GUARDADA DEL NIVEL ({} SI NO HAY); record, SI ESTA PARTIDA LA MEJORÓ
 # EL RANGO, COMO EN EDGE: CUENTA LOS MOVIMIENTOS Y EL TIEMPO. S+ ES EL PAR EXACTO A TODA VELOCIDAD
-static func rango_de(estrellas: int, volteos: int, par: int, tiempo: float) -> String:
-	if estrellas >= 3 and volteos <= par and tiempo <= par * 0.45 + 1.0:
+# COMO EN EDGE: CUENTAN LOS MOVIMIENTOS, EL TIEMPO Y LAS CAÍDAS. esperas = PASOS DE PLATAFORMA QUE LA SOLUCIÓN
+# TIENE QUE ESPERAR (NO SE CASTIGAN). EL TIEMPO COLGADO YA VIENE DESCONTADO (EL "EDGE TIME")
+static func rango_de(estrellas: int, volteos: int, par: int, tiempo: float, caidas := 0, esperas := 0) -> String:
+	var meta := par * 0.45 + esperas * 0.6 + 1.0
+	if estrellas >= 3 and caidas == 0 and volteos <= par and tiempo <= meta:
 		return "S+"
-	if estrellas >= 3 and tiempo <= par * 0.9 + 2.0:
+	if estrellas >= 3 and caidas == 0 and tiempo <= meta * 2.0 + 1.0:
 		return "S"
 	if estrellas >= 3:
 		return "A"
@@ -102,12 +105,12 @@ static func rango_de(estrellas: int, volteos: int, par: int, tiempo: float) -> S
 
 const COLOR_RANGO := {"S+": Color(1.0, 0.85, 0.3), "S": Color(1.0, 0.75, 0.4), "A": Color(0.55, 0.95, 0.85), "B": Color(0.5, 0.75, 1.0), "C": Color(0.7, 0.75, 0.85)}
 
-func mostrar(cuantas: int, volteos := 0, tiempo := 0.0, marca := {}, record := false, par := 0) -> void:
+func mostrar(cuantas: int, volteos := 0, tiempo := 0.0, marca := {}, record := false, par := 0, caidas := 0, esperas := 0, colgado := 0.0) -> void:
 	visible = true
 	_botones.modulate.a = 0.0
 	_rango.text = ""
 	_rango_texto.text = ""
-	var letra := rango_de(cuantas, volteos, maxi(par, 1), tiempo)
+	var letra := rango_de(cuantas, volteos, maxi(par, 1), maxf(tiempo - colgado, 0.0), caidas, esperas)
 	_detalle.text = Idioma.t("resumen") % [volteos, int(tiempo) / 60, int(tiempo) % 60]
 	_marca.text = ""
 	if record:
