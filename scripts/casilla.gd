@@ -77,6 +77,11 @@ func configurar(t: String) -> void:
 	elif tipo == "U":
 		# IMÁN: COLUMNA MORADA; EL CUBO SE PEGA A SUS COSTADOS EN VEZ DE CAER
 		malla.material_override = _mat_iman()
+	elif tipo == "Q":
+		# QUEBRADIZA: NARANJA ROJIZA; SE CAE CUANDO EL CUBO SE BAJA DE ELLA
+		malla.material_override = _mat_tinte("Q", Color(1.0, 0.62, 0.45), Color(0.95, 0.45, 0.32), Color(0.6, 0.2, 0.18))
+	elif tipo == "J" or tipo == "V" or tipo == "Z" or tipo == "L":
+		_hacer_destreza()
 	elif tipo == "P":
 		# PARED ALTA QUE NO SE PUEDE PASAR
 		malla.mesh = Bisel.caja(Vector3(0.96, 1.6, 0.96), 0.06)
@@ -140,7 +145,7 @@ func elevar(h: int) -> void:
 func capacidad() -> int:
 	if tipo == "H":
 		return 2
-	if tipo == "G":
+	if tipo == "G" or tipo == "Q":
 		return 1
 	return 999   # nieve, inicio y meta no se rompen
  
@@ -301,6 +306,79 @@ func celebrar() -> void:
 	if _filo:
 		_filo.emission = Color(0.85, 1.0, 0.95)
 		_filo.emission_energy_multiplier = 5.0
+
+# ---------- MECÁNICAS DE EDGE (destrezas.gd) ----------
+
+static var _tintes := {}
+func _mat_tinte(clave: String, cara: Color, lado: Color, fondo: Color) -> Material:
+	if not _tintes.has(clave) and mat_nieve is ShaderMaterial:
+		var m := (mat_nieve as ShaderMaterial).duplicate() as ShaderMaterial
+		m.set_shader_parameter("color_cara", cara)
+		m.set_shader_parameter("color_lado", lado)
+		m.set_shader_parameter("color_fondo", fondo)
+		m.set_shader_parameter("luz_propia", 0.1)
+		m.set_shader_parameter("escarcha", 0.0)
+		_tintes[clave] = m
+	return _tintes.get(clave, mat_nieve)
+
+# J EMPUJADOR (FLECHA AMARILLA), V MINI (CUBITO ROSADO), Z NORMAL (MARCO VERDE), L TÚNEL (TECHO BAJO DE VIDRIO)
+func _hacer_destreza() -> void:
+	_adorno = Node3D.new()
+	_adorno.position.y = 0.17
+	add_child(_adorno)
+	var mat := StandardMaterial3D.new()
+	mat.emission_enabled = true
+	mat.emission_energy_multiplier = 0.55
+	if tipo == "J":
+		malla.material_override = _mat_tinte("J", Color(1.0, 0.92, 0.6), Color(0.95, 0.75, 0.35), Color(0.6, 0.4, 0.15))
+		mat.albedo_color = Color(1.0, 0.78, 0.2)
+		mat.emission = Color(1.0, 0.65, 0.1)
+		# UNA FLECHA DOBLE (>>) QUE APUNTA A +X; poner_empuje LA GIRA
+		var barra := BoxMesh.new()
+		barra.size = Vector3(0.34, 0.05, 0.09)
+		for dx in [-0.12, 0.12]:
+			_pieza(barra, mat, Vector3(dx - 0.05, 0, -0.1), -PI / 4)
+			_pieza(barra, mat, Vector3(dx - 0.05, 0, 0.1), PI / 4)
+	elif tipo == "V":
+		malla.material_override = _mat_tinte("V", Color(1.0, 0.7, 0.92), Color(0.92, 0.5, 0.85), Color(0.55, 0.2, 0.5))
+		mat.albedo_color = Color(1.0, 0.4, 0.85)
+		mat.emission = Color(1.0, 0.3, 0.8)
+		var cubito := BoxMesh.new()
+		cubito.size = Vector3.ONE * 0.18
+		_pieza(cubito, mat, Vector3(0, 0.16, 0), PI / 4)
+		var tw := create_tween().set_loops()
+		tw.tween_property(_adorno, "rotation:y", TAU, 2.4).from(0.0)
+	elif tipo == "Z":
+		malla.material_override = _mat_tinte("Z", Color(0.72, 1.0, 0.78), Color(0.5, 0.9, 0.58), Color(0.2, 0.5, 0.28))
+		mat.albedo_color = Color(0.35, 1.0, 0.5)
+		mat.emission = Color(0.25, 0.95, 0.4)
+		var lado := BoxMesh.new()
+		lado.size = Vector3(0.56, 0.05, 0.07)
+		for k in 4:
+			var a := k * PI / 2
+			_pieza(lado, mat, Vector3(cos(a), 0, sin(a)) * 0.25, a + PI / 2)
+	else:
+		# TÚNEL: CUATRO POSTES Y UN TECHO DE VIDRIO A MEDIA ALTURA: EL CUBO NORMAL NO CABE, EL MINI SÍ
+		malla.material_override = mat_nieve
+		mat.albedo_color = Color(0.5, 0.85, 1.0, 0.35)
+		mat.emission = Color(0.4, 0.8, 1.0)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var techo := BoxMesh.new()
+		techo.size = Vector3(0.96, 0.06, 0.96)
+		_pieza(techo, mat, Vector3(0, 0.42, 0), 0.0)
+		var poste := BoxMesh.new()
+		poste.size = Vector3(0.08, 0.45, 0.08)
+		var gris := StandardMaterial3D.new()
+		gris.albedo_color = Color(0.75, 0.88, 1.0)
+		for e in [Vector3(-0.44, 0.2, -0.44), Vector3(0.44, 0.2, -0.44), Vector3(-0.44, 0.2, 0.44), Vector3(0.44, 0.2, 0.44)]:
+			_pieza(poste, gris, e, 0.0)
+		var marco := Casilla.aristas(Vector3(0.97, 0.07, 0.97), Color(0.5, 0.9, 1.0), 0.02)
+		marco.position.y = 0.42
+		_adorno.add_child(marco)
+
+func poner_empuje(dir: Vector2i) -> void:
+	if _adorno:
+		_adorno.rotation.y = -atan2(float(dir.y), float(dir.x))
 
 # ---------- EXTENSIÓN ----------
 

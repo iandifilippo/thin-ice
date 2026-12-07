@@ -57,9 +57,10 @@ func colocar(x: int, z: int, ori: String) -> void:
 	apareciendo = false
 	_limpia = false
 	_avisado = false
+	soltar_agarre()
 	_forma(1.0)
 	transform = transform_de(x, z, ori, largo)
-	position.y += altura
+	position.y += altura - _bajada_mini()
 	visible = true
  
 func celdas() -> Array[Vector2i]:
@@ -124,6 +125,19 @@ func voltear(dir: Vector2i, nuevo: Array, nueva_altura := -1.0) -> void:
 	if nueva_altura < 0.0:
 		nueva_altura = altura
 	moviendo = true
+	if es_mini():
+		var cae := altura - nueva_altura
+		await _saltar(dir, nuevo, maxf(nueva_altura, altura) if cae > 0.0 else nueva_altura)
+		if cae > 0.0:
+			altura = nueva_altura
+			var abajo := position.y - cae
+			await _caer_hasta(abajo, 2.2)
+			position.y = abajo
+			colocar(nuevo[0], nuevo[1], "S")
+			aterrizo.emit(cae)
+		moviendo = false
+		termino_volteo.emit()
+		return
 	var d3 := Vector3(dir.x, 0, dir.y)
 	# El bloque gira sobre el borde de abajo que está hacia donde se mueve
 	var centro := Vector3.ZERO
@@ -355,6 +369,7 @@ const GRAVEDAD_LIMPIA := 46.0
 func caer_limpio(dir: Vector2i, inclinar := true, pivote := Vector3.INF) -> void:
 	_cortar_entrada()
 	despegar()
+	soltar_agarre()
 	moviendo = true
 	_mojado = false
 	_y_limpia = altura
@@ -453,8 +468,99 @@ func _forma(alto: float) -> void:
 	var ancho := 1.0 / sqrt(alto)
 	# LA MALLA MIDE 2 DE ALTO: SE ESCALA SEGÚN EL LARGO QUE TENGA AHORA EL BLOQUE
 	var medio := largo / 2.0
-	m.scale = Vector3(ancho, alto * medio, ancho)
-	m.position = Vector3(0, (alto - 1.0) * medio, 0)
+	m.scale = Vector3(ancho, alto * medio, ancho) * escala
+	m.position = Vector3(0, (alto - 1.0) * medio * escala, 0)
+
+# ---------- MINI-CUBO (CASILLAS V Y Z) ----------
+# EL MINI MIDE MINI DE LADO Y ESTÁ APOYADO EN EL PISO: SU CENTRO BAJA LO QUE LE FALTA DE ALTO
+const MINI := 0.42
+var escala := 1.0
+
+func _bajada_mini() -> float:
+	return (1.0 - escala) * 0.5
+
+func es_mini() -> bool:
+	return escala < 0.99
+
+# SE ENCOGE O CRECE CON UN REBOTE, QUEDANDO SIEMPRE APOYADO EN SU CASILLA
+func poner_mini(si: bool) -> void:
+	var desde := escala
+	var hasta := MINI if si else 1.0
+	if is_equal_approx(desde, hasta):
+		return
+	moviendo = true
+	var base := position.y + _bajada_mini()
+	var tw := create_tween()
+	tw.tween_method(func(e: float) -> void:
+		escala = e
+		_forma(1.0)
+		position.y = base - _bajada_mini(), desde, hasta, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	escala = hasta
+	_forma(1.0)
+	position.y = base - _bajada_mini()
+	moviendo = false
+
+# EL MINI NO RUEDA SOBRE UN BORDE GRANDE: DA UN SALTITO DANDO UNA VUELTA SOBRE SÍ MISMO.
+# SI EL PISO DE DESTINO ES MÁS ALTO, EL SALTO SUBE LA PARED (TREPA CUALQUIER ALTO, COMO EN EDGE)
+func _saltar(dir: Vector2i, nuevo: Array, nueva_altura: float) -> void:
+	var d3 := Vector3(dir.x, 0, dir.y)
+	var eje := Vector3.UP.cross(d3)
+	var desde := position
+	var hasta := Vector3(nuevo[0] + 0.5, nueva_altura + 0.5 - _bajada_mini(), nuevo[1] + 0.5)
+	var sube := maxf(nueva_altura - altura, 0.0)
+	var arco := 0.32 + sube
+	var tiempo := duracion * (1.0 + sube * 0.3)
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var p := desde.lerp(hasta, t)
+		p.y += arco * 4.0 * t * (1.0 - t)
+		if sube > 0.0:
+			# PRIMERO SUBE PEGADO A LA PARED Y RECIÉN ARRIBA AVANZA
+			var horiz := clampf((t - 0.45) / 0.55, 0.0, 1.0)
+			p.x = lerpf(desde.x, hasta.x, horiz)
+			p.z = lerpf(desde.z, hasta.z, horiz)
+			p.y = lerpf(desde.y, hasta.y + 0.25, minf(t / 0.6, 1.0)) - 0.25 * maxf(t - 0.6, 0.0) / 0.4
+		transform = Transform3D(Basis(eje, t * PI / 2), p), 0.0, 1.0, tiempo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	altura = nueva_altura
+	colocar(nuevo[0], nuevo[1], "S")
+
+# ---------- COLGADO (AGARRE, COMO EL "EDGE TIME") ----------
+# EL CUBO SE SUBE UN POCO POR EL COSTADO DE LA COLUMNA Y SE QUEDA AGARRADO, CON UNA PLACA DE LUZ EN LA CARA QUE TOCA
+var _agarre: MeshInstance3D
+
+func agarrar(hacia: Vector2i) -> void:
+	_cortar_entrada()
+	moviendo = true
+	if _agarre == null:
+		_agarre = MeshInstance3D.new()
+		var placa := BoxMesh.new()
+		placa.size = Vector3(1.06, 1.06, 0.03)
+		_agarre.mesh = placa
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.45, 0.95, 1.0, 0.8)
+		_agarre.material_override = mat
+		_agarre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_agarre)
+	var n := Vector3(hacia.x, 0, hacia.y)
+	_agarre.transform = Transform3D(Basis.looking_at(-n, Vector3.UP), n * 0.51)
+	_agarre.visible = true
+	var tw := create_tween()
+	tw.tween_property(self, "position", position + Vector3(0, 0.22, 0) + n * 0.03, duracion * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	moviendo = false
+
+func soltar_agarre() -> void:
+	if _agarre:
+		_agarre.visible = false
+
+# COLGADO, LO LLEVA UNA PLATAFORMA: SOLO CAMBIA DE CASILLA, SIN TOCAR LA POSICIÓN QUE YA MOVIÓ EL TWEEN
+func llevar_a(c: Vector2i) -> void:
+	bx = c.x
+	bz = c.y
 
 # CUMBRES: EL GRABADO DEL CUBO DA LA VUELTA AL ARCOÍRIS, COMO EL CUBO DE EDGE
 var _arco: Tween
