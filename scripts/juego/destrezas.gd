@@ -17,9 +17,9 @@ var colgado := false
 var col_dir := Vector2i.ZERO
 var col_movil := -1           # ÍNDICE EN plataformas.lista; -1 = COLUMNA O PARED FIJA
 var col_altura := 0.0
-var oscuro: CuboOscuro
-var _ruta: Array = []
-var _g := 0
+var oscuros: Array[CuboOscuro] = []
+var _rutas: Array = []
+var _gs: Array[int] = []
 
 func _init(juego: Juego) -> void:
 	j = juego
@@ -27,14 +27,28 @@ func _init(juego: Juego) -> void:
 func preparar(datos: Dictionary) -> void:
 	colgado = false
 	col_movil = -1
-	_g = 0
-	_ruta = datos.get("oscuro", {}).get("ruta", [])
-	oscuro = null
-	if not _ruta.is_empty():
-		oscuro = CuboOscuro.new()
-		j.tablero.add_child(oscuro)   # VIVE EN EL TABLERO: AL ARMAR OTRO NIVEL SE BORRA CON ÉL
-		var c0: Vector2i = _ruta[0]
-		oscuro.colocar(c0, float(j.casillas[c0].altura))
+	# UNO ("oscuro") O VARIOS ("oscuros") CUBOS OSCUROS. VIVEN EN EL TABLERO: AL ARMAR OTRO NIVEL SE BORRAN CON ÉL
+	_rutas = datos.get("oscuros", [])
+	if _rutas.is_empty() and datos.has("oscuro"):
+		_rutas = [datos["oscuro"]]
+	oscuros.clear()
+	_gs.clear()
+	for o in _rutas:
+		var cubo := CuboOscuro.new()
+		j.tablero.add_child(cubo)
+		var c0: Vector2i = o["ruta"][0]
+		cubo.colocar(c0, float(j.casillas[c0].altura))
+		oscuros.append(cubo)
+		_gs.append(0)
+
+func hay_oscuros() -> bool:
+	return not oscuros.is_empty()
+
+func oscuro_en(c: Vector2i) -> bool:
+	for o in oscuros:
+		if o.celda == c:
+			return true
+	return false
 
 func _tipo(c: Vector2i) -> String:
 	return j.casillas[c].tipo if j.casillas.has(c) else ""
@@ -43,7 +57,7 @@ func _tipo(c: Vector2i) -> String:
 
 # EL CUBO OSCURO OCUPA LA CASILLA, O ES UN TÚNEL Y EL CUBO NO ES MINI
 func tapa(c: Vector2i) -> bool:
-	if oscuro and oscuro.celda == c:
+	if oscuro_en(c):
 		return true
 	return _tipo(c) == "L" and not j.bloque.es_mini()
 
@@ -122,6 +136,9 @@ func al_llevarlo(nueva: Vector2i) -> void:
 func al_llegar(c: Vector2i) -> bool:
 	var b := j.bloque
 	var t := _tipo(c)
+	if t == "Q":
+		al_pisar_quebradiza(c)
+	avisar_correr(c)
 	if t == "V" and not b.es_mini():
 		j.sonidos.tocar("interruptor", 1.6)
 		await b.poner_mini(true)
@@ -141,31 +158,87 @@ func al_llegar(c: Vector2i) -> bool:
 			return true
 	return false
 
-# ---------- EL CUBO OSCURO ----------
+# ---------- LOS CUBOS OSCUROS ----------
 
-# DÓNDE VA A ESTAR EN EL PRÓXIMO PASO (O DONDE ESTÁ, SI TIENE QUE ESPERAR)
-func _siguiente() -> Vector2i:
-	var n := _ruta.size()
-	return _ruta[Plataformas.indice_ruta(n, _g + 1)]
+func _siguiente(i: int) -> Vector2i:
+	var ruta: Array = _rutas[i]["ruta"]
+	return ruta[Plataformas.indice_ruta(ruta.size(), _gs[i] + 1)]
 
-func destino_oscuro() -> Vector2i:
-	return _siguiente() if oscuro else Vector2i(-999, -999)
+# A DÓNDE VAN A IR EN ESTE PASO (PARA QUE EL CUBO NO SE META AHÍ MIENTRAS RUEDAN)
+func destinos() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for i in oscuros.size():
+		out.append(oscuros[i].celda)
+		out.append(_siguiente(i))
+	return out
 
-# UN PASO: AVANZA SI LA CASILLA ESTÁ LIBRE Y FIRME; SI NO, ESPERA. PISA INTERRUPTORES
+# UN PASO: CADA UNO AVANZA SI LA CASILLA ESTÁ LIBRE (NI EL CUBO NI OTRO OSCURO) Y FIRME; SI NO, ESPERA.
+# RUEDAN TODOS A LA VEZ. LOS INTERRUPTORES QUE PISAN SE ACTIVAN AL LLEGAR (CON SU RAYO DE LUZ ROJO)
 func paso_oscuro() -> void:
-	if oscuro == null or _ruta.size() < 2:
+	if oscuros.is_empty():
 		return
 	var b := j.bloque
-	var nx := _siguiente()
-	if nx == Vector2i(b.bx, b.bz) or not j.firme(nx):
+	var yo := Vector2i(b.bx, b.bz)
+	var ocupadas: Array[Vector2i] = []
+	for o in oscuros:
+		ocupadas.append(o.celda)
+	var van: Array = []
+	for i in oscuros.size():
+		if (_rutas[i]["ruta"] as Array).size() < 2:
+			continue
+		var nx := _siguiente(i)
+		if nx == yo or ocupadas.has(nx) or not j.firme(nx):
+			continue
+		_gs[i] += 1
+		ocupadas[i] = nx
+		van.append([i, nx])
+	if van.is_empty():
 		return
-	_g += 1
-	await oscuro.rodar(nx, Plataformas.VIAJE + 0.04)
+	for k in van.size():
+		var cubo: CuboOscuro = oscuros[van[k][0]]
+		if k < van.size() - 1:
+			cubo.rodar(van[k][1], Plataformas.VIAJE + 0.04)
+		else:
+			await cubo.rodar(van[k][1], Plataformas.VIAJE + 0.04)
 	j.sonidos.tocar("golpe", 0.5)
-	if _tipo(nx) == "O":
-		j.mec.pisar_interruptores([nx] as Array[Vector2i], false)
+	for v in van:
+		if _tipo(v[1]) == "O":
+			j.mec.pisar_interruptores([v[1]] as Array[Vector2i], false)
 	# SI EL PUENTE DONDE ESTÁ PARADO SE CERRÓ, CAE
 	var p := Vector2i(b.bx, b.bz)
 	if j.estado == "jugando" and not colgado and not j.firme(p):
 		j.estado = "caido"
 		b.caer_recto(Vector3.ZERO, 0.0)
+
+# ---------- QUEBRADIZA QUE SE DESHACE (SI TE QUEDAS QUIETO ENCIMA, CAES) Y AVISO DE CORRER ----------
+const DESHACE := 0.55
+
+func al_pisar_quebradiza(c: Vector2i) -> void:
+	if j.plataformas_manual:
+		return   # LAS PRUEBAS AUTOMÁTICAS NO TIENEN APURO
+	var intento := j.intento
+	var k: Casilla = j.casillas[c]
+	k.temblar()
+	await j.get_tree().create_timer(DESHACE).timeout
+	if j.intento != intento or j.estado != "jugando" or k.roto:
+		return
+	var b := j.bloque
+	if Vector2i(b.bx, b.bz) == c and not b.moviendo and not colgado:
+		k.golpes = k.capacidad()
+		k.al_salir()
+		Efectos.pedazos(j.tablero, k.global_position)
+		j.sonidos.tocar("rotura", 1.0)
+		j.estado = "caido"
+		b.caer_recto(Vector3.ZERO, 0.0)
+
+# SI ADELANTE VIENE UN PASILLO DE TRES O MÁS QUEBRADIZAS EN LÍNEA: "¡MANTÉN D!" EN GRANDE
+const TECLA := {Vector2i(1, 0): "D", Vector2i(-1, 0): "A", Vector2i(0, 1): "S", Vector2i(0, -1): "W"}
+func avisar_correr(p: Vector2i) -> void:
+	for d: Vector2i in TECLA:
+		var n := 0
+		while _tipo(p + d * (n + 1)) == "Q":
+			n += 1
+		if n >= 3:
+			j.hud.grande(Idioma.t("mantener") % TECLA[d])
+			return
+	j.hud.grande("")

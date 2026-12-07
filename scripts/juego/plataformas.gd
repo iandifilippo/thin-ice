@@ -45,7 +45,7 @@ func crear(datos: Dictionary) -> void:
 
 # LAS PRUEBAS AUTOMÁTICAS LAS MUEVEN A MANO (Juego.avanzar_plataformas)
 func cada_frame(delta: float) -> void:
-	if (lista.is_empty() and j.des.oscuro == null) or j.plataformas_manual:
+	if (lista.is_empty() and not j.des.hay_oscuros()) or j.plataformas_manual:
 		return
 	_reloj += delta
 	if _reloj >= PERIODO and not j.bloque.moviendo and not en_camino:
@@ -54,7 +54,7 @@ func cada_frame(delta: float) -> void:
 
 # TODAS AVANZAN UNA CASILLA. SI EL CUBO ESTÁ ENCIMA (O COLGADO DE UNA), SE LO LLEVAN. DESPUÉS DA SU PASO EL CUBO OSCURO
 func avanzar() -> void:
-	if j.estado != "jugando" or (lista.is_empty() and j.des.oscuro == null):
+	if j.estado != "jugando" or (lista.is_empty() and not j.des.hay_oscuros()):
 		return
 	tic += 1
 	var bloque := j.bloque
@@ -62,9 +62,7 @@ func avanzar() -> void:
 	var lleva := Vector2i(-999, -999)
 	var colgado_a := Vector2i(-999, -999)
 	en_camino = true
-	if j.des.oscuro:
-		_transito.append(j.des.oscuro.celda)
-		_transito.append(j.des.destino_oscuro())
+	_transito.append_array(j.des.destinos())
 	var tw := j.create_tween().set_parallel()
 	var hay := false
 	for i in lista.size():

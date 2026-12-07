@@ -291,8 +291,46 @@ func aviso(texto: String) -> void:
 	tw.tween_property(_capa_derrota, "modulate:a", 1.0, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_aviso, "modulate:a", 1.0, 0.25)
 
+# EN GRANDE, AL CENTRO Y UN POCO ABAJO: "¡MANTÉN PRESIONADO ▶!" CUANDO VIENE UN PASILLO QUE HAY QUE CORRER
+var _grande: Label
+var _grande_tw: Tween
+func grande(texto: String) -> void:
+	if _grande == null:
+		_grande = Label.new()
+		_vestir(_grande, 46, Color(1.0, 0.9, 0.55), Estilo.FUERTE)
+		_grande.add_theme_constant_override("outline_size", 10)
+		_grande.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.1, 0.75))
+		_grande.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_grande.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_grande.anchor_left = 0.0
+		_grande.anchor_right = 1.0
+		_grande.offset_top = 110
+		add_child(_grande)
+	if _grande.text == texto and (texto == "" or _grande.visible):
+		return
+	_grande.text = texto
+	if _grande_tw and _grande_tw.is_valid():
+		_grande_tw.kill()
+	if texto == "":
+		_grande_tw = _grande.create_tween()
+		_grande_tw.tween_property(_grande, "modulate:a", 0.0, 0.2)
+		_grande_tw.tween_callback(_grande.hide)
+		return
+	_grande.show()
+	_grande.modulate.a = 0.0
+	_grande.pivot_offset = Vector2(get_viewport().get_visible_rect().size.x / 2.0, 30)
+	_grande.scale = Vector2(0.85, 0.85)
+	_grande_tw = _grande.create_tween().set_parallel()
+	_grande_tw.tween_property(_grande, "modulate:a", 1.0, 0.18)
+	_grande_tw.tween_property(_grande, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# LATE PARA QUE SE NOTE
+	_grande_tw.chain().set_loops()
+	_grande_tw.tween_property(_grande, "modulate:a", 0.65, 0.45).set_trans(Tween.TRANS_SINE)
+	_grande_tw.tween_property(_grande, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+
 # DEJA LA PANTALLA LIMPIA PARA EMPEZAR UN NIVEL
 func limpiar() -> void:
+	grande("")
 	mensaje("")
 	ayuda("")
 	aviso("")
