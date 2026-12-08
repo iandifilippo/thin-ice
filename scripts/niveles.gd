@@ -16,7 +16,6 @@ const PAQUETES := {
 	"quiebre": preload("res://scripts/niveles/quiebre.gd"),
 	"rebote": preload("res://scripts/niveles/rebote.gd"),
 	"expedicion": preload("res://scripts/niveles/expedicion.gd"),
-	"agarre": preload("res://scripts/niveles/agarre.gd"),
 	"sombra": preload("res://scripts/niveles/sombra.gd"),
 	"aventura": preload("res://scripts/niveles/aventura.gd"),
 	"facil": preload("res://scripts/niveles/facil.gd"),

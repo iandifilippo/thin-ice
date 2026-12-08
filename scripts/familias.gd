@@ -8,7 +8,7 @@ extends RefCounted
 
 const LISTA := [
 	{"id": "fam_clasico", "paquetes": ["facil", "intermedio", "dificil", "mania6", "mania7", "mania8", "mania9", "mania10", "mania12", "maestro"]},
-	{"id": "fam_aventura", "paquetes": ["despegue", "quiebre", "rebote", "agarre", "sombra", "expedicion", "aventura"]},
+	{"id": "fam_aventura", "paquetes": ["despegue", "quiebre", "rebote", "sombra", "expedicion", "aventura"]},
 	{"id": "fam_puentes", "paquetes": ["puentes", "puentes2", "troll"]},
 	{"id": "fam_resbaloso", "paquetes": ["resbaloso", "resbaloso2"]},
 	{"id": "fam_deshielo", "paquetes": ["deshielo", "deshielo2", "deshielo3"]},

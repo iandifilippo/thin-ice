@@ -60,7 +60,6 @@ const TEXTOS := {
 	"quiebre": ["Breakpoint", "Quiebre"],
 	"rebote": ["Rebound", "Rebote"],
 	"expedicion": ["Expedition", "Expedición"],
-	"agarre": ["Grip", "Agarre"],
 	"sombra": ["Shadow", "Sombra"],
 	"aventura": ["Adventure Mania", "Aventura Manía"],
 	"cumbres": ["Peaks", "Cumbres"],
@@ -122,7 +121,6 @@ const TEXTOS := {
 	"desc_quiebre": ["Floors that fall: think the order, or run", "Pisos que se caen: piensa el orden, o corre"],
 	"desc_rebote": ["Arrows that push you, for and against", "Flechas que te empujan, a favor y en contra"],
 	"desc_expedicion": ["Island maps: run, ride and cross to the right", "Mapas de islas: corre, súbete y cruza hacia la derecha"],
-	"desc_agarre": ["Hang from tall columns and ride tall platforms", "Cuélgate de columnas altas y viaja en plataformas altas"],
 	"desc_sombra": ["One or many dark cubes block you and press switches", "Uno o muchos cubos oscuros te tapan y pisan interruptores"],
 	"desc_aventura": ["Two or three tricks in every level", "Dos o tres trucos en cada nivel"],
 	"desc_fam_cumbres": ["A cube that climbs, and magnets", "Un cubo que trepa, e imanes"],
@@ -132,7 +130,7 @@ const TEXTOS := {
 	"termina_antes": ["Finish %s first", "Termina primero %s"],
 	# TIENDA
 	"tienda": ["Shop", "Tienda"],
-	"tienda_ayuda": ["Every star you win gives you a crystal ❄", "Cada estrella que ganas te da un cristal ❄"],
+	"tienda_ayuda": ["Every star ★ you win and every prism ◆ you collect gives you a crystal ❄", "Cada estrella ★ que ganas y cada prisma ◆ que recoges te da un cristal ❄"],
 	"clase_metal": ["Block", "Bloque"],
 	"clase_estela": ["Trail", "Estela"],
 	"clase_cielo": ["Sky", "Cielo"],
@@ -276,7 +274,6 @@ const TEXTOS := {
 	"msg_empujador": ["Yellow arrows push you one square the way they point", "Las flechas amarillas te empujan una casilla hacia donde apuntan"],
 	"msg_mini": ["Pink shrinks you: tiny, you fit in tunnels and climb walls. Green makes you big again", "El rosado te encoge: chiquito cabes en los túneles y trepas paredes. El verde te devuelve tu tamaño"],
 	"msg_trepar": ["Tiny, you climb walls of any height. But you're too light for switches", "Chiquito trepas paredes de cualquier alto. Pero pesas muy poco para los interruptores"],
-	"msg_colgar": ["Roll into a tall column or a tall platform to hang from its side. Any other arrow lets go", "Rueda contra una columna o plataforma alta y te agarras de su costado. Cualquier otra flecha te suelta"],
 	"msg_oscuro": ["The dark cube walks on its own: it blocks the way and presses switches", "El cubo oscuro anda solo: tapa el paso y pisa interruptores"],
 	"x_parado": ["The cross switch only works with the block standing on it", "El interruptor de cruz solo se activa con el bloque parado encima"],
 	"mantener": ["HOLD %s!", "¡MANTÉN %s!"],
@@ -391,6 +388,7 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	
 	
 	
 	
