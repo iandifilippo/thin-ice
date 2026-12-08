@@ -31,6 +31,18 @@ func preparar(datos: Dictionary) -> void:
 		cubo.colocar(c0, float(j.casillas[c0].altura))
 		oscuros.append(cubo)
 		_gs.append(0)
+		# SU CAMINO MARCADO EN EL PISO Y LA FLECHA HACIA DONDE VA
+		j.tablero.add_child(CuboOscuro.camino(o["ruta"], _alto_piso))
+	_apuntar()
+
+func _alto_piso(c: Vector2i) -> float:
+	return float(j.casillas[c].altura) if j.casillas.has(c) else 0.0
+
+func _apuntar() -> void:
+	for i in oscuros.size():
+		var o := oscuros[i]
+		var desde: Vector2i = o.destino if o.moviendo else o.celda
+		o.apuntar(desde, _siguiente(i), _alto_piso(desde))
 
 func hay_oscuros() -> bool:
 	return not oscuros.is_empty()
@@ -117,6 +129,8 @@ func paso_oscuro(yo: Vector2i, llegan := {}, se_van := {}) -> void:
 		_gs[i] += 1
 		ocupadas[i] = nx
 		van.append([i, nx])
+		# LA FLECHA YA MUESTRA LA CASILLA QUE SIGUE DESPUÉS DE ESTA
+		oscuros[i].apuntar(nx, _siguiente(i), _alto_piso(nx))
 	if van.is_empty():
 		return
 	_rodando = van.size()
@@ -127,6 +141,7 @@ func paso_oscuro(yo: Vector2i, llegan := {}, se_van := {}) -> void:
 		else:
 			await cubo.rodar(van[k][1], Plataformas.VIAJE - 0.02)
 	_rodando = 0
+	_apuntar()
 	j.sonidos.tocar("golpe", 0.5)
 	for v in van:
 		if _tipo(v[1]) == "O":
