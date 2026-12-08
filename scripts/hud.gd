@@ -291,20 +291,19 @@ func aviso(texto: String) -> void:
 	tw.tween_property(_capa_derrota, "modulate:a", 1.0, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_aviso, "modulate:a", 1.0, 0.25)
 
-# EN GRANDE, AL CENTRO Y UN POCO ABAJO: "¡MANTÉN PRESIONADO ▶!" CUANDO VIENE UN PASILLO QUE HAY QUE CORRER
+# ARRIBA, AL CENTRO DEL HUD: "¡MANTÉN D!" CUANDO VIENE UN PASILLO QUE HAY QUE CORRER (NO TAPA EL JUEGO)
 var _grande: Label
 var _grande_tw: Tween
 func grande(texto: String) -> void:
 	if _grande == null:
 		_grande = Label.new()
-		_vestir(_grande, 46, Color(1.0, 0.9, 0.55), Estilo.FUERTE)
-		_grande.add_theme_constant_override("outline_size", 10)
+		_vestir(_grande, 32, Color(1.0, 0.9, 0.55), Estilo.FUERTE)
+		_grande.add_theme_constant_override("outline_size", 8)
 		_grande.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.1, 0.75))
 		_grande.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_grande.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		_grande.anchor_left = 0.0
-		_grande.anchor_right = 1.0
-		_grande.offset_top = 110
+		_grande.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		_grande.offset_top = 30
+		_grande.offset_bottom = 80
 		add_child(_grande)
 	if _grande.text == texto and (texto == "" or _grande.visible):
 		return

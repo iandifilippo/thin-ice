@@ -442,7 +442,7 @@ func _pantalla_ajustes() -> Control:
 	rejilla.add_child(_boton_pantalla)
 	_pintar_pantalla()
 	# OPCIONES DE SÍ O NO (opciones.gd) Y LA CALIDAD GRÁFICA
-	for nombre in ["sacudida", "camara_lenta", "nieve", "presentacion"]:
+	for nombre in ["sacudida", "camara_lenta", "nieve"]:
 		var b := _boton("", _cambiar_opcion.bind(nombre), Vector2(330, 52), 22)
 		_botones_opcion[nombre] = b
 		rejilla.add_child(b)
