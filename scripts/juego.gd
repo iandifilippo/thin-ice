@@ -76,6 +76,8 @@ func _ready() -> void:
 	bloque.toco_agua.connect(caidas.al_tocar_agua)
 	bloque.se_hundio.connect(caidas.al_hundirse)
 	bloque.aterrizo.connect(caidas.al_aterrizar)
+	bloque.choque_caida = plataformas.choque_caida
+	bloque.atrapado.connect(plataformas.atrapar)
 	bloque.solido = firme
 	bloque.tope = func(c: Vector2i) -> float: return float(casillas[c].altura) if casillas.has(c) else 0.0
 	# EL AGUA VA A LA ALTURA QUE USA LA CAÍDA (UN SOLO NÚMERO PARA LAS DOS COSAS)

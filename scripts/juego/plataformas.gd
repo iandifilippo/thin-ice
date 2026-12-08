@@ -4,12 +4,13 @@ extends RefCounted
 # PLATAFORMAS QUE VAN Y VIENEN (EDGE). CADA UNA RECORRE SU RUTA (CELDAS DE AGUA) HASTA EL FINAL Y VUELVE,
 # UNA CASILLA POR PASO, TODAS AL MISMO RITMO. SI EL CUBO ESTÁ ENCIMA, SE LO LLEVAN.
 # SE MUEVEN COMO UNA RUEDA: VELOCIDAD PAREJA, SIN FRENAR NI DESCANSAR EN CADA CASILLA. LOS CUBOS OSCUROS
-# RUEDAN AL MISMO TIEMPO (NO DESPUÉS). SOLO SE DETIENEN SI EL CUBO RUEDA CERCA DE ELLAS (ASÍ NADIE LE CAMBIA
-# EL PISO A MEDIO VOLTEO); LEJOS, SIGUEN ANDANDO MIENTRAS JUEGAS
+# RUEDAN AL MISMO TIEMPO (NO DESPUÉS). VERSIÓN 3 (PRD 6.9): NUNCA SE DETIENEN POR EL JUGADOR. SI LLEGAS TARDE A
+# UNA PLATAFORMA QUE SE VA, CAES; SI LLEGA MIENTRAS RUEDAS HACIA ELLA, TE SUBES
 
 const PERIODO := 0.6    # SEGUNDOS ENTRE UN PASO Y EL SIGUIENTE
 const VIAJE := PERIODO  # EL VIAJE DURA TODO EL PASO: UN PASO EMPALMA CON EL SIGUIENTE SIN PARAR
-const DESCANSO := 0.35 # CON EL CUBO ENCIMA, AL LLEGAR SE QUEDA UN MOMENTO: DA TIEMPO DE BAJARSE
+const VIAJE_EXTREMO := 0.42   # LLEGANDO A UN EXTREMO DE SU RUTA FRENA SUAVE Y DESCANSA EL RESTO DEL PASO: DA TIEMPO
+							  # DE BAJARSE (EL RITMO DEL RELOJ NO CAMBIA, ASÍ EL BUSCADOR SIGUE SIENDO EXACTO)
 
 var j: Juego
 var lista: Array = []          # {"casilla": Casilla, "ruta": [Vector2i]}
@@ -42,6 +43,7 @@ func crear(datos: Dictionary) -> void:
 	_viajes.clear()
 	_montada = null
 	llevando = false
+	_ocupe = false
 	for m in datos.get("moviles", []):
 		var ruta: Array = m["ruta"]
 		var placa := preload("res://escenas/casilla.tscn").instantiate() as Casilla
@@ -59,39 +61,11 @@ func crear(datos: Dictionary) -> void:
 func cada_frame(delta: float) -> void:
 	if (lista.is_empty() and not j.des.hay_oscuros()) or j.plataformas_manual:
 		return
+	# UN SOLO RELOJ QUE NUNCA PARA: NI POR SUBIRSE, NI POR RODAR CERCA
 	_reloj += delta
-	var espera := PERIODO - 0.02 + (DESCANSO if _cubo_encima() else 0.0)
-	if _reloj >= espera and not en_camino and (not j.bloque.moviendo or _lejos()):
-		_reloj = 0.0
+	if _reloj >= PERIODO and not en_camino:
+		_reloj = fmod(_reloj, PERIODO)
 		avanzar()
-
-func _cubo_encima() -> bool:
-	var k: Casilla = j.casillas.get(Vector2i(j.bloque.bx, j.bloque.bz))
-	if k == null:
-		return false
-	for m in lista:
-		if m["casilla"] == k:
-			return true
-	return false
-
-# ¿PUEDEN AVANZAR MIENTRAS EL CUBO RUEDA? SOLO SI NADA DE LO QUE SE MUEVE ESTÁ CERCA (2 CASILLAS) Y NINGÚN
-# CUBO OSCURO VA A PISAR UN INTERRUPTOR (ESE CAMBIA PUENTES EN CUALQUIER PARTE)
-func _lejos() -> bool:
-	var b := j.bloque
-	if j.partido or b.largo != 1:
-		return false
-	var c := Vector2i(b.bx, b.bz)
-	var cerca := func(p: Vector2i) -> bool: return absi(p.x - c.x) <= 2 and absi(p.y - c.y) <= 2
-	for m in lista:
-		for r: Vector2i in m["ruta"]:
-			if cerca.call(r):
-				return false
-	for p in j.des.destinos():
-		if cerca.call(p):
-			return false
-		if j.casillas.has(p) and j.casillas[p].tipo == "O":
-			return false
-	return true
 
 # TODAS AVANZAN UNA CASILLA. SI EL CUBO ESTÁ ENCIMA, SE LO LLEVAN. LOS CUBOS OSCUROS RUEDAN A LA PAR.
 # LA CASILLA LÓGICA DE CADA PLATAFORMA CAMBIA A MITAD DEL VIAJE (CUANDO YA ESTÁ MÁS CERCA DE LA OTRA): ASÍ, SI LA VES
@@ -109,7 +83,6 @@ func avanzar() -> void:
 	var tw := j.create_tween().set_parallel()
 	_tw = tw
 	var hay := false
-	var cambios: Array = []
 	var llegan := {}
 	var se_van := {}
 	for i in lista.size():
@@ -124,35 +97,43 @@ func avanzar() -> void:
 		_transito.append(antes)
 		_transito.append(ahora)
 		_viajes[placa] = ahora
-		cambios.append([antes, ahora, placa])
 		llegan[ahora] = true
 		se_van[antes] = true
-		# VELOCIDAD PAREJA (LINEAL): EMPALMA CON EL PASO SIGUIENTE COMO SI NUNCA PARARA
+		# EN EL MEDIO, VELOCIDAD PAREJA (LINEAL): EMPALMA CON EL PASO SIGUIENTE COMO SI NUNCA PARARA.
+		# SALIENDO DE UN EXTREMO ARRANCA SUAVE; LLEGANDO A UNO FRENA SUAVE Y DESCANSA
+		var n := ruta.size()
+		var sale := indice_ruta(n, tic - 1) in [0, n - 1]
+		var llega := indice_ruta(n, tic) in [0, n - 1]
+		var dura := VIAJE_EXTREMO if llega else VIAJE
 		var destino := Vector3(ahora.x + 0.5, placa.position.y, ahora.y + 0.5)
-		tw.tween_property(placa, "position", destino, VIAJE)
+		var paso := tw.tween_property(placa, "position", destino, dura)
+		if sale and llega:
+			paso.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		elif llega:
+			paso.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		elif sale:
+			paso.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(_cambiar.bind([[antes, ahora, placa]])).set_delay(dura * 0.5)
+		tw.tween_callback(_llego.bind(placa)).set_delay(dura)
 		if not j.partido and bloque.largo == 1 and antes == encima and not bloque.moviendo:
 			lleva = placa
-	if hay:
-		tw.tween_callback(_cambiar.bind(cambios)).set_delay(VIAJE * 0.5)
 	# LOS CUBOS OSCUROS DECIDEN CON LAS PLATAFORMAS YA EN SU CASILLA NUEVA Y EL CUBO DONDE LO DEJAN (COMO EL BUSCADOR)
 	var yo := encima
+	if bloque.moviendo and j.movimiento.destino != NADA:
+		yo = j.movimiento.destino   # VA RODANDO HACIA AHÍ: ESA CASILLA YA ES SUYA
 	if lleva != null:
 		yo = _viajes[lleva]
 	j.des.paso_oscuro(yo, llegan, se_van)
 	if lleva != null:
 		j.ocupado = true
+		_ocupe = true
 		_montar(lleva, encima)
 	if hay:
 		await tw.finished
 	else:
 		tw.kill()
-	# LLEGÓ: EL CUBO MONTADO QUEDA EN LA CASILLA NUEVA
 	if _montada != null:
-		var fin: Vector2i = _viajes[_montada]
-		_montada = null
-		bloque.colocar(fin.x, fin.y, "S")
-		if lleva != null:
-			j.ocupado = false
+		_llego(_montada)
 	llevando = false
 	_viajes.clear()
 	# ESPERA A QUE LOS CUBOS OSCUROS TERMINEN SU VUELTA (DURA LO MISMO)
@@ -167,6 +148,20 @@ var _viajes := {}            # Casilla -> A DÓNDE VA EN ESTE PASO (SOLO LAS QUE
 var _montada: Casilla = null # LA PLATAFORMA QUE LLEVA AL CUBO AHORA MISMO
 var _tw: Tween               # EL VIAJE EN CURSO
 
+var _ocupe := false   # ESTE PASO MARCÓ AL JUEGO COMO OCUPADO (LLEVA AL CUBO)
+
+# UNA PLATAFORMA LLEGÓ: SI LLEVABA AL CUBO, LO DEJA EN SU CASILLA NUEVA Y YA SE PUEDE MOVER
+func _llego(placa: Casilla) -> void:
+	if _montada != placa or not _viajes.has(placa):
+		return
+	var fin: Vector2i = _viajes[placa]
+	_montada = null
+	llevando = false
+	j.bloque.colocar(fin.x, fin.y, "S")
+	if _ocupe:
+		_ocupe = false
+		j.ocupado = false
+
 func _cambiar(cambios: Array) -> void:
 	for c in cambios:
 		if not is_instance_valid(c[2]):
@@ -180,6 +175,13 @@ func _cambiar(cambios: Array) -> void:
 # ALGUNA PLATAFORMA VA HACIA ESA CASILLA EN ESTE PASO
 func llega_a(c: Vector2i) -> bool:
 	return _viajes.values().has(c)
+
+# LA PLATAFORMA QUE VIENE LLEGANDO A ESA CASILLA EN ESTE PASO (O null)
+func llegando(c: Vector2i) -> Casilla:
+	for k in _viajes:
+		if _viajes[k] == c and is_instance_valid(k):
+			return k
+	return null
 
 # LA PLATAFORMA QUE ESTÁ DEBAJO DE ESA CASILLA Y ANDANDO (O null)
 func en_marcha(c: Vector2i) -> Casilla:
@@ -210,6 +212,56 @@ func montar(placa: Casilla, celda: Vector2i) -> Vector2i:
 	while _montada == placa:
 		await j.get_tree().process_frame
 	return fin
+
+# CAYENDO: ¿HAY UNA PLATAFORMA JUSTO DEBAJO (SE APOYA) O AL LADO (REBOTA)?
+# (SOLO CUENTA SI VA HACIA ELLA: LA PLATAFORMA DE LA QUE SE ACABA DE CAER NO LO VUELVE A AGARRAR)
+func choque_caida(centro: Vector3, vel: Vector3) -> Variant:
+	if j.bloque.largo != 1 or j.partido:
+		return null
+	for m in lista:
+		var placa: Casilla = m["casilla"]
+		if not is_instance_valid(placa):
+			continue
+		var dx := absf(centro.x - placa.position.x)
+		var dz := absf(centro.z - placa.position.z)
+		if dx >= 0.95 or dz >= 0.95:
+			continue
+		var hacia := Vector2(placa.position.x - centro.x, placa.position.z - centro.z)
+		if Vector2(vel.x, vel.z).dot(hacia) < -0.05:
+			continue   # SE ESTÁ ALEJANDO DE ELLA
+		var arriba := float(placa.altura)
+		var pie := centro.y - 0.5
+		if pie <= arriba + 0.05 and pie >= arriba - 0.45 and dx < 0.6 and dz < 0.6:
+			return placa
+		if centro.y < arriba + 0.3 and centro.y > arriba - 1.2:
+			return true
+	return null
+
+# LA CASILLA DONDE ESTÁ AHORA (PARA EL JUEGO) ESA PLATAFORMA
+func celda_de(placa: Casilla) -> Vector2i:
+	for c in j.casillas:
+		if j.casillas[c] == placa:
+			return c
+	return NADA
+
+# EL CUBO CAYÓ ENCIMA DE UNA PLATAFORMA: QUEDA PARADO EN ELLA Y, SI ANDA, SE VA CON ELLA
+func atrapar(placa: Casilla) -> void:
+	var c := celda_de(placa)
+	if c == NADA:
+		return
+	var b := j.bloque
+	j.estado = "jugando"
+	j.caidas_nivel = maxi(j.caidas_nivel - 1, 0)
+	j.caidas.tiempo_normal()
+	b.altura = float(placa.altura)
+	b.colocar(c.x, c.y, "S")
+	b.show()
+	j.sonidos.tocar("golpe", 0.9)
+	if _viajes.has(placa):
+		b.position += Vector3(placa.position.x - (c.x + 0.5), 0.0, placa.position.z - (c.y + 0.5))
+		await montar(placa, c)
+	if j.estado == "jugando":
+		j.movimiento.asentar(Vector2i(j.bloque.bx, j.bloque.bz))
 
 func en_transito(celdas: Array[Vector2i]) -> bool:
 	for c in celdas:

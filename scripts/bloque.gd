@@ -9,7 +9,8 @@ signal termino_volteo
 signal aparecio
 signal toco_agua(donde: Vector3)
 signal se_hundio
-signal aterrizo(caida: float)   # TOCÓ UN PISO MÁS BAJO (CUMBRES): EL JUEGO PONE POLVO, SONIDO Y TEMBLOR
+signal aterrizo(caida: float)
+signal atrapado(placa: Node3D)   # CAYENDO, SE APOYÓ SOBRE UNA PLATAFORMA QUE PASABA (PRD 6.9)   # TOCÓ UN PISO MÁS BAJO (CUMBRES): EL JUEGO PONE POLVO, SONIDO Y TEMBLOR
 
 const AGUA := Caida.AGUA     # ALTURA DEL AGUA (EL NODO Agua DE juego.tscn LA TOMA AL EMPEZAR)
  
@@ -391,7 +392,13 @@ func caer_limpio(dir: Vector2i, inclinar := true, pivote := Vector3.INF) -> void
 		_vel3 = Vector3(0, -1.5, 0)
 		_giro_limpia = 0.0
 	moviendo = false
+	_reboto = false
 	_limpia = true
+
+# CAYENDO NO ATRAVIESA LAS PLATAFORMAS: SI CAE ENCIMA DE UNA SE QUEDA MONTADO; SI LE PEGA DE LADO, REBOTA Y SIGUE
+# CAYENDO. choque_caida(centro, velocidad) DEVUELVE LA PLATAFORMA DE ABAJO (SE APOYA), true (REBOTA) O null
+var choque_caida := Callable()
+var _reboto := false
 
 func _paso_limpio(delta: float) -> void:
 	_vel3.y -= GRAVEDAD_LIMPIA * delta
@@ -399,6 +406,17 @@ func _paso_limpio(delta: float) -> void:
 	var centro := transform.origin + _vel3 * delta
 	transform = Transform3D(b, centro)
 	_giro_limpia *= 1.0 - 0.8 * delta
+	if choque_caida.is_valid() and not _mojado and _vel3.y < 0.0:
+		var r: Variant = choque_caida.call(transform.origin, _vel3)
+		if r is Node3D:
+			_limpia = false
+			_brillar(false)
+			atrapado.emit(r)
+			return
+		if r is bool and r and not _reboto:
+			_reboto = true
+			_vel3.x *= -0.45
+			_vel3.z *= -0.45
 	if modo_edge or _mojado or centro.y > Caida.AGUA:
 		return
 	# TOCÓ EL AGUA: SALPICA, SE HUNDE RÁPIDO Y DESAPARECE; UN MOMENTO DESPUÉS SALE EL AVISO

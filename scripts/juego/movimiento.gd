@@ -14,8 +14,6 @@ func _init(juego: Juego) -> void:
 func mover_bloque(dir: Vector2i, auto := false) -> void:
 	var b := j.bloque
 	_auto = auto
-	if not auto:
-		await _esperar_plataformas(dir)
 	if j.estado != "jugando":
 		return
 	if j.imanes.hay and b.largo == 1:
@@ -36,10 +34,14 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 		_topar(dir)
 		return
 	var cae := not nuevas.all(j.firme)
+	# UNA PLATAFORMA VIENE LLEGANDO AHÍ: RUEDA HACIA ELLA; AL TERMINAR DE RODAR SE VE SI LLEGÓ (SE SUBE) O NO (CAE)
+	var viene: Casilla = j.plataformas.llegando(nuevas[0]) if cae and b.largo == 1 and not j.partido else null
+	if viene != null:
+		cae = false
 	if cae and j.datos.get("sin_caida", false):
 		return   # EN EL TUTORIAL NO SE PUEDE CAER
 	# CUMBRES: SOLO SE SUBE DE A UN ESCALÓN, Y NO SE PUEDE QUEDAR ACOSTADO ENTRE DOS ALTURAS DISTINTAS
-	var h_nueva := -1
+	var h_nueva := viene.altura if viene != null else -1
 	for c in nuevas:
 		if j.firme(c):
 			if h_nueva >= 0 and j.casillas[c].altura != h_nueva:
@@ -61,15 +63,20 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 		return
 
 	var viejas := b.celdas()
-	# SE SUBE A UNA PLATAFORMA QUE ESTÁ ANDANDO: AL TERMINAR DE RODAR SIGUE CON ELLA
-	var montar_en: Casilla = j.plataformas.en_marcha(nuevas[0]) if b.largo == 1 and not cae else null
 	_contar()
 	j.hud.ayuda("")
 	j.sonidos.tocar("volteo", randf_range(0.9, 1.15) - (0.0 if h_nueva <= int(b.altura) else 0.15))
 	rodando = not auto
+	destino = nuevas[0] if b.largo == 1 else Plataformas.NADA
 	await b.voltear(dir, sig, float(h_nueva) if h_nueva >= 0 else b.altura)
+	destino = Plataformas.NADA
 	rodando = false
 	j.soltar(viejas)
+	# PLATAFORMAS (PRD 6.9): LO QUE CUENTA ES DÓNDE ESTÁN AL TERMINAR DE RODAR. SI LA PLATAFORMA YA SE FUE, CAE;
+	# SI ESTÁ DEBAJO Y ANDANDO (LLEGANDO O SALIENDO), SE SUBE Y SIGUE CON ELLA
+	if b.largo == 1 and not cae and not nuevas.all(j.firme):
+		cae = true
+	var montar_en: Casilla = j.plataformas.en_marcha(nuevas[0]) if b.largo == 1 and not cae else null
 	if montar_en != null and j.estado == "jugando":
 		var fin := await j.plataformas.montar(montar_en, nuevas[0])
 		nuevas = [fin] as Array[Vector2i]
@@ -107,17 +114,8 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 	j.mec.mostrar_tamano()
 	await _al_quedar_quieto(donde)
 
-# UNA PLATAFORMA VIENE LLEGANDO A DONDE VA EL CUBO PERO TODAVÍA NO ESTÁ DEBAJO: ESPERA A QUE LLEGUE A LA MITAD DEL VIAJE
-# (UN INSTANTE) Y AHÍ RUEDA ENCIMA Y SE MONTA. NADA DE CAERSE POR UNA DÉCIMA DE SEGUNDO
-func _esperar_plataformas(dir: Vector2i) -> void:
-	if not j.plataformas.en_camino:
-		return
-	for c in j.bloque.celdas():
-		var t := c + dir
-		while j.plataformas.en_camino and j.plataformas.llega_a(t) and j.plataformas.en_marcha(t) == null:
-			await j.get_tree().process_frame
-
 var _auto := false
+var destino := Plataformas.NADA   # LA CASILLA A LA QUE VA RODANDO EL CUBO (PARA LOS CUBOS OSCUROS)
 
 func _contar() -> void:
 	if not _auto:
