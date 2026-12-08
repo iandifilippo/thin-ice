@@ -150,7 +150,7 @@ func _elegir(i: int) -> void:
 
 # CÓMO SE VE CADA TARJETA Y EL DETALLE DE LA ELEGIDA
 func _pintar() -> void:
-	_cristales.text = "❄  %d" % Tienda.cristales() + ("   ·   " + Idioma.t("todo_libre_si") if Tienda.todo_libre() else "")
+	_cristales.text = "❄  %s   (★ + ◆)" % Idioma.num(Tienda.cristales()) + ("   ·   " + Idioma.t("todo_libre_si") if Tienda.todo_libre() else "")
 	var lista := Tienda.lista(_clase)
 	for t: Button in _rejilla.get_children():
 		var i: int = t.get_meta("i")

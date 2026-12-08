@@ -673,7 +673,7 @@ func _crear_lema() -> Control:
 		var cuantos := _lista_de(m).size()
 		ganadas += Progreso.total(m, cuantos)
 		todas += cuantos * 3
-	var est := _texto("★  %s / %s" % [Idioma.num(ganadas), Idioma.num(todas)], 16)
+	var est := _texto("★  %s / %s      ◆  %s" % [Idioma.num(ganadas), Idioma.num(todas), Idioma.num(Progreso.orbes_total())], 16)
 	est.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
 	v.add_child(est)
 	return v

@@ -48,6 +48,26 @@ static func guardar_marca(pack: String, nivel: int, volteos: int, tiempo: float)
 		_cfg.save(RUTA)
 	return mejoro and not vieja.is_empty()
 
+# ORBES (PRISMAS) RECOGIDOS EN UN NIVEL GANADO: SE GUARDA EL MEJOR. SUMAN A LOS CRISTALES DE LA TIENDA COMO LAS ESTRELLAS
+static func orbes(pack: String, nivel: int) -> int:
+	_cargar()
+	return int(_cfg.get_value(pack + "_orbes", _nombre(pack, nivel), 0))
+
+static func guardar_orbes(pack: String, nivel: int, cuantos: int) -> void:
+	if cuantos > orbes(pack, nivel):
+		_cfg.set_value(pack + "_orbes", _nombre(pack, nivel), cuantos)
+		_cfg.save(RUTA)
+
+# TODOS LOS ORBES GUARDADOS (DE TODOS LOS PAQUETES)
+static func orbes_total() -> int:
+	_cargar()
+	var suma := 0
+	for s in _cfg.get_sections():
+		if s.ends_with("_orbes"):
+			for k in _cfg.get_section_keys(s):
+				suma += int(_cfg.get_value(s, k, 0))
+	return suma
+
 # BORRA TODO EL PROGRESO (ESTRELLAS Y MARCAS)
 static func borrar_todo() -> void:
 	_cfg = ConfigFile.new()

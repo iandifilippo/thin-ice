@@ -50,7 +50,6 @@ var fundido: Fundido
 var pausa: Pausa
 var _reiniciando := false
 var caidas_nivel := 0         # CAÍDAS DESDE QUE SE ENTRÓ A ESTE NIVEL (LOS REINICIOS NO LAS BORRAN): BAJAN EL RANGO
-var tiempo_colgado := 0.0     # EL TIEMPO AGARRADO DE UNA COLUMNA SE DESCUENTA DEL RANGO, COMO EL "EDGE TIME"
 var _nivel_visto := ""
 var _estado_antes := ""
 
@@ -151,11 +150,12 @@ func cargar_nivel() -> void:
 	imanes.preparar()
 	volteos = 0
 	tiempo = 0.0
-	tiempo_colgado = 0.0
 	var este := Niveles.pack + ":" + str(Niveles.actual)
 	if este != _nivel_visto:
 		_nivel_visto = este
 		caidas_nivel = 0
+		intento_de_nivel = 0
+	intento_de_nivel += 1
 	quieto = 0.0
 	estado = "jugando"
 	_poner_hud()
@@ -171,6 +171,8 @@ func cargar_nivel() -> void:
 # CASILLAS, CUBOS Y EFECTOS DELANTE DE LA CÁMARA: ASÍ LA TARJETA COMPILA TODOS SUS SHADERS AHORA Y NO EN MEDIO DEL
 # JUEGO (ESO ERAN LOS TIRONES AL ENTRAR A UN NIVEL O AL PISAR ALGO NUEVO)
 static var _calentado := false
+static var _prismas_dicho := {}   # PAQUETES DONDE YA SE DIJO LO DE LOS PRISMAS (EN ESTA SESIÓN)
+var intento_de_nivel := 0          # 1 = PRIMERA VEZ QUE SE CARGA ESTE NIVEL; SUBE CON CADA REINTENTO
 
 func _calentar() -> void:
 	if _calentado:
@@ -217,11 +219,15 @@ func _poner_hud() -> void:
 	hud.progreso(Niveles.actual + 1, Niveles.cantidad())
 	hud.limpiar()
 	ayuda_puesta = false
-	if datos.get("sin_caida", false):
-		hud.mensaje(Idioma.t("llevar_parado"))
+	# EL MENSAJE DE ABAJO SALE SOLO AL ENTRAR AL NIVEL (NO EN CADA REINTENTO) Y SE VA SOLO.
+	# EN LOS TUTORIALES SE QUEDA, PORQUE ES LA LECCIÓN
+	var nuevo := intento_de_nivel == 1
+	var dura := 0.0 if Niveles.pack.begins_with("tutorial") else 4.5
+	if nuevo and datos.get("sin_caida", false):
+		hud.mensaje(Idioma.t("llevar_parado"), dura)
 	# EL PRIMER NIVEL DE CADA MECÁNICA LA EXPLICA
-	if datos.has("mensaje"):
-		hud.mensaje(Idioma.t(datos["mensaje"]))
+	if datos.has("mensaje") and (nuevo or dura == 0.0):
+		hud.mensaje(Idioma.t(datos["mensaje"]), dura)
 	mec.contar_hielo()
 	mec.mostrar_tamano()
 	# PRISMAS: CUÁNTOS HAY QUE RECOGER
@@ -231,12 +237,14 @@ func _poner_hud() -> void:
 		if k.prisma:
 			prismas_total += 1
 	hud.prismas(0, prismas_total)
-	if prismas_total > 0 and not datos.has("mensaje"):
-		hud.mensaje(Idioma.t("msg_prismas_edge" if modo_edge() else "msg_prismas"))
+	# LO DE LOS PRISMAS SE DICE UNA SOLA VEZ POR PAQUETE (NO EN CADA NIVEL)
+	if prismas_total > 0 and not datos.has("mensaje") and nuevo and not _prismas_dicho.has(Niveles.pack):
+		_prismas_dicho[Niveles.pack] = true
+		hud.mensaje(Idioma.t("msg_prismas_edge" if modo_edge() else "msg_prismas"), dura)
 	# CONTRA EL RELOJ: TIEMPO LÍMITE DEL NIVEL. DEBAJO DEL RELOJ, LA MEJOR MARCA
 	hud.reloj.limite = float(datos.get("tiempo", 0))
 	hud.marca({} if Niveles.pack == "editor" else Progreso.marca(Niveles.pack, Niveles.actual))
-	if hud.reloj.limite > 0.0:
+	if hud.reloj.limite > 0.0 and nuevo:
 		hud.mensaje(Idioma.t("contra_reloj") % [int(hud.reloj.limite) / 60, int(hud.reloj.limite) % 60])
 
 # EL TEXTO SOLO SE CAMBIA CUANDO CAMBIA (CAMBIARLO CADA FRAME GASTA)
@@ -261,8 +269,6 @@ func _process(delta: float) -> void:
 		entrando = maxf(entrando - delta, 0.01)   # EL RELOJ ARRANCA RECIÉN CUANDO EL BLOQUE TOCA EL SUELO
 	elif estado == "jugando":
 		tiempo += delta   # AL CAERSE O GANAR EL RELOJ SE DETIENE
-		if des.colgado:
-			tiempo_colgado += delta
 		controles.cada_frame(delta)
 		plataformas.cada_frame(delta)
 	quieto += delta
@@ -382,8 +388,9 @@ func ganar() -> void:
 		estrellas = 3
 	else:
 		Progreso.guardar(Niveles.pack, Niveles.actual, estrellas)
+		Progreso.guardar_orbes(Niveles.pack, Niveles.actual, prismas)
 		record = Progreso.guardar_marca(Niveles.pack, Niveles.actual, volteos, tiempo)
-	hud.victoria.mostrar(estrellas, volteos, tiempo, marca_antes, record, par, caidas_nivel, int(datos.get("esperas", 0)), tiempo_colgado)
+	hud.victoria.mostrar(estrellas, volteos, tiempo, marca_antes, record, par, caidas_nivel, int(datos.get("esperas", 0)))
 
 func siguiente_nivel() -> void:
 	if _reiniciando:

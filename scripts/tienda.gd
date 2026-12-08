@@ -1,7 +1,7 @@
 class_name Tienda
 extends RefCounted
 
-# LA TIENDA: SE COMPRA CON CRISTALES (❄). CADA ESTRELLA GANADA EN EL JUEGO DA UN CRISTAL.
+# LA TIENDA: SE COMPRA CON CRISTALES (❄). CADA ESTRELLA GANADA Y CADA PRISMA (ORBE) RECOGIDO EN UN NIVEL GANADO DA UN CRISTAL.
 # HAY TRES CLASES DE COSAS: METALES DEL BLOQUE (pieles.gd), ESTELAS QUE DEJA AL RODAR Y CIELOS (EL COLOR DE LA AURORA).
 # LO COMPRADO Y LO PUESTO SE GUARDA EN user://ajustes.cfg, SECCIÓN "tienda".
 # "DESBLOQUEAR TODO" ES PARA PRESENTACIONES Y PRUEBAS: ABRE TODOS LOS PAQUETES Y DA TODO GRATIS MIENTRAS ESTÉ PRENDIDO
@@ -65,7 +65,7 @@ static func alternar_todo_libre() -> void:
 
 static func cristales() -> int:
 	_cargar()
-	return Pieles.estrellas() - int(_cfg.get_value("tienda", "gastados", 0))
+	return Pieles.estrellas() + Progreso.orbes_total() - int(_cfg.get_value("tienda", "gastados", 0))
 
 static func tiene(clase: String, i: int) -> bool:
 	if i == 0 or todo_libre():

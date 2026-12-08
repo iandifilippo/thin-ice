@@ -260,14 +260,22 @@ func prismas(n: int, total: int) -> void:
 		_prismas.create_tween().tween_property(_prismas, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 # AVISO DEL NIVEL AL EMPEZAR: APARECE DESPACIO
-func mensaje(texto: String) -> void:
+# EL MENSAJE DE ABAJO: APARECE AL INICIO Y SE VA SOLO A LOS dura SEGUNDOS (0 = SE QUEDA, PARA LOS TUTORIALES)
+var _mensaje_tw: Tween
+func mensaje(texto: String, dura := 4.5) -> void:
+	if _mensaje_tw and _mensaje_tw.is_valid():
+		_mensaje_tw.kill()
 	_mensaje.text = texto
 	_mensaje.visible = texto != ""
 	if texto != "":
 		_mensaje.modulate.a = 0.0
-		var tw := _mensaje.create_tween()
-		tw.tween_interval(0.6)
-		tw.tween_property(_mensaje, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+		_mensaje_tw = _mensaje.create_tween()
+		_mensaje_tw.tween_interval(0.6)
+		_mensaje_tw.tween_property(_mensaje, "modulate:a", 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+		if dura > 0.0:
+			_mensaje_tw.tween_interval(dura)
+			_mensaje_tw.tween_property(_mensaje, "modulate:a", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+			_mensaje_tw.tween_callback(_mensaje.hide)
 
 func ayuda(texto: String) -> void:
 	_ayuda.text = texto
