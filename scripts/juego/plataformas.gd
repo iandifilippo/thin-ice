@@ -30,6 +30,10 @@ static func indice_ruta(n: int, t: int) -> int:
 	return k if k < n else 2 * (n - 1) - k
 
 func crear(datos: Dictionary) -> void:
+	# EL VIAJE DEL NIVEL ANTERIOR (SI SE CAYÓ A MEDIO PASO) SE CORTA: SI NO, METÍA SUS PLATAFORMAS YA BORRADAS
+	# EN EL TABLERO NUEVO Y EL JUEGO SE CAÍA ("previously freed instance")
+	if _tw and _tw.is_valid():
+		_tw.kill()
 	lista.clear()
 	tic = 0
 	_reloj = 0.0
@@ -104,6 +108,7 @@ func avanzar() -> void:
 	_viajes.clear()
 	_transito.append_array(j.des.destinos())
 	var tw := j.create_tween().set_parallel()
+	_tw = tw
 	var hay := false
 	var cambios: Array = []
 	var llegan := {}
@@ -172,8 +177,12 @@ func avanzar() -> void:
 const NADA := Vector2i(-999, -999)
 var _viajes := {}            # Casilla -> A DÓNDE VA EN ESTE PASO (SOLO LAS QUE SE MUEVEN)
 var _montada: Casilla = null # LA PLATAFORMA QUE LLEVA AL CUBO AHORA MISMO
+var _tw: Tween               # EL VIAJE EN CURSO
 
 func _cambiar(cambios: Array) -> void:
+	for c in cambios:
+		if not is_instance_valid(c[2]):
+			return
 	for c in cambios:
 		if j.casillas.get(c[0]) == c[2]:
 			j.casillas.erase(c[0])
