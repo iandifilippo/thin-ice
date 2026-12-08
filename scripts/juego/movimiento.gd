@@ -25,21 +25,14 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 		if j.estado == "jugando" and j.imanes.pared == Vector2i.ZERO:
 			_al_quedar_quieto(Vector2i(b.bx, b.bz))
 		return
-	if j.des.colgado:
-		await j.des.mover_colgado(dir)
-		return
 	var sig := Bloque.siguiente(b.bx, b.bz, b.o, dir, b.largo)
 	var nuevas := Bloque.celdas_de(sig[0], sig[1], sig[2], b.largo)
 	# EL CUBO OSCURO Y LOS TÚNELES (SI NO ES MINI) TAMBIÉN TAPAN
 	if nuevas.any(j.des.tapa):
 		_topar(dir)
 		return
-	# LAS PAREDES (Y LAS PUERTAS DE OTRO COLOR) NO DEJAN PASAR: SOLO UN TOPE. CON AGARRE, SE CUELGA DE ELLAS
+	# LAS PAREDES (Y LAS PUERTAS DE OTRO COLOR) NO DEJAN PASAR: SOLO UN TOPE
 	if nuevas.any(j.mec.tapa):
-		if not auto and j.des.puede_colgar(nuevas[0]):
-			contar()
-			await j.des.colgar(dir, nuevas[0])
-			return
 		_topar(dir)
 		return
 	var cae := not nuevas.all(j.firme)
@@ -53,12 +46,8 @@ func mover_bloque(dir: Vector2i, auto := false) -> void:
 				h_nueva = 99
 			else:
 				h_nueva = maxi(h_nueva, j.casillas[c].altura)
-	# EL MINI TREPA CUALQUIER ALTO; EL NORMAL, CON AGARRE, SE CUELGA DEL COSTADO DE LA COLUMNA
+	# MÁS DE UN ESCALÓN: NO SUBE (SOLO UN TOPE)
 	if h_nueva > int(b.altura) + 1 and not (b.es_mini() and h_nueva != 99):
-		if not auto and j.des.puede_colgar(nuevas[0]):
-			contar()
-			await j.des.colgar(dir, nuevas[0])
-			return
 		_topar(dir)
 		return
 

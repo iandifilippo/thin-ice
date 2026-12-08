@@ -78,7 +78,7 @@ func _cubo_encima() -> bool:
 # CUBO OSCURO VA A PISAR UN INTERRUPTOR (ESE CAMBIA PUENTES EN CUALQUIER PARTE)
 func _lejos() -> bool:
 	var b := j.bloque
-	if j.des.colgado or j.partido or b.largo != 1:
+	if j.partido or b.largo != 1:
 		return false
 	var c := Vector2i(b.bx, b.bz)
 	var cerca := func(p: Vector2i) -> bool: return absi(p.x - c.x) <= 2 and absi(p.y - c.y) <= 2
@@ -93,7 +93,7 @@ func _lejos() -> bool:
 			return false
 	return true
 
-# TODAS AVANZAN UNA CASILLA. SI EL CUBO ESTÁ ENCIMA (O COLGADO DE UNA), SE LO LLEVAN. LOS CUBOS OSCUROS RUEDAN A LA PAR.
+# TODAS AVANZAN UNA CASILLA. SI EL CUBO ESTÁ ENCIMA, SE LO LLEVAN. LOS CUBOS OSCUROS RUEDAN A LA PAR.
 # LA CASILLA LÓGICA DE CADA PLATAFORMA CAMBIA A MITAD DEL VIAJE (CUANDO YA ESTÁ MÁS CERCA DE LA OTRA): ASÍ, SI LA VES
 # DEBAJO DE LA CASILLA, PUEDES SUBIRTE AUNQUE ESTÉ ANDANDO (EL CUBO SE MONTA Y SIGUE CON ELLA)
 func avanzar() -> void:
@@ -102,7 +102,6 @@ func avanzar() -> void:
 	tic += 1
 	var bloque := j.bloque
 	var encima := Vector2i(bloque.bx, bloque.bz)
-	var colgado_a := NADA
 	var lleva: Casilla = null
 	en_camino = true
 	_viajes.clear()
@@ -131,13 +130,7 @@ func avanzar() -> void:
 		# VELOCIDAD PAREJA (LINEAL): EMPALMA CON EL PASO SIGUIENTE COMO SI NUNCA PARARA
 		var destino := Vector3(ahora.x + 0.5, placa.position.y, ahora.y + 0.5)
 		tw.tween_property(placa, "position", destino, VIAJE)
-		if j.des.lleva(i):
-			# COLGADO DE ESTA PLATAFORMA: VA CON ELLA
-			colgado_a = encima + (ahora - antes)
-			j.ocupado = true
-			llevando = true
-			tw.tween_property(bloque, "position", bloque.position + Vector3(ahora.x - antes.x, 0, ahora.y - antes.y), VIAJE)
-		elif not j.des.colgado and not j.partido and bloque.largo == 1 and antes == encima and not bloque.moviendo:
+		if not j.partido and bloque.largo == 1 and antes == encima and not bloque.moviendo:
 			lleva = placa
 	if hay:
 		tw.tween_callback(_cambiar.bind(cambios)).set_delay(VIAJE * 0.5)
@@ -145,8 +138,6 @@ func avanzar() -> void:
 	var yo := encima
 	if lleva != null:
 		yo = _viajes[lleva]
-	elif colgado_a != NADA:
-		yo = colgado_a
 	j.des.paso_oscuro(yo, llegan, se_van)
 	if lleva != null:
 		j.ocupado = true
@@ -162,9 +153,6 @@ func avanzar() -> void:
 		bloque.colocar(fin.x, fin.y, "S")
 		if lleva != null:
 			j.ocupado = false
-	if colgado_a != NADA:
-		j.des.al_llevarlo(colgado_a)
-		j.ocupado = false
 	llevando = false
 	_viajes.clear()
 	# ESPERA A QUE LOS CUBOS OSCUROS TERMINEN SU VUELTA (DURA LO MISMO)

@@ -105,12 +105,12 @@ static func rango_de(estrellas: int, volteos: int, par: int, tiempo: float, caid
 
 const COLOR_RANGO := {"S+": Color(1.0, 0.85, 0.3), "S": Color(1.0, 0.75, 0.4), "A": Color(0.55, 0.95, 0.85), "B": Color(0.5, 0.75, 1.0), "C": Color(0.7, 0.75, 0.85)}
 
-func mostrar(cuantas: int, volteos := 0, tiempo := 0.0, marca := {}, record := false, par := 0, caidas := 0, esperas := 0, colgado := 0.0) -> void:
+func mostrar(cuantas: int, volteos := 0, tiempo := 0.0, marca := {}, record := false, par := 0, caidas := 0, esperas := 0) -> void:
 	visible = true
 	_botones.modulate.a = 0.0
 	_rango.text = ""
 	_rango_texto.text = ""
-	var letra := rango_de(cuantas, volteos, maxi(par, 1), maxf(tiempo - colgado, 0.0), caidas, esperas)
+	var letra := rango_de(cuantas, volteos, maxi(par, 1), tiempo, caidas, esperas)
 	_detalle.text = Idioma.t("resumen") % [volteos, int(tiempo) / 60, int(tiempo) % 60]
 	_marca.text = ""
 	if record:

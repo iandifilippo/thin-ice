@@ -2,10 +2,7 @@ class_name Destrezas
 extends RefCounted
 
 # LAS MECÁNICAS DE EDGE EN CUMBRES (LAS MISMAS REGLAS QUE EL BUSCADOR DE NIVELES):
-#   COLGARSE ("agarre"): CONTRA UNA PARED O UNA COLUMNA DOS O MÁS ESCALONES MÁS ALTA (O UNA PLATAFORMA ALTA)
-#     EL CUBO SE QUEDA AGARRADO DE SU COSTADO. COLGADO NO NECESITA PISO; SI ES UNA PLATAFORMA, LO LLEVA.
-#     HACIA LA PARED NO HACE NADA; CUALQUIER OTRA FLECHA LO SUELTA SOBRE LO QUE HAYA DEBAJO (SI NO HAY, CAE).
-#     SI AL LLEVARLO CHOCA CON UNA COLUMNA, SE SUELTA Y CAE
+#   (EL AGARRE —COLGARSE DE LAS COLUMNAS— SE QUITÓ DEL JUEGO: PRD 7.1)
 #   Q QUEBRADIZA: AGUANTA, PERO CUANDO EL CUBO SE BAJA, SE CAE
 #   J EMPUJADOR: AL LLEGAR ENCIMA EL CUBO RUEDA SOLO UNA CASILLA HACIA "empujes"[celda] (PUEDE ENCADENARSE)
 #   V ENCOGE (MINI): SUBE PAREDES DE CUALQUIER ALTO Y ENTRA EN LOS TÚNELES L, PERO NO PESA PARA LOS INTERRUPTORES.
@@ -13,10 +10,6 @@ extends RefCounted
 #   CUBO OSCURO ("oscuro"): AVANZA POR SU RUTA CON LAS PLATAFORMAS, TAPA EL PASO Y PISA INTERRUPTORES
 
 var j: Juego
-var colgado := false
-var col_dir := Vector2i.ZERO
-var col_movil := -1           # ÍNDICE EN plataformas.lista; -1 = COLUMNA O PARED FIJA
-var col_altura := 0.0
 var oscuros: Array[CuboOscuro] = []
 var _rutas: Array = []
 var _gs: Array[int] = []
@@ -25,8 +18,6 @@ func _init(juego: Juego) -> void:
 	j = juego
 
 func preparar(datos: Dictionary) -> void:
-	colgado = false
-	col_movil = -1
 	# UNO ("oscuro") O VARIOS ("oscuros") CUBOS OSCUROS. VIVEN EN EL TABLERO: AL ARMAR OTRO NIVEL SE BORRAN CON ÉL
 	_rutas = datos.get("oscuros", [])
 	if _rutas.is_empty() and datos.has("oscuro"):
@@ -65,76 +56,6 @@ func tapa(c: Vector2i) -> bool:
 	if oscuro_en(c):
 		return true
 	return _tipo(c) == "L" and not j.bloque.es_mini()
-
-# ---------- COLGARSE ----------
-
-func puede_colgar(c: Vector2i) -> bool:
-	if not j.datos.get("agarre", false) or j.bloque.es_mini() or not j.casillas.has(c):
-		return false
-	var k: Casilla = j.casillas[c]
-	if k.tipo == "P":
-		return true
-	return k.sostiene() and float(k.altura) >= j.bloque.altura + 2.0
-
-func colgar(dir: Vector2i, c: Vector2i) -> void:
-	colgado = true
-	col_dir = dir
-	col_altura = j.bloque.altura
-	col_movil = -1
-	for i in j.plataformas.lista.size():
-		if j.plataformas.lista[i]["casilla"] == j.casillas[c]:
-			col_movil = i
-	j.sonidos.tocar("interruptor", 1.3)
-	j.camara.sacudir(0.015)
-	await j.bloque.agarrar(dir)
-
-# COLGADO: HACIA LA PARED NO HACE NADA; CUALQUIER OTRA FLECHA LO SUELTA
-func mover_colgado(dir: Vector2i) -> void:
-	if dir == col_dir:
-		j.camara.sacudir(0.015)
-		j.sonidos.tocar("golpe", 0.6)
-		return
-	var b := j.bloque
-	var p := Vector2i(b.bx, b.bz)
-	colgado = false
-	b.soltar_agarre()
-	j.movimiento.contar()
-	if j.firme(p) and float(j.casillas[p].altura) <= col_altura:
-		# CAE SOBRE LO QUE HAY DEBAJO (PUEDE ESTAR MÁS ABAJO) Y CUENTA COMO HABER LLEGADO AHÍ
-		var h := float(j.casillas[p].altura)
-		var antes := b.position.y
-		b.altura = h
-		b.colocar(p.x, p.y, "S")
-		var abajo := b.position.y
-		b.position.y = antes
-		b.moviendo = true
-		await b._caer_hasta(abajo, 0.5)
-		b.moviendo = false
-		j.caidas.al_aterrizar(maxf(antes - abajo, 0.3))
-		await j.movimiento.asentar(p)
-	else:
-		j.estado = "caido"
-		b.caer_recto(Vector3.ZERO, 0.0)
-
-# UNA PLATAFORMA SE MUEVE: SI ES LA QUE TIENE AGARRADA, SE LO LLEVA
-func lleva(i: int) -> bool:
-	return colgado and col_movil == i
-
-func al_llevarlo(nueva: Vector2i) -> void:
-	j.bloque.llevar_a(nueva)
-	if not j.casillas.has(nueva):
-		return
-	var k: Casilla = j.casillas[nueva]
-	var es_plataforma := false
-	for m in j.plataformas.lista:
-		if m["casilla"] == k:
-			es_plataforma = true
-	# CHOCA CON UNA COLUMNA MÁS ALTA QUE ÉL: SE SUELTA Y CAE
-	if not es_plataforma and not k.roto and (k.tipo == "P" or float(k.altura) > col_altura):
-		colgado = false
-		j.estado = "caido"
-		j.sonidos.tocar("golpe", 0.7)
-		j.bloque.caer_recto(Vector3.ZERO, 0.0)
 
 # ---------- AL LLEGAR A UNA CASILLA: TAMAÑO Y EMPUJADORES ----------
 # DEVUELVE true SI LO EMPUJARON (EL EMPUJE YA TERMINÓ TODO LO QUE PASA DESPUÉS)
@@ -215,7 +136,7 @@ func paso_oscuro(yo: Vector2i, llegan := {}, se_van := {}) -> void:
 func revisar_piso() -> void:
 	var b := j.bloque
 	var p := Vector2i(b.bx, b.bz)
-	if j.estado == "jugando" and not colgado and not b.moviendo and not j.firme(p):
+	if j.estado == "jugando" and not b.moviendo and not j.firme(p):
 		j.estado = "caido"
 		b.caer_recto(Vector3.ZERO, 0.0)
 
@@ -232,7 +153,7 @@ func al_pisar_quebradiza(c: Vector2i) -> void:
 	if j.intento != intento or j.estado != "jugando" or k.roto:
 		return
 	var b := j.bloque
-	if Vector2i(b.bx, b.bz) == c and not b.moviendo and not colgado:
+	if Vector2i(b.bx, b.bz) == c and not b.moviendo:
 		k.golpes = k.capacidad()
 		k.al_salir()
 		Efectos.pedazos(j.tablero, k.global_position)

@@ -59,7 +59,6 @@ func colocar(x: int, z: int, ori: String) -> void:
 	_avisado = false
 	if _grabado0 >= 0.0:
 		_brillar(false)
-	soltar_agarre()
 	_forma(1.0)
 	transform = transform_de(x, z, ori, largo)
 	position.y += altura - _bajada_mini()
@@ -373,7 +372,6 @@ const SUELTA := 1.0             # AL VOLCARSE SOBRE EL BORDE, A ESTE ÁNGULO SE 
 func caer_limpio(dir: Vector2i, inclinar := true, pivote := Vector3.INF) -> void:
 	_cortar_entrada()
 	despegar()
-	soltar_agarre()
 	moviendo = true
 	_mojado = false
 	_brillar(true)
@@ -544,42 +542,6 @@ func _saltar(dir: Vector2i, nuevo: Array, nueva_altura: float) -> void:
 	await tw.finished
 	altura = nueva_altura
 	colocar(nuevo[0], nuevo[1], "S")
-
-# ---------- COLGADO (AGARRE, COMO EL "EDGE TIME") ----------
-# EL CUBO SE SUBE UN POCO POR EL COSTADO DE LA COLUMNA Y SE QUEDA AGARRADO, CON UNA PLACA DE LUZ EN LA CARA QUE TOCA
-var _agarre: MeshInstance3D
-
-func agarrar(hacia: Vector2i) -> void:
-	_cortar_entrada()
-	moviendo = true
-	if _agarre == null:
-		_agarre = MeshInstance3D.new()
-		var placa := BoxMesh.new()
-		placa.size = Vector3(1.06, 1.06, 0.03)
-		_agarre.mesh = placa
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = Color(0.45, 0.95, 1.0, 0.8)
-		_agarre.material_override = mat
-		_agarre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_agarre)
-	var n := Vector3(hacia.x, 0, hacia.y)
-	_agarre.transform = Transform3D(Basis.looking_at(-n, Vector3.UP), n * 0.51)
-	_agarre.visible = true
-	var tw := create_tween()
-	tw.tween_property(self, "position", position + Vector3(0, 0.22, 0) + n * 0.03, duracion * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await tw.finished
-	moviendo = false
-
-func soltar_agarre() -> void:
-	if _agarre:
-		_agarre.visible = false
-
-# COLGADO, LO LLEVA UNA PLATAFORMA: SOLO CAMBIA DE CASILLA, SIN TOCAR LA POSICIÓN QUE YA MOVIÓ EL TWEEN
-func llevar_a(c: Vector2i) -> void:
-	bx = c.x
-	bz = c.y
 
 # CUMBRES: EL GRABADO DEL CUBO DA LA VUELTA AL ARCOÍRIS, COMO EL CUBO DE EDGE
 var _arco: Tween
