@@ -23,6 +23,7 @@ var caidas: Caidas
 var armado: Armado
 var imanes: Imanes
 var des: Destrezas
+var pres: Presentacion        # LAS PAUSAS QUE ENSEÑAN LA PRIMERA VEZ (juego/presentacion.gd)
 
 var datos: Dictionary
 var casillas := {}            # Vector2i -> Casilla
@@ -64,6 +65,7 @@ func _init() -> void:
 	armado = Armado.new(self)
 	imanes = Imanes.new(self)
 	des = Destrezas.new(self)
+	pres = Presentacion.new(self)
 
 func _ready() -> void:
 	pausa = Pausa.new()
@@ -141,6 +143,7 @@ func cargar_nivel() -> void:
 	bloque.escala = 1.0
 	bloque.colocar(inicio.x, inicio.y, "S")
 	des.preparar(datos)
+	pres.preparar()
 	var ola := armado.duracion_ola(datos)
 	_poner_camara()
 	# LA CÁMARA YA ESTÁ PUESTA: EL BLOQUE CAE DESDE JUSTO ARRIBA DEL BORDE DE LA PANTALLA
@@ -263,7 +266,8 @@ func _process(delta: float) -> void:
 		tiempo += delta   # AL CAERSE O GANAR EL RELOJ SE DETIENE
 		if des.colgado:
 			tiempo_colgado += delta
-		controles.cada_frame(delta)
+		if not pres.activa:
+			controles.cada_frame(delta)
 		plataformas.cada_frame(delta)
 	quieto += delta
 	if datos.get("sin_caida", false) and volteos == 0 and quieto > 4.0 and not ayuda_puesta:
@@ -282,6 +286,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if codigo == KEY_NONE:
 		return
 	quieto = 0.0
+	# EN UNA PAUSA DE LA PRESENTACIÓN: LA TECLA LA CIERRA (Y SI ES LA FLECHA QUE PIDE, TAMBIÉN MUEVE)
+	if pres.activa and pres.tecla(codigo):
+		return
 	var es_flecha := Controles.TECLAS_DIR.has(codigo)
 	# MIENTRAS EL BLOQUE APARECE CAYENDO, LA FLECHA SE GUARDA: SALE APENAS TOCA EL SUELO (SE EMPIEZA A JUGAR AL TOQUE)
 	if bloque.apareciendo and es_flecha:

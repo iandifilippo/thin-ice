@@ -3,10 +3,10 @@ extends RefCounted
 
 # OPCIONES QUE EL JUGADOR CAMBIA EN AJUSTES. SE GUARDAN EN user://ajustes.cfg
 # (EL MISMO ARCHIVO DEL VOLUMEN, EL IDIOMA Y LA PANTALLA).
-# LAS DE SÍ O NO: sacudida, camara_lenta, nieve. LA CALIDAD TIENE TRES VALORES: auto, alta, baja
+# LAS DE SÍ O NO: sacudida, camara_lenta, nieve, presentacion (LAS PAUSAS QUE ENSEÑAN, juego/presentacion.gd). LA CALIDAD TIENE TRES VALORES: auto, alta, baja
 
 const RUTA := "user://ajustes.cfg"
-const POR_DEFECTO := {"sacudida": true, "camara_lenta": true, "nieve": true}
+const POR_DEFECTO := {"sacudida": true, "camara_lenta": true, "nieve": true, "presentacion": true}
 const CALIDADES := ["auto", "alta", "baja"]
 
 static var _valores := {}

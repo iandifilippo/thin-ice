@@ -209,6 +209,9 @@ func _al_quedar_quieto(donde: Vector2i) -> void:
 		j.partes.partir(donde)
 	elif not j.datos.get("derretir_todo", false):
 		j.mec.avisar_grietas()
+	# ¿ALGO NUEVO AL LADO? (LA PRESENTACIÓN SE ENCARGA; NO SE ESPERA: EL BLOQUE YA QUEDA LIBRE)
+	if j.estado == "jugando":
+		j.pres.revisar()
 
 func _no_entra() -> void:
 	j.sonidos.tocar("golpe", 0.5)
