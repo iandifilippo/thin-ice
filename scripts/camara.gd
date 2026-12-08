@@ -42,7 +42,6 @@ func seguir(nodo: Node3D, puntos := PackedVector3Array()) -> void:
 	_puntos = puntos
 	_encuadrar()
 
-var _size_base := 12.0
 func _encuadrar() -> void:
 	_fijo = false
 	size = 12.0
@@ -69,7 +68,6 @@ func _encuadrar() -> void:
 			var mitad := b.x * ((x0 + x1) / 2.0) + b.y * ((y0 + y1) / 2.0 - (y1 - y0) * 0.02)
 			# EL CENTRO SE PONE SOBRE EL PLANO QUE PASA POR EL ORIGEN, A LO LARGO DE LA MIRADA
 			centro = mitad
-	_size_base = size
 	_ubicar()
 
 func _ready() -> void:
@@ -108,16 +106,13 @@ func _ubicar() -> void:
 
 # ZOOM SUAVE HACIA UN PUNTO (DONDE CAYÓ EL BLOQUE, DONDE SE TRABÓ O LA META AL GANAR):
 # LA CÁMARA GIRA A MIRARLO Y SE LE ACERCA. fuerza = 1 ES EL ZOOM DE LA MUERTE; MENOS ES MÁS DISCRETO
-# real = true: VA A SU VELOCIDAD AUNQUE EL JUEGO ESTÉ EN CÁMARA LENTA (LAS PAUSAS DE LA PRESENTACIÓN)
-# centrar: CUÁNTO GIRA HACIA EL PUNTO (1 = LO DEJA AL CENTRO DE LA PANTALLA)
-func asomarse(punto: Vector3, fuerza := 1.0, real := false, centrar := 0.6, dura := 1.4) -> void:
-	var destino := (punto - centro) * centrar * minf(fuerza, 1.0)
+func asomarse(punto: Vector3, fuerza := 1.0) -> void:
+	var destino := (punto - centro) * 0.6 * fuerza
 	if _asomo and _asomo.is_valid():
 		_asomo.kill()
 	_asomo = create_tween().set_parallel()
-	_asomo.set_ignore_time_scale(real)
-	_asomo.tween_property(self, "_mira", destino, dura).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_asomo.tween_property(self, "_acerca", 0.42 * fuerza, dura).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_asomo.tween_property(self, "_mira", destino, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_asomo.tween_property(self, "_acerca", 0.42 * fuerza, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 # LA DISTANCIA MÁS CORTA A LA QUE CABEN LAS CUATRO ESQUINAS (Y EL BLOQUE PARADO)
 func _distancia() -> float:
@@ -147,11 +142,9 @@ func _process(delta: float) -> void:
 			centro = centro.lerp(hacia, 1.0 - exp(-4.0 * delta))
 		var atras := DIRECCION_EDGE.normalized()
 		_base = centro + atras * _distancia_fija
-		# VISTA ORTOGRÁFICA: SE DESLIZA HACIA LO QUE MIRA SIN CAMBIAR EL ÁNGULO, Y ACERCARSE ES ACHICAR LO QUE ABARCA
 		var obj := centro + _mira
-		position = obj + atras * _distancia_fija
+		position = _base.lerp(obj, _acerca)
 		look_at(obj)
-		size = _size_base * lerpf(1.0, 0.45, clampf(_acerca, 0.0, 1.0))
 	elif _mira != _mira_puesta or _acerca != _acerca_puesta:
 		_mira_puesta = _mira
 		_acerca_puesta = _acerca
