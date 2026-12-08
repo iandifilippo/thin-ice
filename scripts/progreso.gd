@@ -48,9 +48,32 @@ static func guardar_marca(pack: String, nivel: int, volteos: int, tiempo: float)
 		_cfg.save(RUTA)
 	return mejoro and not vieja.is_empty()
 
+# NIVELES YA JUGADOS ALGUNA VEZ (PARA LA PRESENTACIÓN DE LA PRIMERA VEZ)
+static func visto(pack: String, nivel: int) -> bool:
+	_cargar()
+	return _cfg.has_section_key(pack + "_vistos", _nombre(pack, nivel))
+
+static func marcar_visto(pack: String, nivel: int) -> void:
+	if visto(pack, nivel):
+		return
+	_cfg.set_value(pack + "_vistos", _nombre(pack, nivel), true)
+	_cfg.save(RUTA)
+
+# COSAS QUE EL JUEGO YA LE PRESENTÓ AL JUGADOR (EMPUJADOR, PLATAFORMA, HIELO...): SE PRESENTAN UNA SOLA VEZ
+static func aprendido(cosa: String) -> bool:
+	_cargar()
+	return bool(_cfg.get_value("aprendido", cosa, false))
+
+static func aprender(cosa: String) -> void:
+	if aprendido(cosa):
+		return
+	_cfg.set_value("aprendido", cosa, true)
+	_cfg.save(RUTA)
+
 # BORRA TODO EL PROGRESO (ESTRELLAS Y MARCAS)
 static func borrar_todo() -> void:
 	_cfg = ConfigFile.new()
+	_cfg.set_value("general", "reinicio", REINICIO)
 	_cfg.save(RUTA)
 
 static func total(pack: String, cantidad: int) -> int:
@@ -59,11 +82,18 @@ static func total(pack: String, cantidad: int) -> int:
 		suma += estrellas(pack, i)
 	return suma
 
+# SUBIR ESTE NÚMERO BORRA EL PROGRESO GUARDADO UNA VEZ (AL ABRIR LA VERSIÓN NUEVA). 1 = REINICIO DEL 8 DE DICIEMBRE
+const REINICIO := 1
+
 static func _cargar() -> void:
 	if _cfg != null:
 		return
 	_cfg = ConfigFile.new()
 	_cfg.load(RUTA)
+	if int(_cfg.get_value("general", "reinicio", 0)) < REINICIO:
+		_cfg = ConfigFile.new()
+		_cfg.set_value("general", "reinicio", REINICIO)
+		_cfg.save(RUTA)
 	_migrar()
 
 # LO GUARDADO CON LOS NOMBRES VIEJOS DE LOS NIVELES PASA A LOS NOMBRES NUEVOS (nombres_viejos.gd).

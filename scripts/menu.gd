@@ -177,8 +177,8 @@ func _pantalla_modos() -> Control:
 			ganadas += Progreso.total(p, n)
 			todas += n * 3
 			niveles += n
-		var tarjeta := _tarjeta(Idioma.t(f["id"]), "★ %d / %d" % [ganadas, todas], ganadas / float(maxi(todas, 1)), color, _elegir_familia.bind(f))
-		var desc := "%s   ·   %d %s   ·   %d %s" % [Idioma.t("desc_" + f["id"]), paquetes.size(), Idioma.t("paquetes_palabra"), niveles, Idioma.t("niveles_palabra")]
+		var tarjeta := _tarjeta(Idioma.t(f["id"]), "★ %s / %s" % [Idioma.num(ganadas), Idioma.num(todas)], ganadas / float(maxi(todas, 1)), color, _elegir_familia.bind(f))
+		var desc := "%s   ·   %d %s   ·   %s %s" % [Idioma.t("desc_" + f["id"]), paquetes.size(), Idioma.t("paquetes_palabra"), Idioma.num(niveles), Idioma.t("niveles_palabra")]
 		tarjeta.mouse_entered.connect(_al_senalar_modo.bind(desc))
 		tarjeta.focus_entered.connect(_al_senalar_modo.bind(desc))
 		rejilla.add_child(tarjeta)
@@ -242,7 +242,7 @@ func _llenar_paquetes(f: Dictionary) -> void:
 		var color: Color = Estilo.COLOR_MODO.get(p, Color.WHITE)
 		var abierto := Familias.abierto(p)
 		var ganadas := Progreso.total(p, lista.size())
-		var linea := "★ %d / %d" % [ganadas, lista.size() * 3] if abierto else "🔒  " + Idioma.t("cerrado")
+		var linea := "★ %s / %s" % [Idioma.num(ganadas), Idioma.num(lista.size() * 3)] if abierto else "🔒  " + Idioma.t("cerrado")
 		var tarjeta := _tarjeta(Idioma.t(p), linea, ganadas / float(maxi(lista.size() * 3, 1)), color, _elegir_modo.bind(p), not abierto)
 		var desc := "%s   ·   %d %s" % [Idioma.t("desc_" + p), lista.size(), Idioma.t("niveles_palabra")]
 		if not abierto:
@@ -442,7 +442,7 @@ func _pantalla_ajustes() -> Control:
 	rejilla.add_child(_boton_pantalla)
 	_pintar_pantalla()
 	# OPCIONES DE SÍ O NO (opciones.gd) Y LA CALIDAD GRÁFICA
-	for nombre in ["sacudida", "camara_lenta", "nieve"]:
+	for nombre in ["sacudida", "camara_lenta", "nieve", "presentacion"]:
 		var b := _boton("", _cambiar_opcion.bind(nombre), Vector2(330, 52), 22)
 		_botones_opcion[nombre] = b
 		rejilla.add_child(b)
@@ -673,7 +673,7 @@ func _crear_lema() -> Control:
 		var cuantos := _lista_de(m).size()
 		ganadas += Progreso.total(m, cuantos)
 		todas += cuantos * 3
-	var est := _texto("★  %d / %d" % [ganadas, todas], 16)
+	var est := _texto("★  %s / %s" % [Idioma.num(ganadas), Idioma.num(todas)], 16)
 	est.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
 	v.add_child(est)
 	return v

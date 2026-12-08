@@ -21,12 +21,12 @@ const LISTA := [
 ]
 # LOS TUTORIALES (DEBAJO DE JUGAR) SE MUESTRAN COMO UN MODO MÁS, PERO NO ESTÁN EN LA LISTA DE MODOS
 const TUTORIAL := {"id": "fam_tutorial", "paquetes": ["tutorial_bloque", "tutorial_cubo", "tutorial_pro"]}
-# QUÉ PAQUETE HAY QUE TERMINAR PARA ABRIR CADA MANÍA (LOS QUE NO ESTÁN AQUÍ VIENEN ABIERTOS)
+# QUÉ PAQUETE HAY QUE TERMINAR PARA ABRIR CADA MANÍA (LOS QUE NO ESTÁN AQUÍ VIENEN ABIERTOS).
+# CLÁSICO Y AVENTURA VIENEN ENTEROS ABIERTOS
 const PIDE_ANTES := {
-	"mania6": "dificil", "mania7": "mania6", "mania8": "mania7", "mania9": "mania8", "mania10": "mania9", "mania12": "mania10",
 	"puentes2": "puentes", "troll": "puentes2", "resbaloso2": "resbaloso", "deshielo2": "deshielo", "deshielo3": "deshielo2",
 	"pintura2": "pintura", "portales2": "portales", "forja2": "forja", "prismas2": "prismas", "cumbres2": "cumbres", "imanes2": "imanes", "archipielago": "imanes",
-	"aventura": "despegue", "expedicion": "despegue", "maestro": "dificil", "travesia": "relampago", "mundial": "dificil", "imposible": "mundial",
+	"travesia": "relampago", "mundial": "dificil", "imposible": "mundial",
 }
 
 static func familias() -> Array:
