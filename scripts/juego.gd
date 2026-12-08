@@ -162,6 +162,8 @@ func cargar_nivel() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await _calentar()
+	# UN MATERIAL DE CADA TIPO QUEDA GUARDADO: SUS SHADERS NO SE BORRAN AL CAMBIAR DE NIVEL (ERAN LOS TIRONES)
+	Calor.retener(self)
 	tablero.process_mode = Node.PROCESS_MODE_INHERIT
 	bloque.process_mode = Node.PROCESS_MODE_INHERIT
 	entrando = ola + 0.5   # EL RELOJ ARRANCA CUANDO EL BLOQUE TOCA EL HIELO
@@ -200,6 +202,7 @@ func _calentar() -> void:
 		Efectos.onda(muestra, foco + e)
 	for i in 3:
 		await get_tree().process_frame
+	Calor.retener(muestra)
 	muestra.queue_free()
 
 # CÁMARA FIJA MIRANDO AL CENTRO DEL TABLERO; EN CUMBRES VA DE LADO, ENCUADRA EL NIVEL Y SIGUE AL CUBO
