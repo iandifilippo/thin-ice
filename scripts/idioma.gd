@@ -60,6 +60,7 @@ const TEXTOS := {
 	"quiebre": ["Breakpoint", "Quiebre"],
 	"rebote": ["Rebound", "Rebote"],
 	"expedicion": ["Expedition", "Expedición"],
+	"volcan": ["Volcano", "Volcán"],
 	"sombra": ["Shadow", "Sombra"],
 	"aventura": ["Adventure Mania", "Aventura Manía"],
 	"cumbres": ["Peaks", "Cumbres"],
@@ -122,6 +123,7 @@ const TEXTOS := {
 	"desc_rebote": ["Arrows that push you, for and against", "Flechas que te empujan, a favor y en contra"],
 	"desc_expedicion": ["Island maps: run, ride and cross to the right", "Mapas de islas: corre, súbete y cruza hacia la derecha"],
 	"desc_sombra": ["One or many dark cubes block you and press switches", "Uno o muchos cubos oscuros te tapan y pisan interruptores"],
+	"desc_volcan": ["Ice islands over a sea of lava", "Islas de hielo sobre un mar de lava"],
 	"desc_aventura": ["Two or three tricks in every level", "Dos o tres trucos en cada nivel"],
 	"desc_fam_cumbres": ["A cube that climbs, and magnets", "Un cubo que trepa, e imanes"],
 	"desc_fam_especial": ["Everything mixed, and the impossible", "Todo mezclado, y lo imposible"],
@@ -388,6 +390,7 @@ const NIVELES_EN := {
 	"Talla única": "One size", "Frío y calor": "Hot and cold", "Temple": "Tempering",
 	"Tres tallas": "Three sizes",
 	# NIVELES DE LOS PAQUETES NUEVOS
+	"Boca del volcán": "Volcano mouth", "Brasa fría": "Cold ember", "Río de fuego": "River of fire", "Ceniza blanca": "White ash", "Escarcha roja": "Red frost", "Chimenea": "Chimney", "Magma quieto": "Still magma", "Isla de vidrio": "Glass island", "Último témpano": "Last floe", "Puente de basalto": "Basalt bridge", "Humo dorado": "Golden smoke", "Cráter": "Crater", "Lengua de lava": "Lava tongue", "Hielo en llamas": "Ice on fire", "Obsidiana": "Obsidian", "Fumarola": "Fumarole", "Corazón ardiente": "Burning heart", "Erupción": "Eruption", "Fin del deshielo": "End of the thaw",
 	
 	
 	
