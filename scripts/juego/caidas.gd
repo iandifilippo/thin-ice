@@ -33,7 +33,10 @@ func _polvo() -> void:
 func al_tocar_agua(donde: Vector3) -> void:
 	if j.estado != "caido":
 		return
-	Efectos.salpicadura(j.tablero, donde)   # DENTRO DEL TABLERO: AL REINICIAR SE BORRA
+	if Ambiente.es_lava():
+		Efectos.salpicadura_lava(j.tablero, donde)
+	else:
+		Efectos.salpicadura(j.tablero, donde)   # DENTRO DEL TABLERO: AL REINICIAR SE BORRA
 	j.sonidos.tocar("salpicadura", randf_range(0.95, 1.05))
 	j.camara.sacudir(0.03)
 	# LA CÁMARA SE QUEDA QUIETA (SIN ACERCARSE NI INCLINARSE); DOS ONDAS MÁS EN EL AGUA
