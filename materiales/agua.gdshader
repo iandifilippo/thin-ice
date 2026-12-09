@@ -17,6 +17,7 @@ uniform float distancia_detalle = 30.0;  // MÁS LEJOS DE ESTO EL DETALLE SE DES
 uniform vec3 color_aurora : source_color = vec3(0.2, 1.0, 0.6);   // EL REFLEJO DE LA AURORA (LO PONE ambiente.gd)
 uniform vec3 color_aurora_alto : source_color = vec3(0.5, 0.3, 1.0);
 uniform float fuerza_aurora = 0.0;
+uniform float brillo_propio = 0.0;       // LAVA: LA SUPERFICIE BRILLA SOLA (EN EL AGUA ES 0)
 
 varying vec3 pos_mundo;
 
@@ -83,4 +84,23 @@ void fragment() {
 	ROUGHNESS = 0.32;   // AGUA CALMADA PERO NO UN ESPEJO: ASÍ LA LUZ NO HACE MANCHAS BLANCAS
 	METALLIC = 0.0;
 	SPECULAR = 0.3;
+
+	// LAVA: COSTRA OSCURA CON VENAS Y POZOS QUE BRILLAN Y LATEN, MOVIÉNDOSE DESPACIO
+	if (brillo_propio > 0.0) {
+		vec2 q = pos_mundo.xz * 0.32;
+		float n = ruido_suave(q + vec2(TIME * 0.05, TIME * 0.03)) * 0.65
+			+ ruido_suave(q * 2.3 - vec2(TIME * 0.07, -TIME * 0.04) + 5.0) * 0.35;
+		float vena = 1.0 - smoothstep(0.0, 0.055, abs(n - 0.5));
+		float pozo = smoothstep(0.6, 0.76, n);
+		float calor = max(vena, pozo);
+		float pulso = 0.8 + 0.2 * sin(TIME * 1.6 + n * 12.0);
+		vec3 costra = vec3(0.03, 0.008, 0.006);
+		vec3 caliente = vec3(1.0, 0.38, 0.05);
+		vec3 blanco = vec3(1.0, 0.82, 0.4);
+		ALBEDO = mix(costra, caliente, calor);
+		EMISSION = (mix(caliente, blanco, vena * 0.55 + pozo * 0.25) * calor * 3.4 * pulso + caliente * 0.06) * brillo_propio * cerca
+			+ caliente * 0.25 * brillo_propio * (1.0 - cerca);
+		ROUGHNESS = 0.85;
+		SPECULAR = 0.1;
+	}
 }

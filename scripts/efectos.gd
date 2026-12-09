@@ -24,6 +24,55 @@ static func salpicadura(padre: Node3D, pos: Vector3) -> void:
 	onda(padre, pos)
 	onda(padre, pos, 0.55, 2.2)
 
+# ---------- LAVA (MUNDO 5) ----------
+
+static var _gota_lava: SphereMesh
+
+static func _malla_gota_lava() -> SphereMesh:
+	if _gota_lava == null:
+		_gota_lava = SphereMesh.new()
+		_gota_lava.radius = 0.09
+		_gota_lava.height = 0.18
+		_gota_lava.radial_segments = 8
+		_gota_lava.rings = 4
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, 0.45, 0.08)
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.4, 0.05)
+		mat.emission_energy_multiplier = 2.4
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_gota_lava.material = mat
+	return _gota_lava
+
+# LAVA QUE SALTA: UN CHORRITO DE GOTAS BRILLANTES QUE SUBE Y CAE DE VUELTA
+static func chorro_lava(padre: Node3D, pos: Vector3, fuerza := 1.0) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = int(10 * fuerza) + 4
+	p.lifetime = 1.3
+	p.explosiveness = 0.9
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.18
+	p.direction = Vector3.UP
+	p.spread = 16.0
+	p.initial_velocity_min = 3.0 * fuerza
+	p.initial_velocity_max = 5.2 * fuerza
+	p.gravity = Vector3(0, -9.0, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.5
+	p.scale_amount_curve = _encoger()
+	p.mesh = _malla_gota_lava()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.position = pos
+	padre.add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+# EL BLOQUE CAE A LA LAVA: SALPICA LAVA EN VEZ DE AGUA
+static func salpicadura_lava(padre: Node3D, pos: Vector3) -> void:
+	chorro_lava(padre, pos, 1.4)
+	chorro_lava(padre, pos + Vector3(0.2, 0, -0.1), 0.8)
+
 static func _gotas(padre: Node3D, pos: Vector3, cantidad: int, vel_min: float, vel_max: float, abertura: float, tam: float) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true

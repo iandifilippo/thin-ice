@@ -56,6 +56,13 @@ const AURORAS := {
 }
 const AURORA_MENU := [Color(0.2, 1.0, 0.6), Color(0.55, 0.3, 1.0), 1.9]
 
+# MUNDO 5 (PRD): EN ESTOS PAQUETES EL AGUA ES LAVA, EL CIELO ARDE, SUBEN BRASAS Y LA LAVA SALTA
+const LAVA := ["volcan"]
+const AURORA_LAVA := [Color(1.0, 0.35, 0.05), Color(0.85, 0.1, 0.15), 0.9]
+
+static func es_lava(pack := "") -> bool:
+	return (pack if pack != "" else Niveles.pack) in LAVA
+
 static var actual: Ambiente   # EL QUE ESTÁ EN PANTALLA (EL MENÚ LE CAMBIA LA NIEVE Y LA CALIDAD EN VIVO)
 
 var _nieve: CPUParticles3D
@@ -64,12 +71,17 @@ var _entorno: Environment
 var _camara: CamaraJuego
 var _luz_borde: DirectionalLight3D
 var _agua: ShaderMaterial
+var _lava := false
+var _juego: Node
+var _proximo_chorro := 0.6
 
 # LA AURORA DE UN MODO ("" = LA DEL MENÚ). SI SE COMPRÓ Y PUSO UN CIELO EN LA TIENDA, MANDA ESE
 static func aurora(pack: String) -> Array:
 	if pack == "editor":
 		pack = "mios"
 	var a: Array = AURORAS.get(pack, AURORA_MENU)
+	if es_lava(pack):
+		return AURORA_LAVA
 	var comprado := Tienda.colores_cielo()
 	if not comprado.is_empty():
 		return [comprado[0], comprado[1], a[2]]
@@ -81,6 +93,8 @@ func refrescar_cielo() -> void:
 
 # PINTA LA AURORA CON ESTOS DOS COLORES ([] = LA DEL MODO). LA TIENDA LO USA PARA MOSTRAR UN CIELO ANTES DE COMPRARLO
 func mostrar_cielo(colores: Array) -> void:
+	if _lava:
+		return   # EN LA LAVA EL CIELO SIEMPRE ARDE
 	var base: Array = AURORAS.get(Niveles.pack, AURORA_MENU) if _camara else AURORA_MENU
 	var a := base if colores.is_empty() else [colores[0], colores[1], base[2]]
 	if _entorno:
@@ -100,11 +114,17 @@ func _ready() -> void:
 		agua = (malla.mesh as PlaneMesh).material as ShaderMaterial
 	var a := aurora(Niveles.pack if _camara else "")
 	_agua = agua
+	_lava = _camara != null and es_lava()
+	_juego = padre
 	if mundo and mundo.environment:
 		_entorno = mundo.environment
 		preparar_entorno(mundo.environment, a)
+		if _lava:
+			preparar_entorno_lava(mundo.environment)
 	if agua:
 		preparar_agua(agua, a)
+		if _lava:
+			preparar_lava(agua)
 	if luz:
 		# LA LUZ DE LA ESCENA SOLO ALUMBRA EL AGUA (CAPA 1): UN REFLEJO FRÍO DE LUNA
 		luz.light_cull_mask = 1
@@ -119,8 +139,25 @@ func _ready() -> void:
 	refrescar_opciones()
 	get_viewport().size_changed.connect(func() -> void: Opciones.aplicar(get_viewport()))
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_seguir()
+	if _lava:
+		_saltar_lava(delta)
+
+# CADA TANTO LA LAVA SALTA EN ALGÚN LUGAR CERCA DE LA CÁMARA (NUNCA DEBAJO DE UNA CASILLA)
+func _saltar_lava(delta: float) -> void:
+	_proximo_chorro -= delta
+	if _proximo_chorro > 0.0 or _camara == null:
+		return
+	_proximo_chorro = randf_range(0.35, 0.9)
+	var casillas: Dictionary = _juego.get("casillas") if _juego else {}
+	for intento in 6:
+		var p := _camara.centro + Vector3(randf_range(-10.0, 10.0), 0.0, randf_range(-7.0, 7.0))
+		var c := Vector2i(floori(p.x), floori(p.z))
+		if casillas.has(c) or casillas.has(c + Vector2i(1, 0)) or casillas.has(c + Vector2i(0, 1)):
+			continue
+		Efectos.chorro_lava(self, Vector3(p.x, Caida.AGUA + 0.05, p.z), randf_range(0.7, 1.25))
+		return
 
 func _exit_tree() -> void:
 	if actual == self:
@@ -148,6 +185,7 @@ static func preparar_entorno(e: Environment, a: Array) -> void:
 		cielo.set_shader_parameter("fuerza_aurora", a[2])
 		cielo.set_shader_parameter("color_arriba", Color(0.008, 0.016, 0.04))
 		cielo.set_shader_parameter("color_horizonte", Color(0.02, 0.07, 0.11).lerp(a[0], 0.06))
+		cielo.set_shader_parameter("cantidad_estrellas", 0.9975)   # LA LAVA LA CAMBIA Y EL RECURSO SE COMPARTE
 		e.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 		e.sky.radiance_size = Sky.RADIANCE_SIZE_64   # EL ACERO DEL BLOQUE REFLEJA EL CIELO
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -172,6 +210,34 @@ static func preparar_entorno(e: Environment, a: Array) -> void:
 	e.adjustment_contrast = 1.06
 	e.adjustment_saturation = 1.08
 
+# ---------- LAVA ----------
+
+static func preparar_entorno_lava(e: Environment) -> void:
+	var cielo := e.sky.sky_material as ShaderMaterial if e.sky else null
+	if cielo:
+		cielo.set_shader_parameter("color_arriba", Color(0.035, 0.006, 0.004))
+		cielo.set_shader_parameter("color_horizonte", Color(0.32, 0.06, 0.02))
+		cielo.set_shader_parameter("cantidad_estrellas", 0.9993)
+	e.ambient_light_color = Color(0.75, 0.45, 0.38)
+	e.ambient_light_energy = 0.6
+	e.fog_light_color = Color(0.14, 0.025, 0.012)
+	e.fog_density = 0.004
+	e.glow_intensity = 0.9
+	e.glow_hdr_threshold = 0.9
+
+static func preparar_lava(agua: ShaderMaterial) -> void:
+	agua.set_shader_parameter("color_profundo", Color(0.16, 0.012, 0.0))
+	agua.set_shader_parameter("color_claro", Color(0.95, 0.24, 0.02))
+	agua.set_shader_parameter("color_luz", Color(1.0, 0.62, 0.15))
+	agua.set_shader_parameter("color_cielo", Color(0.35, 0.05, 0.0))
+	agua.set_shader_parameter("mezcla_cielo", 0.25)
+	agua.set_shader_parameter("fuerza_entramado", 1.5)
+	agua.set_shader_parameter("fuerza_destellos", 1.1)
+	agua.set_shader_parameter("velocidad", 0.14)
+	agua.set_shader_parameter("altura_ola", 0.07)
+	agua.set_shader_parameter("fuerza_aurora", 0.0)
+	agua.set_shader_parameter("brillo_propio", 0.85)
+
 static func preparar_agua(agua: ShaderMaterial, a: Array) -> void:
 	agua.set_shader_parameter("color_profundo", Color(0.005, 0.02, 0.04))
 	agua.set_shader_parameter("color_claro", Color(0.02, 0.08, 0.12))
@@ -183,6 +249,10 @@ static func preparar_agua(agua: ShaderMaterial, a: Array) -> void:
 	agua.set_shader_parameter("color_aurora", a[0])
 	agua.set_shader_parameter("color_aurora_alto", a[1])
 	agua.set_shader_parameter("fuerza_aurora", 0.22 * float(a[2]))
+	# EL MATERIAL SE COMPARTE ENTRE PARTIDAS: SE DESHACE LO QUE DEJÓ LA LAVA
+	agua.set_shader_parameter("velocidad", 0.3)
+	agua.set_shader_parameter("altura_ola", 0.03)
+	agua.set_shader_parameter("brillo_propio", 0.0)
 
 # ---------- LUZ DEL TABLERO ----------
 
@@ -209,11 +279,19 @@ func _crear_luces_tablero(a: Array) -> void:
 	add_child(relleno)
 	relleno.basis = Basis.looking_at(-Vector3(0.6, 0.4, 0.7).normalized(), Vector3.UP)
 	_luz_borde = DirectionalLight3D.new()
-	_luz_borde.light_color = (a[0] as Color).lerp(Color.WHITE, 0.35)
+	_luz_borde.light_color = Color(1.0, 0.45, 0.15) if _lava else (a[0] as Color).lerp(Color.WHITE, 0.35)
 	_luz_borde.light_energy = 0.55
 	_luz_borde.light_cull_mask = Casilla.CAPA_TABLERO
 	add_child(_luz_borde)
 	_luz_borde.basis = Basis.looking_at(-Vector3(0.1, 0.35, -1.0).normalized(), Vector3.UP)
+	if _lava:
+		# LA LAVA ALUMBRA EL HIELO DESDE ABAJO, NARANJA
+		var abajo := DirectionalLight3D.new()
+		abajo.light_color = Color(1.0, 0.42, 0.12)
+		abajo.light_energy = 0.9
+		abajo.light_cull_mask = Casilla.CAPA_TABLERO
+		add_child(abajo)
+		abajo.basis = Basis.looking_at(-Vector3(0.25, -1.0, 0.35).normalized(), Vector3.UP)
 
 # ---------- NIEVE ----------
 
@@ -221,7 +299,7 @@ func _crear_nieve() -> void:
 	# COPO REDONDO Y BLANDO: LA MISMA MOTA REDONDA DEL POLVO Y EL ROCÍO (efectos.gd)
 	var cuadro := QuadMesh.new()
 	cuadro.size = Vector2(0.09, 0.09)
-	cuadro.material = Efectos.material_mota(Color(0.85, 0.92, 1.0, 0.55))
+	cuadro.material = Efectos.material_mota(Color(1.0, 0.55, 0.18, 0.9) if _lava else Color(0.85, 0.92, 1.0, 0.55))
 
 	_nieve = CPUParticles3D.new()
 	_nieve.amount = cantidad
@@ -237,6 +315,14 @@ func _crear_nieve() -> void:
 	_nieve.gravity = Vector3(0.12, -0.05, 0.05)   # UNA BRISA LEVE
 	_nieve.scale_amount_min = 0.5
 	_nieve.scale_amount_max = 1.3
+	if _lava:
+		# BRASAS: SALEN DE LA LAVA Y SUBEN DESPACIO, MECIÉNDOSE
+		_nieve.direction = Vector3(0.05, 1.0, 0.0)
+		_nieve.initial_velocity_min = 0.4
+		_nieve.initial_velocity_max = 1.1
+		_nieve.gravity = Vector3(0.15, 0.12, 0.05)
+		_nieve.lifetime = 9.0
+		_nieve.preprocess = 9.0
 	_nieve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_nieve.mesh = cuadro
 	add_child(_nieve)
@@ -249,4 +335,4 @@ func _seguir() -> void:
 		return
 	if _camara == null or _nieve == null:
 		return
-	_nieve.global_position = _camara.centro + Vector3(0, altura, 0)
+	_nieve.global_position = _camara.centro + Vector3(0, Caida.AGUA + 0.3 if _lava else altura, 0)
