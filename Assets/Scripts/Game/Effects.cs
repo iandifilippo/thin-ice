@@ -26,17 +26,22 @@ namespace ThinIce
         public static void Splash(Transform parent, Vector3 pos)
         {
             if (Off) return;
-            Drops(parent, pos, 36, 3.5f, 5.5f, 14f, 1f);
-            Drops(parent, pos, 22, 1.5f, 2.8f, 65f, 0.7f);
+            // A TALL CROWN, A SKIRT OF DROPS, A MIST AND RIPPLES THAT KEEP SPREADING AFTER IT SINKS
+            Drops(parent, pos, 70, 5.5f, 8.5f, 12f, 1.35f);
+            Drops(parent, pos, 50, 2.2f, 4.2f, 60f, 0.95f);
+            Drops(parent, pos, 30, 1.2f, 2.2f, 85f, 0.6f);
             Spray(parent, pos);
-            Ring(parent, pos);
-            Ring(parent, pos, 0.55f, 2.2f);
+            Spray(parent, pos);
+            // THE RIPPLES FADE OUT BEFORE THE LEVEL COMES BACK (THE RETRY IS ABOUT A SECOND LATER)
+            Ring(parent, pos, 0f, 3.2f, 0.8f);
+            Ring(parent, pos, 0.12f, 4.2f, 0.9f, new Color(0.9f, 0.97f, 1f, 0.45f));
+            Ring(parent, pos, 0.28f, 5.2f, 0.9f, new Color(0.9f, 0.97f, 1f, 0.25f));
         }
 
         static void Drops(Transform parent, Vector3 pos, int amount, float vmin, float vmax, float spread, float size)
         {
             var p = Particles.Create(parent, pos, "Drops");
-            p.OneShot = true; p.Amount = amount; p.Lifetime = 0.75f; p.Explosiveness = 0.95f;
+            p.OneShot = true; p.Amount = amount; p.Lifetime = 1.1f; p.Explosiveness = 0.95f;
             p.EmissionShape = Particles.Shape.Sphere; p.SphereRadius = 0.25f;
             p.Direction = Vector3.up; p.Spread = spread; p.VelocityMin = vmin; p.VelocityMax = vmax;
             p.Gravity = new Vector3(0, -14f, 0);
@@ -57,32 +62,33 @@ namespace ThinIce
         }
 
         /// <summary>A flat white ring on the water that opens and fades.</summary>
-        public static void Ring(Transform parent, Vector3 pos, float delay = 0f, float to = 3f)
+        public static void Ring(Transform parent, Vector3 pos, float delay = 0f, float to = 3f, float life = 0.8f, Color? tint = null, bool glow = false)
         {
             if (Off) return;
             var go = new GameObject("Ring");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos + new Vector3(0, 0.03f, 0);
             go.transform.localScale = new Vector3(0.4f, 1, 0.4f);
-            var mat = Visuals.Unlit(new Color(0.9f, 0.97f, 1f, 0.8f), 2, false, true, true);
+            var col = tint ?? new Color(0.9f, 0.97f, 1f, 0.8f);
+            var mat = Visuals.Unlit(col, 2, glow, true, true);
             go.AddComponent<MeshFilter>().sharedMesh = MeshKit.Plane(Vector2.one);
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.enabled = delay <= 0f;
-            go.AddComponent<Runner>().StartCoroutine(RingRoutine(go, r, mat, delay, to));
+            go.AddComponent<Runner>().StartCoroutine(RingRoutine(go, r, mat, delay, to, life, col));
         }
 
-        static IEnumerator RingRoutine(GameObject go, MeshRenderer r, Material mat, float delay, float to)
+        static IEnumerator RingRoutine(GameObject go, MeshRenderer r, Material mat, float delay, float to, float life, Color col)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             r.enabled = true;
-            for (float t = 0; t < 0.8f; t += Time.deltaTime)
+            for (float t = 0; t < life; t += Time.deltaTime)
             {
-                float k = t / 0.8f;
+                float k = t / life;
                 float s = Mathf.Lerp(0.4f, to, 1f - Mathf.Pow(1f - k, 3f));
                 go.transform.localScale = new Vector3(s, 1, s);
-                mat.SetColor("_BaseColor", new Color(0.9f, 0.97f, 1f, Mathf.Lerp(0.8f, 0f, k * k)));
+                mat.SetColor("_BaseColor", new Color(col.r, col.g, col.b, Mathf.Lerp(col.a, 0f, k * k)));
                 yield return null;
             }
             Object.Destroy(mat);
@@ -159,6 +165,56 @@ namespace ThinIce
         }
 
         /// <summary>A tiny MonoBehaviour that runs the effect coroutines on the effect itself.</summary>
+        // ---------- PORTALS ----------
+
+        public static readonly Color PortalColor = new(0.72f, 0.45f, 1f, 0.9f);
+
+        /// <summary>The block goes in or comes out of a portal: violet rings and a swirl of sparks rising.</summary>
+        public static void PortalBurst(Vector3 pos)
+        {
+            if (Off) return;
+            Ring(null, pos, 0f, 2.2f, 0.5f, PortalColor, true);
+            Ring(null, pos, 0.1f, 3.2f, 0.7f, new Color(0.9f, 0.75f, 1f, 0.6f), true);
+            var p = Particles.Create(null, pos, "PortalSparks");
+            p.OneShot = true; p.Amount = 40; p.Lifetime = 0.7f; p.Explosiveness = 0.9f;
+            p.EmissionShape = Particles.Shape.Sphere; p.SphereRadius = 0.35f;
+            p.Direction = Vector3.up; p.Spread = 35f; p.VelocityMin = 1.5f; p.VelocityMax = 4f;
+            p.Gravity = new Vector3(0, -2f, 0); p.DampingMin = 1f; p.DampingMax = 2f;
+            p.ScaleMin = 0.6f; p.ScaleMax = 1.4f; p.ScaleCurve = Particles.Shrink;
+            p.Mesh = MoteMesh; p.Material = Visuals.Mote(new Color(0.85f, 0.6f, 1f), true, "fx_portal"); p.Billboard = true;
+        }
+
+        /// <summary>A bright spark that flies in an arc from one portal to the other, leaving a violet streak.</summary>
+        public static IEnumerator PortalArc(Vector3 from, Vector3 to, float time)
+        {
+            if (Off) yield break;
+            var go = new GameObject("PortalArc");
+            go.transform.position = from;
+            var mf = go.AddComponent<MeshFilter>(); mf.sharedMesh = MeshKit.Sphere(0.16f, 0.32f, 10, 6);
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = Visuals.Unlit(new Color(1f, 0.85f, 1f) * 3f, 0, false, false, false, "fx_portal_core");
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var tr = go.AddComponent<TrailRenderer>();
+            tr.time = 0.35f; tr.startWidth = 0.28f; tr.endWidth = 0f;
+            tr.sharedMaterial = Visuals.Unlit(Color.white, 0, true, true, true, "fx_portal_trail");
+            tr.colorGradient = new Gradient
+            {
+                colorKeys = new[] { new GradientColorKey(new Color(1f, 0.8f, 1f), 0f), new GradientColorKey(new Color(0.55f, 0.3f, 1f), 1f) },
+                alphaKeys = new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) },
+            };
+            tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            float lift = 1.2f + 0.25f * Vector3.Distance(from, to);
+            for (float t = 0; t < time; t += Time.deltaTime)
+            {
+                float k = Ease.InOutQuad(t / time);
+                go.transform.position = Vector3.Lerp(from, to, k) + Vector3.up * (4f * lift * k * (1f - k));
+                yield return null;
+            }
+            go.transform.position = to;
+            mr.enabled = false;
+            Object.Destroy(go, tr.time + 0.05f);
+        }
+
         class Runner : MonoBehaviour { }
     }
 }

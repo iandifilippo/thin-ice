@@ -39,7 +39,7 @@ namespace ThinIce
         void Awake()
         {
             cam = GetComponent<Camera>();
-            cam.fieldOfView = 75f;   // GODOT Camera3D DEFAULT
+            cam.fieldOfView = 50f;   // NARROWER THAN GODOT'S 75: THE BOARD EDGES DO NOT STRETCH, IT READS AS A DIORAMA
             cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 400f;
         }
@@ -58,7 +58,8 @@ namespace ThinIce
         {
             target = block;
             cam.orthographic = block != null;
-            if (block == null) return;
+            // BACK TO THE FIXED CAMERA: PLACE IT AGAIN, OR IT KEEPS THE FAR ISOMETRIC DISTANCE OF THE LAST EDGE LEVEL
+            if (block == null) { Place(); return; }
             points = framePoints ?? new List<Vector3>();
             Frame();
         }

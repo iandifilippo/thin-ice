@@ -111,7 +111,7 @@ namespace ThinIce
 
         public static readonly Skin[] List =
         {
-            new() { id = "piel_acero", claro = new Color(0.85f, 0.87f, 0.9f), oscuro = new Color(0.5f, 0.52f, 0.56f) },
+            new() { id = "piel_acero", claro = new Color(0.66f, 0.7f, 0.76f), oscuro = new Color(0.2f, 0.23f, 0.28f) },
             new() { id = "piel_cobre", claro = new Color(1f, 0.72f, 0.52f), oscuro = new Color(0.55f, 0.26f, 0.15f) },
             new() { id = "piel_titanio", claro = new Color(0.72f, 0.78f, 1f), oscuro = new Color(0.2f, 0.22f, 0.42f) },
             new() { id = "piel_oro", claro = new Color(1f, 0.9f, 0.58f), oscuro = new Color(0.66f, 0.46f, 0.12f) },

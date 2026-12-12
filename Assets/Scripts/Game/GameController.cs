@@ -16,6 +16,7 @@ namespace ThinIce
     public class GameController : MonoBehaviour
     {
         public const float WaterY = -5f;            // THE BOARD FLOATS HIGH OVER THE WATER: THE FALL LOOKS LONG (Godot Caida.AGUA)
+        bool quickLoad;                    // RETRYING THE SAME LEVEL: NO FADE, NO WAVE
         const float Wave = 0.02f;          // ENTRY DELAY PER TILE (THE BOARD RISES IN A WAVE)
         const float RepeatDelay = 0.28f;   // HOLDING AN ARROW THIS LONG KEEPS THE BLOCK ROLLING
         const float BufferWindow = 0.15f;  // AN ARROW PRESSED WHILE ROLLING IS KEPT THIS LONG
@@ -99,7 +100,7 @@ namespace ThinIce
             _ = Sfx.Instance;
             MusicBadge.Ensure();
             hud = Hud.Create();
-            hud.Retry += () => { if (!loading && state != PlayState.Menu) StartCoroutine(LoadLevel()); };
+            hud.Retry += () => { if (!loading && state != PlayState.Menu) StartCoroutine(LoadLevel(state != PlayState.Won)); };
             hud.ToMenu += () => { if (!loading) StartCoroutine(LeaveToMenu()); };
             hud.Next += () => { if (state == PlayState.Won && !loading) NextLevel(); };
             menu = Menu.Create(cam.GetComponent<Camera>(), transform);
@@ -186,20 +187,24 @@ namespace ThinIce
             yield return LoadLevel();
         }
 
-        IEnumerator LoadLevel()
+        /// <param name="quick">Trying the same level again (a fall, R): no fade to black and no rising wave; the block
+        /// drops straight back in, so play resumes in about half a second.</param>
+        IEnumerator LoadLevel(bool quick = false)
         {
             if (loading) yield break;
             loading = true;
+            quickLoad = quick;
             if (moveRoutine != null) { StopCoroutine(moveRoutine); moveRoutine = null; }
             if (tickRoutine != null) { StopCoroutine(tickRoutine); tickRoutine = null; }
             if (state == PlayState.Playing || state == PlayState.Won) state = PlayState.Leaving;
-            if (!FastMode) yield return hud.FadeOut();
+            if (!FastMode && !quick) yield return hud.FadeOut();
             StopAllCoroutinesExceptLoad();
             level = LevelDB.Load(pack)[index];
             SetAmbience(pack);
             BuildBoard();
             loading = false;
-            if (!FastMode) yield return hud.FadeIn();
+            if (quick) { hud.Defeat(""); quickLoad = false; }
+            else if (!FastMode) yield return hud.FadeIn();
             else hud.StartCoroutine(hud.FadeIn(0.01f));
         }
 
@@ -228,7 +233,7 @@ namespace ThinIce
                     var t = new GameObject($"Tile {x},{z} {ch}").AddComponent<Tile>();
                     t.transform.SetParent(board, false);
                     t.Configure(ch, cell, level.HeightAt(x, z));
-                    if (!FastMode) t.Enter((x + z) * Wave);
+                    if (!FastMode && !quickLoad) t.Enter((x + z) * Wave);
                     tiles[cell] = t;
                     if (ch == 'I') start = cell;
                     else if (ch == 'M') goal = cell;
@@ -248,6 +253,7 @@ namespace ThinIce
             block.EdgeMode = level.IsEdge;
             block.Solid = IsSolid;
             block.TopOf = c => TileAt(c)?.Height ?? 0f;
+            foreach (var c in cubes) { c.Solid = IsSolid; c.TopOf = block.TopOf; }
             block.transform.localScale = Vector3.one;
             block.Paint("");
             block.Place(start.x, start.y, Orientation.S);
@@ -255,10 +261,11 @@ namespace ThinIce
 
             // FIXED CAMERA LOOKING AT THE BOARD CENTRE; IN CUMBRES IT GOES SIDEWAYS, FRAMES THE LEVEL AND FOLLOWS THE CUBE
             int maxH = tiles.Values.Select(t => t.Height).DefaultIfEmpty(0).Max();
+            cam.Follow(null, null);   // DROPS THE PREVIOUS LEVEL'S TARGET FIRST, SO FOCUS PLACES THE FIXED CAMERA
             cam.Focus(new Vector3(level.Width / 2f, maxH * 0.35f, -level.Depth / 2f), level.Width, level.Depth + maxH * 0.9f);
-            cam.Follow(level.IsEdge ? block : null, CameraPoints());
+            if (level.IsEdge) cam.Follow(block, CameraPoints());
             // THE CAMERA IS SET: THE BLOCK FALLS FROM JUST ABOVE THE EDGE OF THE SCREEN
-            if (!FastMode) block.StartCoroutine(block.Appear(wave * 0.6f + 0.1f, SpawnHeight()));
+            if (!FastMode) block.StartCoroutine(quickLoad ? block.Appear(0.02f, 3f) : block.Appear(wave * 0.6f + 0.1f, SpawnHeight()));
             block.Rainbow(level.IsEdge);
 
             moves = 0;
@@ -449,7 +456,7 @@ namespace ThinIce
                 return;
             }
             if (hud.Paused) return;
-            if (kb.rKey.wasPressedThisFrame) { StartCoroutine(LoadLevel()); return; }
+            if (kb.rKey.wasPressedThisFrame) { StartCoroutine(LoadLevel(true)); return; }
             if (state == PlayState.Won && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
             {
                 NextLevel();
@@ -704,13 +711,20 @@ namespace ThinIce
                 Sfx.Play("interruptor");
                 if (!level.Switches.TryGetValue(c, out var actions)) continue;
                 bool moved = false;
-                foreach (var (cell, action) in actions)
+                Effects.Ring(null, BlockMath.World(c, t.Height) + Vector3.up * 0.2f, 0f, 1.8f, 0.45f, new Color(0.45f, 0.9f, 1f, 0.9f), true);
+                // THE PLANKS ARRIVE ONE AFTER ANOTHER, THE NEAREST TO THE SWITCH FIRST
+                var ordered = actions.OrderBy(a => (a.Item1 - c).sqrMagnitude).ToList();
+                int n = 0;
+                foreach (var (cell, action) in ordered)
                 {
                     var bridge = TileAt(cell);
                     if (bridge == null) continue;
                     bool before = bridge.Open;
-                    bridge.SetOpen(action switch { SwitchAction.Open => true, SwitchAction.Close => false, _ => !bridge.Open });
-                    moved |= bridge.Open != before;
+                    var away = BlockMath.World(cell) - BlockMath.World(c);
+                    away.y = 0f;
+                    var hinge = Mathf.Abs(away.x) >= Mathf.Abs(away.z) ? new Vector3(Mathf.Sign(away.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(away.z));
+                    bridge.SetOpen(action switch { SwitchAction.Open => true, SwitchAction.Close => false, _ => !bridge.Open }, 0.07f * n, hinge);
+                    if (bridge.Open != before) { moved = true; n++; }
                 }
                 if (moved) Sfx.Play("puente", Random.Range(0.9f, 1.1f));
             }
@@ -1287,9 +1301,10 @@ namespace ThinIce
             });
             fallsHere++;
             if (!level.IsEdge) hud.Defeat(Texts.T("te_caiste"));   // IN THE EDGE PACKS IT JUST STARTS AGAIN
-            if (!FastMode) yield return new WaitForSeconds(0.25f);
+            // THE BANNER IS READ AND PLAY COMES BACK AT ONCE: NO FADE TO BLACK BETWEEN ATTEMPTS
+            if (!FastMode) yield return new WaitForSeconds(level.IsEdge ? 0.05f : 0.55f);
             busy = false;
-            if (state == PlayState.Fallen && !FastMode) StartCoroutine(LoadLevel());
+            if (state == PlayState.Fallen && !FastMode) StartCoroutine(LoadLevel(true));
         }
 
         // =====================================================================================
@@ -1334,6 +1349,12 @@ namespace ThinIce
             index = i;
             yield return LoadLevel();
             while (loading || block.Appearing) yield return null;
+            yield return PlayMoves(solution, done);
+        }
+
+        /// <summary>Plays moves on the level as it is now ("D", "A", "W", "S"; "1D" moves cube 1; "." waits).</summary>
+        public IEnumerator PlayMoves(IList<string> solution, System.Action<bool, string> done = null)
+        {
             int step = 0;
             foreach (var m in solution)
             {
@@ -1354,7 +1375,7 @@ namespace ThinIce
                 yield return MoveRoutine(dir);
             }
             while (busy) yield return null;
-            done(state == PlayState.Won, $"state={state} step={step}/{solution.Count} moves={moves} block=({block.X},{block.Z},{block.O},len {block.Length})");
+            done?.Invoke(state == PlayState.Won, $"state={state} step={step}/{solution.Count} moves={moves} block=({block.X},{block.Z},{block.O},len {block.Length})");
         }
 
         void NextLevel()

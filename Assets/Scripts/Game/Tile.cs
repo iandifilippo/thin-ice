@@ -355,37 +355,60 @@ namespace ThinIce
             Edges(TAM * 0.98f, new Color(1f, 0.85f, 0.35f), 0.022f).SetParent(ghost, false);
         }
 
-        public void SetOpen(bool open)
+        /// <summary>
+        /// Opens or closes the bridge. Opening, the plank swings up from under the board like a drawbridge and lands with a
+        /// puff; closing, it tips and drops away. delay staggers a row of planks so they arrive one after another.
+        /// </summary>
+        public void SetOpen(bool open, float delay = 0f, Vector3 hinge = default)
         {
             if (Open == open) return;
             Open = open;
             if (ghost == null || Fast) { Refresh(); return; }
             if (openAnim != null) StopCoroutine(openAnim);
-            openAnim = StartCoroutine(OpenRoutine(open));
+            openAnim = StartCoroutine(OpenRoutine(open, delay, hinge));
         }
 
-        IEnumerator OpenRoutine(bool open)
+        IEnumerator OpenRoutine(bool open, float delay, Vector3 hinge)
         {
+            // THE PLANK TURNS ON THE EDGE THAT FACES THE SWITCH SIDE
+            Vector3 side = hinge == Vector3.zero ? Vector3.right : hinge.normalized;
+            Vector3 axis = Vector3.Cross(Vector3.up, side);
             if (open)
             {
+                ghost.gameObject.SetActive(true);
+                malla.gameObject.SetActive(false);
+                if (delay > 0f) yield return new WaitForSeconds(delay);
                 ghost.gameObject.SetActive(false);
                 malla.gameObject.SetActive(true);
-                for (float t = 0; t < 0.3f; t += Time.deltaTime)
+                const float time = 0.32f;
+                for (float t = 0; t < time; t += Time.deltaTime)
                 {
-                    malla.localScale = Vector3.one * Mathf.LerpUnclamped(0.2f, 1f, Ease.OutBack(t / 0.3f));
+                    float k = Ease.OutBack(t / time);
+                    malla.localRotation = Quaternion.AngleAxis(-100f * (1f - k), axis);
+                    malla.localPosition = new Vector3(0, -0.9f * (1f - Ease.OutCubic(t / time)), 0);
+                    malla.localScale = Vector3.one;
                     yield return null;
                 }
-                malla.localScale = Vector3.one;
+                malla.localRotation = Quaternion.identity;
+                malla.localPosition = Vector3.zero;
+                Effects.Dust(transform, new Vector3(0, 0.15f, 0));
             }
             else
             {
+                if (delay > 0f) yield return new WaitForSeconds(delay);
                 ghost.gameObject.SetActive(true);
-                for (float t = 0; t < 0.2f; t += Time.deltaTime)
+                const float time = 0.35f;
+                for (float t = 0; t < time; t += Time.deltaTime)
                 {
-                    malla.localScale = Vector3.one * Mathf.Lerp(1f, 0.05f, Ease.InQuad(t / 0.2f));
+                    float k = Ease.InQuad(t / time);
+                    malla.localRotation = Quaternion.AngleAxis(110f * k, axis);
+                    malla.localPosition = new Vector3(0, -1.6f * k, 0);
+                    malla.localScale = Vector3.one * (1f - 0.4f * k);
                     yield return null;
                 }
-                malla.gameObject.SetActive(Open);
+                malla.gameObject.SetActive(false);
+                malla.localRotation = Quaternion.identity;
+                malla.localPosition = Vector3.zero;
                 malla.localScale = Vector3.one;
             }
             openAnim = null;
@@ -714,6 +737,7 @@ namespace ThinIce
     {
         public static float InQuad(float t) => Mathf.Clamp01(t) * Mathf.Clamp01(t);
         public static float OutQuad(float t) { t = Mathf.Clamp01(t); return 1 - (1 - t) * (1 - t); }
+        public static float InOutQuad(float t) { t = Mathf.Clamp01(t); return t < 0.5f ? 2 * t * t : 1 - Mathf.Pow(-2 * t + 2, 2) / 2; }
         public static float InOutSine(float t) => -(Mathf.Cos(Mathf.PI * Mathf.Clamp01(t)) - 1) / 2;
         public static float OutCubic(float t) { t = Mathf.Clamp01(t); return 1 - Mathf.Pow(1 - t, 3); }
         public static float OutBack(float t)

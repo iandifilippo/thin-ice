@@ -230,22 +230,41 @@ namespace ThinIce
         }
 
         /// <summary>Portal: sinks, then rises out of the paired portal.</summary>
+        /// <summary>Portal: it sinks spinning into the ring, a spark flies to the other portal and it rises out of it, unwinding.</summary>
         public IEnumerator Teleport(int x, int z, float floor)
         {
             Moving = true;
-            var p = transform.position;
-            for (float t = 0; t < D(0.18f); t += Time.deltaTime)
+            var startPos = transform.position;
+            var startRot = transform.rotation;
+            var entry = BlockMath.World(new Vector2Int(X, Z), Floor) + Vector3.up * 0.05f;
+            Effects.PortalBurst(entry);
+            float sink = Length * 0.75f;
+            for (float t = 0; t < D(0.24f); t += Time.deltaTime)
             {
-                transform.localScale = Vector3.one * (1 - Ease.InQuad(t / 0.18f) * 0.9f);
+                float k = Ease.InQuad(t / 0.24f);
+                transform.SetPositionAndRotation(startPos + Vector3.down * (sink * k), Quaternion.AngleAxis(540f * k, Vector3.up) * startRot);
+                transform.localScale = new Vector3(1f - 0.85f * k, 1f + 0.15f * k, 1f - 0.85f * k);
                 yield return null;
             }
+            mesh.gameObject.SetActive(false);
             X = x; Z = z; Floor = floor;
+            var exit = BlockMath.World(new Vector2Int(X, Z), Floor) + Vector3.up * 0.05f;
+            if (!GameController.FastMode) yield return Effects.PortalArc(entry + Vector3.up * 0.3f, exit + Vector3.up * 0.3f, 0.26f);
+            Effects.PortalBurst(exit);
             SetPose(Floor);
-            for (float t = 0; t < D(0.2f); t += Time.deltaTime)
+            mesh.gameObject.SetActive(true);
+            var endPos = transform.position;
+            var endRot = transform.rotation;
+            for (float t = 0; t < D(0.3f); t += Time.deltaTime)
             {
-                transform.localScale = Vector3.one * (0.1f + Ease.OutBack(t / 0.2f) * 0.9f);
+                float k = t / 0.3f;
+                float grow = Ease.OutBack(k);
+                transform.SetPositionAndRotation(endPos + Vector3.down * (sink * (1f - Ease.OutCubic(k))),
+                    Quaternion.AngleAxis(-540f * (1f - Ease.OutCubic(k)), Vector3.up) * endRot);
+                transform.localScale = new Vector3(0.15f + 0.85f * grow, 1.15f - 0.15f * Ease.OutCubic(k), 0.15f + 0.85f * grow);
                 yield return null;
             }
+            transform.SetPositionAndRotation(endPos, endRot);
             transform.localScale = Vector3.one;
             Moving = false;
         }
@@ -269,39 +288,101 @@ namespace ThinIce
             Moving = false;
         }
 
-        /// <summary>Falls with gravity, optionally tipping over a pivot edge first. onWater fires when it reaches the water.</summary>
+        /// <summary>
+        /// Falls into the water (Godot caer_limpio): it tips over the edge, speeding up, and lets go carrying the same speed and
+        /// spin, so the motion never jumps. While it falls it never goes through a tile: a corner that would enter one
+        /// bounces it away. At the water it splashes (onWater), sinks quickly and hides.
+        /// </summary>
         public IEnumerator Fall(Vector3? pivot, Vector3 axis, float waterY, Action onWater)
         {
             Moving = true;
-            if (pivot.HasValue)
+            if (shadow) shadow.gameObject.SetActive(false);
+            Vector3 vel;
+            float spin;                                   // rad/s around axis
+            const float letGo = 1.0f;                     // radians tipped over the edge before it lets go
+            if (pivot.HasValue && axis != Vector3.zero)
             {
+                axis.Normalize();
                 Vector3 startPos = transform.position;
                 Quaternion startRot = transform.rotation;
-                for (float t = 0; t < D(0.22f); t += Time.deltaTime)
+                float t = BaseRollTime * (1f + 0.35f * (Length - 1)) + 0.12f;
+                if (GameController.FastMode) t = 0.0001f;
+                for (float k = 0; k < t; k += Time.deltaTime)
                 {
-                    var q = Quaternion.AngleAxis(70f * Ease.InQuad(t / 0.22f), axis);
+                    var q = Quaternion.AngleAxis(Mathf.Rad2Deg * letGo * Ease.InQuad(k / t), axis);
                     transform.SetPositionAndRotation(pivot.Value + q * (startPos - pivot.Value), q * startRot);
                     yield return null;
                 }
+                var qEnd = Quaternion.AngleAxis(Mathf.Rad2Deg * letGo, axis);
+                transform.SetPositionAndRotation(pivot.Value + qEnd * (startPos - pivot.Value), qEnd * startRot);
+                spin = 2f * letGo / t;
+                // THE CENTRE LEAVES WITH THE SPEED IT HAD TURNING AROUND THE EDGE
+                vel = Vector3.Cross(axis * spin, transform.position - pivot.Value);
             }
-            float v = 0f;
-            bool splashed = false;
-            Vector3 spin = pivot.HasValue ? axis * 140f : Vector3.zero;
-            for (float t = 0; t < D(1.6f); t += Time.deltaTime)
+            else
             {
-                v += 18f * Time.deltaTime;
-                if (splashed) v = Mathf.Min(v, 1.6f);   // SLOWS DOWN IN THE WATER
-                transform.position += Vector3.down * (v * Time.deltaTime);
-                if (spin != Vector3.zero) transform.Rotate(spin * Time.deltaTime, Space.World);
-                if (!splashed && transform.position.y < waterY + 0.2f)
+                vel = new Vector3(0f, -1.5f, 0f);
+                spin = 0f;
+                axis = Vector3.right;
+            }
+
+            const float gravity = 46f;
+            bool bounced = false;
+            var corners = new Vector3[8];
+            float hx = 0.47f, hy = Length * 0.47f;
+            for (float t = 0; t < 3f && transform.position.y > waterY; t += Time.deltaTime)
+            {
+                float dt = GameController.FastMode ? 0.05f : Time.deltaTime;
+                vel.y -= gravity * dt;
+                var rot = Quaternion.AngleAxis(Mathf.Rad2Deg * spin * dt, axis) * transform.rotation;
+                var pos = transform.position + vel * dt;
+                // A CORNER INSIDE A TILE: IT BOUNCES OFF ITS SIDE INSTEAD OF GOING THROUGH
+                if (Solid != null && Hits(pos, rot, hx, hy, corners))
                 {
-                    splashed = true;
-                    spin *= 0.2f;
-                    onWater?.Invoke();
+                    if (!bounced) { vel.x *= -0.45f; vel.z *= -0.45f; bounced = true; }
+                    else { vel.x = 0f; vel.z = 0f; }
+                    spin *= 0.3f;
+                    pos = transform.position + new Vector3(vel.x, Mathf.Min(vel.y, 0f), vel.z) * dt;
+                    if (Hits(pos, transform.rotation, hx, hy, corners)) pos = new Vector3(transform.position.x, pos.y, transform.position.z);
+                    rot = transform.rotation;
                 }
+                transform.SetPositionAndRotation(pos, rot);
+                spin *= 1f - 0.8f * dt;
+                if (!GameController.FastMode) yield return null;
+            }
+            // TOUCHED THE WATER: IT SPLASHES, SINKS FAST AND DISAPPEARS
+            onWater?.Invoke();
+            Vector3 from = transform.position;
+            for (float t = 0; t < D(0.35f); t += Time.deltaTime)
+            {
+                transform.position = from + Vector3.down * (2.5f * Ease.OutQuad(t / 0.35f));
+                transform.Rotate(axis, Mathf.Rad2Deg * spin * 0.3f * Time.deltaTime, Space.World);
                 yield return null;
             }
             gameObject.SetActive(false);
+            if (!GameController.FastMode) yield return new WaitForSeconds(0.15f);
+        }
+
+        /// <summary>
+        /// Whether the block, at that pose, touches a tile that still stands. It checks a lattice of points over its whole
+        /// surface (corners, edges and faces), so an edge cannot slip through the rim of a tile between two corners.
+        /// </summary>
+        bool Hits(Vector3 pos, Quaternion rot, float hx, float hy, Vector3[] unused)
+        {
+            int ny = Mathf.Max(2, Length * 2);
+            for (int a = 0; a <= 2; a++)
+                for (int b = 0; b <= ny; b++)
+                    for (int c = 0; c <= 2; c++)
+                    {
+                        if (a == 1 && c == 1 && b > 0 && b < ny) continue;   // INSIDE POINTS: THE SURFACE IS ENOUGH
+                        var local = new Vector3((a - 1) * hx, (b / (float)ny * 2f - 1f) * hy, (c - 1) * hx);
+                        var p = pos + rot * local;
+                        var cell = BlockMath.CellOf(p);
+                        if (!Solid(cell)) continue;
+                        float top = TopOf != null ? TopOf(cell) : 0f;
+                        if (p.y < top - 0.06f && p.y > -0.32f) return true;
+                    }
+            return false;
         }
 
         /// <summary>Won: sinks into the hole.</summary>
