@@ -120,7 +120,7 @@ namespace ThinIce
 
         // THE SHADERS COMPILE WHILE THE SCREEN IS STILL BLACK, SO NO LATER MOMENT STUTTERS
         // OPTIONS AND SHOP PURCHASES ARE WRITTEN TO DISK WHEN THE GAME GOES TO THE BACKGROUND (UNITY ALSO DOES IT ON QUIT)
-        void OnApplicationPause(bool paused) { if (paused) PlayerPrefs.Save(); }
+        void OnApplicationPause(bool paused) { if (paused) Prefs.Save(); }
 
         IEnumerator Boot()
         {
@@ -1350,7 +1350,8 @@ namespace ThinIce
             fallsHere++;
             if (!level.IsEdge) hud.Defeat(Texts.T("te_caiste"));   // IN THE EDGE PACKS IT JUST STARTS AGAIN
             // THE BANNER IS READ AND PLAY COMES BACK AT ONCE: NO FADE TO BLACK BETWEEN ATTEMPTS
-            if (!FastMode) yield return new WaitForSeconds(level.IsEdge ? 0.05f : 0.55f);
+            // FROM THE FALL TO PLAYING AGAIN IN ABOUT A SECOND: THE SPLASH SAYS WHAT HAPPENED, THE BANNER IS A GLANCE
+            if (!FastMode) yield return new WaitForSeconds(level.IsEdge ? 0.05f : 0.3f);
             busy = false;
             if (state == PlayState.Fallen && !FastMode) { rescue = WithoutLastMove(history); StartCoroutine(LoadLevel(true)); }
         }

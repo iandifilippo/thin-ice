@@ -13,14 +13,14 @@ namespace ThinIce
 
         public static float SfxVolume
         {
-            get => PlayerPrefs.GetFloat("sfxVolume", 0.8f);
-            set { PlayerPrefs.SetFloat("sfxVolume", value); }
+            get => Prefs.GetFloat("sfxVolume", 0.8f);
+            set { Prefs.SetFloat("sfxVolume", value); }
         }
 
         public static float MusicVolume
         {
-            get => PlayerPrefs.GetFloat("musicVolume", 0.5f);
-            set { PlayerPrefs.SetFloat("musicVolume", value); if (instance && instance.music) instance.music.volume = value * 0.6f; }
+            get => Prefs.GetFloat("musicVolume", 0.5f);
+            set { Prefs.SetFloat("musicVolume", value); if (instance && instance.music) instance.music.volume = value * 0.6f; }
         }
 
         public static Sfx Instance

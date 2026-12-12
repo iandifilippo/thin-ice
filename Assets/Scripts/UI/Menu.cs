@@ -142,8 +142,12 @@ namespace ThinIce
             Entry(v, Texts.T("creativo"), OpenMine, 24);
             Entry(v, Texts.T("ajustes"), () => Show("settings"), 24);
             // ONLY FOR TESTS AND DEMOS: OPENS EVERY PACK AND GIVES EVERYTHING IN THE SHOP (ANOTHER CLICK TAKES IT AWAY)
-            unlockButton = Entry(v, "", ToggleUnlock, 20);
-            PaintUnlock();
+            // NOT IN RELEASE BUILDS (A PLAYER WOULD SKIP THE WHOLE GAME): ONLY IN THE EDITOR AND DEVELOPMENT BUILDS
+            if (Debug.isDebugBuild)
+            {
+                unlockButton = Entry(v, "", ToggleUnlock, 20);
+                PaintUnlock();
+            }
             Entry(v, Texts.T("salir"), Quit, 24);
             focus["main"] = play;
             return v;
@@ -428,6 +432,7 @@ namespace ThinIce
 
         void PaintUnlock()
         {
+            if (unlockButton == null) return;
             unlockButton.Label.text = $"{Texts.T("desbloquear")}:  {(Shop.AllFree() ? "ON" : "OFF")}";
             unlockButton.SetTextColor(Shop.AllFree() ? new Color(0.6f, 1f, 0.75f) : Style.Dim);
         }

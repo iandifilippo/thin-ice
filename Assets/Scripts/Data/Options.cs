@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 namespace ThinIce
 {
     /// <summary>
-    /// Options the player changes in Settings (ported 1:1 from opciones.gd), saved in PlayerPrefs.
+    /// Options the player changes in Settings (ported 1:1 from opciones.gd), saved in Prefs.
     /// Yes/no: sacudida, camara_lenta, nieve. Quality has three values: auto, alta, baja.
     /// </summary>
     public static class Options
@@ -17,18 +17,18 @@ namespace ThinIce
         public static bool On(string name)
         {
             bool def = !Defaults.TryGetValue(name, out var d) || d;
-            return PlayerPrefs.GetInt("opciones." + name, def ? 1 : 0) == 1;
+            return Prefs.GetInt("opciones." + name, def ? 1 : 0) == 1;
         }
 
         public static void Toggle(string name)
         {
-            PlayerPrefs.SetInt("opciones." + name, On(name) ? 0 : 1);
+            Prefs.SetInt("opciones." + name, On(name) ? 0 : 1);
             Changed?.Invoke();
         }
 
         public static string Quality()
         {
-            var q = PlayerPrefs.GetString("opciones.calidad", "auto");
+            var q = Prefs.GetString("opciones.calidad", "auto");
             return System.Array.IndexOf(Qualities, q) >= 0 ? q : "auto";
         }
 
@@ -36,7 +36,7 @@ namespace ThinIce
         public static void NextQuality()
         {
             var q = Qualities[(System.Array.IndexOf(Qualities, Quality()) + 1) % Qualities.Length];
-            PlayerPrefs.SetString("opciones.calidad", q);
+            Prefs.SetString("opciones.calidad", q);
             Apply();
             Changed?.Invoke();
         }

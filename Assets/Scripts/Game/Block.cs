@@ -353,14 +353,13 @@ namespace ThinIce
             // TOUCHED THE WATER: IT SPLASHES, SINKS FAST AND DISAPPEARS
             onWater?.Invoke();
             Vector3 from = transform.position;
-            for (float t = 0; t < D(0.35f); t += Time.deltaTime)
+            for (float t = 0; t < D(0.25f); t += Time.deltaTime)
             {
-                transform.position = from + Vector3.down * (2.5f * Ease.OutQuad(t / 0.35f));
+                transform.position = from + Vector3.down * (2.5f * Ease.OutQuad(t / 0.25f));
                 transform.Rotate(axis, Mathf.Rad2Deg * spin * 0.3f * Time.deltaTime, Space.World);
                 yield return null;
             }
             gameObject.SetActive(false);
-            if (!GameController.FastMode) yield return new WaitForSeconds(0.15f);
         }
 
         /// <summary>

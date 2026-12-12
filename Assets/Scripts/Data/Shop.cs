@@ -43,18 +43,18 @@ namespace ThinIce
 
         // ---------- UNLOCK EVERYTHING (TESTS) ----------
 
-        public static bool AllFree() => PlayerPrefs.GetInt(K("todo_libre"), 0) == 1;
+        public static bool AllFree() => Debug.isDebugBuild && Prefs.GetInt(K("todo_libre"), 0) == 1;
 
         public static void ToggleAllFree()
         {
-            PlayerPrefs.SetInt(K("todo_libre"), AllFree() ? 0 : 1);
+            Prefs.SetInt(K("todo_libre"), AllFree() ? 0 : 1);
         }
 
         // ---------- CRYSTALS ----------
 
-        public static int Crystals() => Progress.TotalStars() + Progress.OrbsTotal() - PlayerPrefs.GetInt(K("gastados"), 0);
+        public static int Crystals() => Progress.TotalStars() + Progress.OrbsTotal() - Prefs.GetInt(K("gastados"), 0);
 
-        public static bool Has(string kind, int i) => i == 0 || AllFree() || PlayerPrefs.GetInt(K($"{kind}_{i}"), 0) == 1;
+        public static bool Has(string kind, int i) => i == 0 || AllFree() || Prefs.GetInt(K($"{kind}_{i}"), 0) == 1;
 
         /// <summary>Returns true if it could be bought.</summary>
         public static bool Buy(string kind, int i)
@@ -62,8 +62,8 @@ namespace ThinIce
             if (Has(kind, i)) return true;
             int price = List(kind)[i].precio;
             if (Crystals() < price) return false;
-            PlayerPrefs.SetInt(K($"{kind}_{i}"), 1);
-            PlayerPrefs.SetInt(K("gastados"), PlayerPrefs.GetInt(K("gastados"), 0) + price);
+            Prefs.SetInt(K($"{kind}_{i}"), 1);
+            Prefs.SetInt(K("gastados"), Prefs.GetInt(K("gastados"), 0) + price);
             return true;
         }
 
@@ -71,7 +71,7 @@ namespace ThinIce
         public static int Worn(string kind)
         {
             if (kind == "metal") return Skins.Chosen();
-            int i = PlayerPrefs.GetInt(K(kind + "_puesta"), 0);
+            int i = Prefs.GetInt(K(kind + "_puesta"), 0);
             return i < List(kind).Length && Has(kind, i) ? i : 0;
         }
 
@@ -79,7 +79,7 @@ namespace ThinIce
         {
             if (!Has(kind, i)) return;
             if (kind == "metal") { Skins.Choose(i); return; }
-            PlayerPrefs.SetInt(K(kind + "_puesta"), i);
+            Prefs.SetInt(K(kind + "_puesta"), i);
         }
 
         /// <summary>The sky worn: [aurora colour, second colour] or null for the pack's own.</summary>
@@ -95,12 +95,12 @@ namespace ThinIce
             bool free = AllFree();
             foreach (var kind in new[] { "estela", "cielo", "metal" })
             {
-                for (int i = 0; i < List(kind).Length; i++) PlayerPrefs.DeleteKey(K($"{kind}_{i}"));
-                PlayerPrefs.DeleteKey(K(kind + "_puesta"));
+                for (int i = 0; i < List(kind).Length; i++) Prefs.DeleteKey(K($"{kind}_{i}"));
+                Prefs.DeleteKey(K(kind + "_puesta"));
             }
-            PlayerPrefs.DeleteKey(K("gastados"));
-            PlayerPrefs.DeleteKey("opciones.piel");
-            PlayerPrefs.SetInt(K("todo_libre"), free ? 1 : 0);
+            Prefs.DeleteKey(K("gastados"));
+            Prefs.DeleteKey("opciones.piel");
+            Prefs.SetInt(K("todo_libre"), free ? 1 : 0);
         }
     }
 
@@ -121,14 +121,14 @@ namespace ThinIce
 
         public static int Chosen()
         {
-            int i = Mathf.Clamp(PlayerPrefs.GetInt("opciones.piel", 0), 0, List.Length - 1);
+            int i = Mathf.Clamp(Prefs.GetInt("opciones.piel", 0), 0, List.Length - 1);
             return Free(i) ? i : 0;   // IN CASE THE PROGRESS WAS ERASED
         }
 
         public static void Choose(int i)
         {
             if (!Free(i)) return;
-            PlayerPrefs.SetInt("opciones.piel", i);
+            Prefs.SetInt("opciones.piel", i);
         }
 
         public static bool Free(int i) => Shop.Has("metal", i);
