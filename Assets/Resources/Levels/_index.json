@@ -1,0 +1,184 @@
+{
+ "packs": [
+  {
+   "id": "tutorial_bloque",
+   "count": 13
+  },
+  {
+   "id": "tutorial_cubo",
+   "count": 8
+  },
+  {
+   "id": "tutorial_pro",
+   "count": 5
+  },
+  {
+   "id": "despegue",
+   "count": 68
+  },
+  {
+   "id": "quiebre",
+   "count": 100
+  },
+  {
+   "id": "rebote",
+   "count": 100
+  },
+  {
+   "id": "expedicion",
+   "count": 100
+  },
+  {
+   "id": "sombra",
+   "count": 100
+  },
+  {
+   "id": "aventura",
+   "count": 100
+  },
+  {
+   "id": "volcan",
+   "count": 20
+  },
+  {
+   "id": "facil",
+   "count": 100
+  },
+  {
+   "id": "intermedio",
+   "count": 100
+  },
+  {
+   "id": "dificil",
+   "count": 100
+  },
+  {
+   "id": "mania6",
+   "count": 100
+  },
+  {
+   "id": "mania7",
+   "count": 100
+  },
+  {
+   "id": "mania8",
+   "count": 100
+  },
+  {
+   "id": "mania9",
+   "count": 100
+  },
+  {
+   "id": "mania10",
+   "count": 100
+  },
+  {
+   "id": "mania12",
+   "count": 100
+  },
+  {
+   "id": "puentes",
+   "count": 100
+  },
+  {
+   "id": "puentes2",
+   "count": 100
+  },
+  {
+   "id": "troll",
+   "count": 100
+  },
+  {
+   "id": "resbaloso",
+   "count": 100
+  },
+  {
+   "id": "resbaloso2",
+   "count": 100
+  },
+  {
+   "id": "deshielo",
+   "count": 100
+  },
+  {
+   "id": "deshielo2",
+   "count": 100
+  },
+  {
+   "id": "deshielo3",
+   "count": 100
+  },
+  {
+   "id": "pintura",
+   "count": 100
+  },
+  {
+   "id": "pintura2",
+   "count": 100
+  },
+  {
+   "id": "portales",
+   "count": 100
+  },
+  {
+   "id": "portales2",
+   "count": 100
+  },
+  {
+   "id": "forja",
+   "count": 100
+  },
+  {
+   "id": "forja2",
+   "count": 100
+  },
+  {
+   "id": "prismas",
+   "count": 100
+  },
+  {
+   "id": "prismas2",
+   "count": 100
+  },
+  {
+   "id": "cumbres",
+   "count": 100
+  },
+  {
+   "id": "imanes",
+   "count": 100
+  },
+  {
+   "id": "imanes2",
+   "count": 100
+  },
+  {
+   "id": "archipielago",
+   "count": 100
+  },
+  {
+   "id": "cumbres2",
+   "count": 100
+  },
+  {
+   "id": "maestro",
+   "count": 100
+  },
+  {
+   "id": "relampago",
+   "count": 100
+  },
+  {
+   "id": "travesia",
+   "count": 100
+  },
+  {
+   "id": "mundial",
+   "count": 100
+  },
+  {
+   "id": "imposible",
+   "count": 100
+  }
+ ]
+}
