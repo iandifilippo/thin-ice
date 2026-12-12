@@ -107,9 +107,11 @@ Shader "ThinIce/Losa"
                 float3 cara = lerp(nieve, hielo, _Cristal);
 
                 // ---- SIDE ----
+                // MEASURED IN WORLD UNITS: A TALL COLUMN KEEPS ONE EVEN COLOUR AND ONLY DARKENS IN ITS LAST HALF UNIT
                 float y01 = saturate(i.posLocal.y / _Alto + 0.5);
-                float3 lado = lerp(_ColorFondo.rgb, _ColorLado.rgb, pow(y01, 0.8));
-                lado = lerp(lado, _ColorCara.rgb, smoothstep(0.86, 1.0, y01) * 0.6);
+                float desdeAbajo = y01 * _Alto, desdeArriba = (1.0 - y01) * _Alto;
+                float3 lado = lerp(_ColorFondo.rgb, _ColorLado.rgb, pow(saturate(desdeAbajo / min(_Alto, 0.5)), 0.8));
+                lado = lerp(lado, _ColorCara.rgb, (1.0 - smoothstep(0.0, 0.042, desdeArriba)) * 0.6);
 
                 float3 albedo = lerp(lado, cara, arriba);
 

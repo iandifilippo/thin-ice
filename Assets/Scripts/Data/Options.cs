@@ -23,7 +23,6 @@ namespace ThinIce
         public static void Toggle(string name)
         {
             PlayerPrefs.SetInt("opciones." + name, On(name) ? 0 : 1);
-            PlayerPrefs.Save();
             Changed?.Invoke();
         }
 
@@ -38,7 +37,6 @@ namespace ThinIce
         {
             var q = Qualities[(System.Array.IndexOf(Qualities, Quality()) + 1) % Qualities.Length];
             PlayerPrefs.SetString("opciones.calidad", q);
-            PlayerPrefs.Save();
             Apply();
             Changed?.Invoke();
         }

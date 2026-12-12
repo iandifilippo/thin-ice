@@ -153,7 +153,7 @@ namespace ThinIce
             else
             {
                 // THE HIGH GOAL: A SNOW COLUMN UNDER THE FRAME
-                baseCol = Visuals.Part(Bevel.Box(new Vector3(TAM.x, h, TAM.z), 0.045f), g, new Vector3(0, h / 2f - TAM.y / 2f, 0), Visuals.Nieve(), "Base").transform;
+                baseCol = Visuals.Part(Bevel.Box(new Vector3(TAM.x, h, TAM.z), 0.045f), g, new Vector3(0, h / 2f - TAM.y / 2f, 0), Visuals.Nieve(h), "Base").transform;
             }
             foreach (Transform child in g)
                 if (child != malla && child != prism && child != baseCol) child.localPosition += Vector3.up * h;

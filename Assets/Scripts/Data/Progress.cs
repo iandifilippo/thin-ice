@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -7,7 +8,8 @@ namespace ThinIce
     /// <summary>
     /// Stars, best marks and orbs won in every level (ported 1:1 from progreso.gd). Saved by the level's name, not its
     /// number, so nothing is lost or crossed when levels are added or reordered. Kept like Godot's ConfigFile: sections
-    /// (pack, pack_marcas, pack_orbes) with keys, all in one PlayerPrefs entry.
+    /// (pack, pack_marcas, pack_orbes) with keys, all in one small JSON file. PlayerPrefs.Save took about a third of a
+    /// second on macOS and a win saved up to three times, so the win screen froze for a second.
     /// </summary>
     public static class Progress
     {
@@ -23,7 +25,8 @@ namespace ThinIce
             get
             {
                 if (cfg != null) return cfg;
-                var json = PlayerPrefs.GetString(PrefsKey, "");
+                // THE FILE; THE FIRST TIME, WHAT THE OLDER VERSION LEFT IN PLAYERPREFS
+                string json = File.Exists(FilePath) ? File.ReadAllText(FilePath) : PlayerPrefs.GetString(PrefsKey, "");
                 try { cfg = string.IsNullOrEmpty(json) ? null : JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, object>>>(json); }
                 catch { cfg = null; }
                 cfg ??= new();
@@ -46,10 +49,15 @@ namespace ThinIce
             s[key] = value;
         }
 
+        static string FilePath => Path.Combine(Application.persistentDataPath, "progreso.json");
+
+        // WRITTEN TO A TEMPORARY FILE AND SWAPPED IN, SO A CRASH MID-WRITE NEVER LEAVES A BROKEN SAVE
         static void Write()
         {
-            PlayerPrefs.SetString(PrefsKey, JsonConvert.SerializeObject(cfg));
-            PlayerPrefs.Save();
+            var tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonConvert.SerializeObject(cfg));
+            if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
+            else File.Move(tmp, FilePath);
         }
 
         static int GetInt(string section, string key) { _ = Cfg; return System.Convert.ToInt32(Get(section, key, 0L)); }
@@ -126,15 +134,7 @@ namespace ThinIce
             return n;
         }
 
-        // ---------- OLD NAMES USED BY THE FIRST UNITY VERSION ----------
-
         public static int BestMoves(string pack, Level level) => GetMark(pack, level)?.volteos ?? 0;
         public static float BestTime(string pack, Level level) => GetMark(pack, level)?.tiempo ?? 0f;
-
-        public static bool Save(string pack, Level level, int stars, int moves, float time)
-        {
-            SaveStars(pack, level, stars);
-            return SaveMark(pack, level, moves, time);
-        }
     }
 }

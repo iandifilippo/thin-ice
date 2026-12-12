@@ -108,7 +108,17 @@ namespace ThinIce
             menu.Closing += () => { board.gameObject.SetActive(true); cam.enabled = true; hud.Visible = true; };
             menu.LanguageChanged += hud.Rebuild;
             menu.ShowMain();
-            StartCoroutine(hud.FadeIn());
+            StartCoroutine(Boot());
+        }
+
+        // THE SHADERS COMPILE WHILE THE SCREEN IS STILL BLACK, SO NO LATER MOMENT STUTTERS
+        // OPTIONS AND SHOP PURCHASES ARE WRITTEN TO DISK WHEN THE GAME GOES TO THE BACKGROUND (UNITY ALSO DOES IT ON QUIT)
+        void OnApplicationPause(bool paused) { if (paused) PlayerPrefs.Save(); }
+
+        IEnumerator Boot()
+        {
+            yield return ShaderWarmup.Run(transform);
+            yield return hud.FadeIn();
         }
 
         void SetupScene()

@@ -14,7 +14,7 @@ namespace ThinIce
         public static string Language
         {
             get => PlayerPrefs.GetString("language", "en");
-            set { PlayerPrefs.SetString("language", value); PlayerPrefs.Save(); }
+            set { PlayerPrefs.SetString("language", value); }
         }
 
         static int LangIndex => System.Array.IndexOf(Languages, Language) is var i && i >= 0 ? i : 0;

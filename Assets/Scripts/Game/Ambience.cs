@@ -13,7 +13,7 @@ namespace ThinIce
     {
         public static float Gain = 2f;
         public static float GammaW = 1f / 2.2f - 1f;
-        public static float Light = 2f;
+        public static float Light = 1.5f;
     }
 
     public class Ambience : MonoBehaviour
@@ -102,6 +102,24 @@ namespace ThinIce
         Particles snow;
         Volume volume;
         Bloom bloom;
+        Tonemapping tone;
+        ColorAdjustments adj;
+        LiftGammaGain lgg;
+
+        /// <summary>Dev: tries a look live (tonemapper, exposure in stops, the Godot gamma trick on/off, light multiplier).</summary>
+        public void TryLook(int mode, float exposure, bool godotGamma, float lights, float contrast, float saturation)
+        {
+            tone.mode.Override((TonemappingMode)mode);
+            adj.postExposure.Override(exposure);
+            lgg.active = godotGamma;
+            adj.contrast.Override(contrast);
+            adj.saturation.Override(saturation);
+            GodotLook.Light = lights;
+            foreach (var l in new[] { main, fill, rim, under })
+                if (l) l.intensity = l.intensity / lastLights * lights;
+            lastLights = lights;
+        }
+        float lastLights = GodotLook.Light;
         GameCamera cam;
         bool lava;
         float nextJet = 0.6f;
@@ -282,16 +300,18 @@ namespace ThinIce
         void CreatePost()
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var tone = profile.Add<Tonemapping>(true);
-            tone.mode.Override(TonemappingMode.None);   // MEASURED: GODOT CLIPS ITS WHITES, IT DOES NOT ROLL THEM OFF
-            var adj = profile.Add<ColorAdjustments>(true);
+            tone = profile.Add<Tonemapping>(true);
+            // OUR OWN LOOK (NO LONGER THE GODOT COPY): A NEUTRAL TONEMAPPER ROLLS THE WHITES OFF SO THE ICE KEEPS ITS SHADES
+            tone.mode.Override(TonemappingMode.Neutral);
+            adj = profile.Add<ColorAdjustments>(true);
             // GODOT'S COMPATIBILITY RENDERER SHOWS ITS LINEAR LIGHT WITHOUT THE sRGB CURVE (MEASURED: ITS PIXELS ~ 2x UNITY'S
             // LINEAR VALUES). DOUBLE THE EXPOSURE AND UNDO THE CURVE WITH A 2.2 GAMMA SO THE IMAGE MATCHES IT
-            adj.postExposure.Override(Mathf.Log(0.95f * GodotLook.Gain, 2f));
-            var lgg = profile.Add<LiftGammaGain>(true);
+            adj.postExposure.Override(0.35f);
+            lgg = profile.Add<LiftGammaGain>(true);
             lgg.gamma.Override(new Vector4(1f, 1f, 1f, GodotLook.GammaW));
-            adj.contrast.Override(6f);
-            adj.saturation.Override(8f);
+            lgg.active = false;
+            adj.contrast.Override(16f);
+            adj.saturation.Override(22f);
             bloom = profile.Add<Bloom>(true);
             bloom.intensity.Override(lava ? 0.9f : 0.55f);
             bloom.threshold.Override(lava ? 0.9f : 1.15f);

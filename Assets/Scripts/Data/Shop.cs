@@ -48,7 +48,6 @@ namespace ThinIce
         public static void ToggleAllFree()
         {
             PlayerPrefs.SetInt(K("todo_libre"), AllFree() ? 0 : 1);
-            PlayerPrefs.Save();
         }
 
         // ---------- CRYSTALS ----------
@@ -65,7 +64,6 @@ namespace ThinIce
             if (Crystals() < price) return false;
             PlayerPrefs.SetInt(K($"{kind}_{i}"), 1);
             PlayerPrefs.SetInt(K("gastados"), PlayerPrefs.GetInt(K("gastados"), 0) + price);
-            PlayerPrefs.Save();
             return true;
         }
 
@@ -82,7 +80,6 @@ namespace ThinIce
             if (!Has(kind, i)) return;
             if (kind == "metal") { Skins.Choose(i); return; }
             PlayerPrefs.SetInt(K(kind + "_puesta"), i);
-            PlayerPrefs.Save();
         }
 
         /// <summary>The sky worn: [aurora colour, second colour] or null for the pack's own.</summary>
@@ -104,7 +101,6 @@ namespace ThinIce
             PlayerPrefs.DeleteKey(K("gastados"));
             PlayerPrefs.DeleteKey("opciones.piel");
             PlayerPrefs.SetInt(K("todo_libre"), free ? 1 : 0);
-            PlayerPrefs.Save();
         }
     }
 
@@ -133,7 +129,6 @@ namespace ThinIce
         {
             if (!Free(i)) return;
             PlayerPrefs.SetInt("opciones.piel", i);
-            PlayerPrefs.Save();
         }
 
         public static bool Free(int i) => Shop.Has("metal", i);
