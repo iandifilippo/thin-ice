@@ -17,6 +17,11 @@ namespace ThinIce
     {
         public const float WaterY = -5f;            // THE BOARD FLOATS HIGH OVER THE WATER: THE FALL LOOKS LONG (Godot Caida.AGUA)
         bool quickLoad;                    // RETRYING THE SAME LEVEL: NO FADE, NO WAVE
+        // UNDO: EVERY STEP OF THIS ATTEMPT ("D", "0A" = CUBE 0 LEFT, "." = A PLATFORM TICK). rescue IS THE ATTEMPT
+        // THAT ENDED IN A FALL OR A RESTART, WITHOUT ITS LAST MOVE: UNDO BRINGS IT BACK
+        readonly List<string> history = new();
+        List<string> rescue = new();
+        bool replaying;
         const float Wave = 0.02f;          // ENTRY DELAY PER TILE (THE BOARD RISES IN A WAVE)
         const float RepeatDelay = 0.28f;   // HOLDING AN ARROW THIS LONG KEEPS THE BLOCK ROLLING
         const float BufferWindow = 0.15f;  // AN ARROW PRESSED WHILE ROLLING IS KEPT THIS LONG
@@ -100,7 +105,8 @@ namespace ThinIce
             _ = Sfx.Instance;
             MusicBadge.Ensure();
             hud = Hud.Create();
-            hud.Retry += () => { if (!loading && state != PlayState.Menu) StartCoroutine(LoadLevel(state != PlayState.Won)); };
+            hud.Retry += () => { if (!loading && state != PlayState.Menu) { if (state == PlayState.Won) StartCoroutine(LoadLevel()); else Restart(); } };
+            hud.Undo += UndoMove;
             hud.ToMenu += () => { if (!loading) StartCoroutine(LeaveToMenu()); };
             hud.Next += () => { if (state == PlayState.Won && !loading) NextLevel(); };
             menu = Menu.Create(cam.GetComponent<Camera>(), transform);
@@ -271,6 +277,7 @@ namespace ThinIce
             moves = 0;
             clock = 0f;
             attempt++;
+            history.Clear();
             state = PlayState.Playing;
             pending = Vector2Int.zero;
             holdUntilRelease = HeldDirection() != Vector2Int.zero;
@@ -439,30 +446,37 @@ namespace ThinIce
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null) return;
+            var gp = Gamepad.current;
+            if (kb == null && gp == null) return;
+            // A CONTROLLER WORKS EVERYWHERE THE KEYBOARD DOES: START = ESC, B = BACK, Y = RESTART, X / LB = UNDO,
+            // A / RB = OTHER CUBE; THE MENUS MOVE WITH THE D-PAD OR STICK THROUGH THE UI MODULE
+            bool esc = Pressed(kb?.escapeKey) || Pressed(gp?.startButton);
+            bool back = Pressed(gp?.buttonEast);
 
             if (menu.IsOpen)
             {
-                if (kb.escapeKey.wasPressedThisFrame) menu.Back();
+                if (esc || back) menu.Back();
                 return;
             }
             if (loading) return;
+            if (back && hud.Paused) { hud.ClosePause(); return; }
 
             // ESC OPENS THE PAUSE; ESC AGAIN LEAVES TO THE MENU (AFTER WINNING OR LOSING IT LEAVES AT ONCE)
-            if (kb.escapeKey.wasPressedThisFrame)
+            if (esc)
             {
                 if (hud.Paused || state == PlayState.Won || hud.Defeated) { hud.ClosePause(); StartCoroutine(LeaveToMenu()); }
                 else hud.OpenPause();
                 return;
             }
             if (hud.Paused) return;
-            if (kb.rKey.wasPressedThisFrame) { StartCoroutine(LoadLevel(true)); return; }
-            if (state == PlayState.Won && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+            if (Pressed(kb?.rKey) || Pressed(gp?.buttonNorth)) { Restart(); return; }
+            if (Pressed(kb?.zKey) || Pressed(kb?.backspaceKey) || Pressed(gp?.buttonWest) || Pressed(gp?.leftShoulder)) { UndoMove(); return; }
+            if (state == PlayState.Won && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
             {
                 NextLevel();
                 return;
             }
-            if (state == PlayState.Playing && split && kb.spaceKey.wasPressedThisFrame)
+            if (state == PlayState.Playing && split && (Pressed(kb?.spaceKey) || Pressed(gp?.buttonSouth) || Pressed(gp?.rightShoulder)))
             {
                 active = 1 - active;
                 MarkActiveCube();
@@ -489,8 +503,25 @@ namespace ThinIce
                     tickRoutine = StartCoroutine(TickRoutine());
                 }
             }
-            HandleArrows(kb);
+            HandleArrows(kb, gp);
         }
+
+        static bool Pressed(UnityEngine.InputSystem.Controls.ButtonControl b) => b != null && b.wasPressedThisFrame;
+
+        /// <summary>The direction the controller points: d-pad first, then the left stick past half way (its main axis).</summary>
+        static Vector2Int PadDirection(Gamepad gp)
+        {
+            if (gp == null) return Vector2Int.zero;
+            if (gp.dpad.right.isPressed) return new Vector2Int(1, 0);
+            if (gp.dpad.left.isPressed) return new Vector2Int(-1, 0);
+            if (gp.dpad.up.isPressed) return new Vector2Int(0, -1);
+            if (gp.dpad.down.isPressed) return new Vector2Int(0, 1);
+            var v = gp.leftStick.ReadValue();
+            if (v.magnitude < 0.55f) return Vector2Int.zero;
+            return Mathf.Abs(v.x) > Mathf.Abs(v.y) ? new Vector2Int(v.x > 0 ? 1 : -1, 0) : new Vector2Int(0, v.y > 0 ? -1 : 1);
+        }
+
+        Vector2Int lastPad;
 
         static readonly (Key key, Vector2Int dir)[] ArrowKeys =
         {
@@ -503,25 +534,25 @@ namespace ThinIce
         static Vector2Int HeldDirection()
         {
             var kb = Keyboard.current;
-            if (kb == null) return Vector2Int.zero;
-            foreach (var (key, dir) in ArrowKeys)
-                if (kb[key].isPressed) return dir;
-            return Vector2Int.zero;
+            if (kb != null)
+                foreach (var (key, dir) in ArrowKeys)
+                    if (kb[key].isPressed) return dir;
+            return PadDirection(Gamepad.current);
         }
 
         // FLUID MOVEMENT (AS IN EDGE): AN ARROW PRESSED WHILE ROLLING COMES OUT AS SOON AS IT ENDS; HOLDING IT KEEPS ROLLING
-        void HandleArrows(Keyboard kb)
+        void HandleArrows(Keyboard kb, Gamepad gp)
         {
+            var pad = PadDirection(gp);
+            bool padNew = pad != Vector2Int.zero && pad != lastPad;
+            lastPad = pad;
             foreach (var (key, dir) in ArrowKeys)
             {
-                if (!kb[key].wasPressedThisFrame) continue;
-                heldDir = dir;
-                heldSince = Time.time;
-                holdUntilRelease = false;
-                if (busy || block.Appearing) { pending = dir; pendingUntil = Time.time + (block.Appearing ? 1.5f : BufferWindow + block.RollTime); }
-                else TryMove(dir);
+                if (kb == null || !kb[key].wasPressedThisFrame) continue;
+                Press(dir);
                 return;
             }
+            if (padNew) { Press(pad); return; }
             var held = HeldDirection();
             if (held == Vector2Int.zero) { holdUntilRelease = false; heldDir = Vector2Int.zero; }
             if (busy || block.Appearing || state != PlayState.Playing) return;
@@ -535,6 +566,16 @@ namespace ThinIce
                 TryMove(held);
         }
 
+        /// <summary>A direction just pressed: it moves now, or right after the roll in progress (buffered).</summary>
+        void Press(Vector2Int dir)
+        {
+            heldDir = dir;
+            heldSince = Time.time;
+            holdUntilRelease = false;
+            if (busy || block.Appearing) { pending = dir; pendingUntil = Time.time + (block.Appearing ? 1.5f : BufferWindow + block.RollTime); }
+            else TryMove(dir);
+        }
+
         void TryMove(Vector2Int dir)
         {
             if (state != PlayState.Playing || busy) return;
@@ -546,6 +587,12 @@ namespace ThinIce
         IEnumerator MoveRoutine(Vector2Int dir)
         {
             busy = true;
+            if (!replaying)
+            {
+                char k = dir.x > 0 ? 'D' : dir.x < 0 ? 'A' : dir.y < 0 ? 'W' : 'S';
+                history.Add(split ? $"{active}{k}" : k.ToString());
+                rescue.Clear();
+            }
             if (split) yield return MoveCube(dir);
             else yield return MoveBlock(dir);
             busy = false;
@@ -1043,6 +1090,7 @@ namespace ThinIce
         public IEnumerator Tick()
         {
             if (state != PlayState.Playing || !HasTicks) yield break;
+            if (!replaying) history.Add(".");
             tick++;
             var b = block;
             var on = new Vector2Int(b.X, b.Z);
@@ -1304,7 +1352,7 @@ namespace ThinIce
             // THE BANNER IS READ AND PLAY COMES BACK AT ONCE: NO FADE TO BLACK BETWEEN ATTEMPTS
             if (!FastMode) yield return new WaitForSeconds(level.IsEdge ? 0.05f : 0.55f);
             busy = false;
-            if (state == PlayState.Fallen && !FastMode) StartCoroutine(LoadLevel(true));
+            if (state == PlayState.Fallen && !FastMode) { rescue = WithoutLastMove(history); StartCoroutine(LoadLevel(true)); }
         }
 
         // =====================================================================================
@@ -1356,11 +1404,13 @@ namespace ThinIce
         public IEnumerator PlayMoves(IList<string> solution, System.Action<bool, string> done = null)
         {
             int step = 0;
+            int startAttempt = attempt;
             foreach (var m in solution)
             {
                 step++;
                 while (busy) yield return null;
-                if (state != PlayState.Playing) break;
+                // A FALL RESTARTS THE LEVEL: THE REST OF THE MOVES BELONG TO THE ATTEMPT THAT ENDED
+                if (state != PlayState.Playing || attempt != startAttempt) break;
                 if (m == ".") { yield return Tick(); continue; }
                 var key = m.Length == 2 ? m[1] : m[0];
                 if (m.Length == 2 && split)
@@ -1376,6 +1426,95 @@ namespace ThinIce
             }
             while (busy) yield return null;
             done?.Invoke(state == PlayState.Won, $"state={state} step={step}/{solution.Count} moves={moves} block=({block.X},{block.Z},{block.O},len {block.Length})");
+        }
+
+        // =====================================================================================
+        // UNDO AND RESTART
+        // =====================================================================================
+
+        /// <summary>Starts the level again at once. What was played is kept, so an undo right after brings it back.</summary>
+        void Restart()
+        {
+            if (loading || state == PlayState.Menu) return;
+            if (history.Count > 0) { rescue = new List<string>(history); rescue.Add("#"); }
+            StartCoroutine(LoadLevel(true));
+        }
+
+        static List<string> WithoutLastMove(List<string> steps)
+        {
+            var h = new List<string>(steps);
+            while (h.Count > 0 && h[^1] == ".") h.RemoveAt(h.Count - 1);
+            if (h.Count > 0) h.RemoveAt(h.Count - 1);
+            return h;
+        }
+
+        /// <summary>
+        /// Takes back the last move: the board is rebuilt in the same frame and every earlier step is replayed with no
+        /// animation or sound, so every tile, switch, platform and cube is exactly as it was. After a fall or a restart it
+        /// brings back the attempt as it was just before.
+        /// </summary>
+        void UndoMove()
+        {
+            if (loading || hud.Paused || state == PlayState.Menu || state == PlayState.Won || busy) return;
+            List<string> target;
+            if (history.Count > 0 && state == PlayState.Playing) target = WithoutLastMove(history);
+            else if (rescue.Count > 0)
+            {
+                target = new List<string>(rescue);
+                if (target.Count > 0 && target[^1] == "#") target.RemoveAt(target.Count - 1);   // A RESTART: ALL OF IT BACK
+            }
+            else return;
+            rescue.Clear();
+            float keepClock = clock;
+            if (moveRoutine != null) { StopCoroutine(moveRoutine); moveRoutine = null; }
+            if (tickRoutine != null) { StopCoroutine(tickRoutine); tickRoutine = null; }
+            bool wasFast = FastMode;
+            FastMode = true;
+            Sfx.Mute = true;
+            replaying = true;
+            try
+            {
+                state = PlayState.Leaving;
+                Drive(LoadLevel(true));
+                foreach (var m in target)
+                {
+                    if (state != PlayState.Playing) { Debug.Log($"UNDO stopped at {history.Count}/{target.Count}: {state} busy={busy}"); break; }
+                    history.Add(m);
+                    if (m == ".") { Drive(Tick()); continue; }
+                    if (m.Length == 2 && split) active = m[0] - '0';
+                    char k = m[^1];
+                    var dir = k switch { 'D' => new Vector2Int(1, 0), 'A' => new Vector2Int(-1, 0), 'W' => new Vector2Int(0, -1), _ => new Vector2Int(0, 1) };
+                    Drive(MoveRoutine(dir));
+                }
+            }
+            finally
+            {
+                replaying = false;
+                Sfx.Mute = false;
+                FastMode = wasFast;
+            }
+            clock = keepClock;
+            tickClock = 0f;
+            hud.Defeat("");
+            hud.StartCoroutine(hud.FadeIn(0.01f));
+            if (split) MarkActiveCube();
+            block.Flash();
+            Sfx.Play("volteo", 0.7f, 0.6f);
+        }
+
+        /// <summary>Runs a coroutine (and the ones it yields) to the end right now, without waiting for frames.</summary>
+        static void Drive(IEnumerator root)
+        {
+            var stack = new Stack<IEnumerator>();
+            stack.Push(root);
+            int guard = 0;
+            while (stack.Count > 0)
+            {
+                if (++guard > 2_000_000) throw new System.Exception("Drive: a coroutine never ends");
+                var top = stack.Peek();
+                if (!top.MoveNext()) { stack.Pop(); continue; }
+                if (top.Current is IEnumerator inner) stack.Push(inner);
+            }
         }
 
         void NextLevel()

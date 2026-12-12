@@ -110,11 +110,12 @@ Shader "ThinIce/Agua"
                     float pozo = smoothstep(0.6, 0.76, n);
                     float calor = max(vena, pozo);
                     float pulso = 0.8 + 0.2 * sin(T * 1.6 + n * 12.0);
-                    float3 costra = float3(0.03, 0.008, 0.006);
-                    float3 caliente = float3(1.0, 0.38, 0.05);
-                    float3 blanco = float3(1.0, 0.82, 0.4);
-                    albedo = lerp(costra, caliente, calor);
-                    emission = (lerp(caliente, blanco, vena * 0.55 + pozo * 0.25) * calor * 3.4 * pulso + caliente * 0.06) * _BrilloPropio * cerca
+                    // DARK BASALT CRUST, RED-ORANGE CRACKS; ONLY THE THIN VEINS GET A HOT YELLOW CORE
+                    float3 costra = float3(0.018, 0.006, 0.005);
+                    float3 caliente = float3(1.0, 0.13, 0.015);
+                    float3 blanco = float3(1.0, 0.45, 0.08);
+                    albedo = lerp(costra, caliente * 0.4, calor);
+                    emission = (lerp(caliente, blanco, vena * 0.45) * calor * 3.0 * pulso + caliente * 0.05) * _BrilloPropio * cerca
                         + caliente * 0.25 * _BrilloPropio * (1.0 - cerca);
                 }
 

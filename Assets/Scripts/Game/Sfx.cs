@@ -46,8 +46,12 @@ namespace ThinIce
             if (music.clip) music.Play();
         }
 
+        /// <summary>Silences every effect (the undo replays the attempt in one frame).</summary>
+        public static bool Mute;
+
         public static void Play(string name, float pitch = 1f, float volume = 1f)
         {
+            if (Mute) return;
             var s = Instance;
             if (!s.clips.TryGetValue(name, out var clip)) return;
             foreach (var src in s.pool)

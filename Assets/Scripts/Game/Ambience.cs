@@ -249,7 +249,9 @@ namespace ThinIce
             water.SetFloat("_Velocidad", 0.14f);
             water.SetFloat("_AlturaOla", 0.07f);
             water.SetFloat("_FuerzaAurora", 0f);
-            water.SetFloat("_BrilloPropio", 0.85f);
+            water.SetFloat("_BrilloPropio", 0.26f);
+            // THE ISOMETRIC CAMERA IS 60 AWAY: WITH THE WATER'S 30 THE CRACKS NEVER SHOWED AND THE LAVA WAS A FLAT ORANGE
+            water.SetFloat("_DistanciaDetalle", 160f);
         }
 
         /// <summary>The sky changed in the shop: paints it again with these two colours (null = the pack's).</summary>
@@ -313,7 +315,7 @@ namespace ThinIce
             adj.contrast.Override(16f);
             adj.saturation.Override(22f);
             bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(lava ? 0.9f : 0.55f);
+            bloom.intensity.Override(lava ? 0.75f : 0.55f);
             bloom.threshold.Override(lava ? 0.9f : 1.15f);
             bloom.scatter.Override(0.7f);
             volume = gameObject.AddComponent<Volume>();

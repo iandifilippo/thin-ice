@@ -33,6 +33,10 @@ namespace ThinIce
         List<Vector3> points = new();
         Vector3 restPos;
         int lastW, lastH;
+        // THE LEVEL'S EXTENT ON THE SCREEN PLANE (bx, by): THE FOLLOWING CAMERA NEVER SHOWS MORE VOID THAN IT MUST
+        Vector3 bx, by;
+        float x0, x1, y0, y1;
+        bool bounded;
 
         public Camera Cam => cam;
 
@@ -66,17 +70,32 @@ namespace ThinIce
 
         Vector3 PointOf(Block b) => new(b.transform.position.x, b.Floor * 0.6f, b.transform.position.z);
 
+        /// <summary>The followed point, moved so the view stays over the level (if the level is wider than the view).</summary>
+        Vector3 Bound(Vector3 p)
+        {
+            if (!bounded) return p;
+            float hh = cam.orthographicSize, hw = hh * cam.aspect;
+            float px = Vector3.Dot(p, bx), py = Vector3.Dot(p, by);
+            // A LITTLE ROOM AT THE TOP FOR THE NAME AND COUNTERS, AT THE BOTTOM FOR THE MESSAGES
+            float lx = x0 - 0.6f + hw, rx = x1 + 0.6f - hw;
+            float ly = y0 - 1.2f + hh, ry = y1 + 1.6f - hh;
+            px = lx > rx ? (x0 + x1) / 2f : Mathf.Clamp(px, lx, rx);
+            py = ly > ry ? (y0 + y1) / 2f : Mathf.Clamp(py, ly, ry);
+            return bx * px + by * py;
+        }
+
         void Frame()
         {
             still = false;
+            bounded = false;
             cam.orthographicSize = 12f / 2f;   // GODOT size IS THE WHOLE HEIGHT
             Centre = PointOf(target);
             if (points.Count > 0)
             {
                 var rot = Quaternion.LookRotation(-DirEdge.normalized, Vector3.up);
-                Vector3 bx = rot * Vector3.right, by = rot * Vector3.up;
+                bx = rot * Vector3.right; by = rot * Vector3.up;
                 float aspect = cam.aspect;
-                float x0 = float.MaxValue, x1 = float.MinValue, y0 = float.MaxValue, y1 = float.MinValue;
+                x0 = float.MaxValue; x1 = float.MinValue; y0 = float.MaxValue; y1 = float.MinValue;
                 foreach (var p in points)
                 {
                     x0 = Mathf.Min(x0, Vector3.Dot(p, bx)); x1 = Mathf.Max(x1, Vector3.Dot(p, bx));
@@ -84,11 +103,19 @@ namespace ThinIce
                 }
                 // MARGIN: THE NAME AND MOVES GO ABOVE, THE MESSAGES BELOW
                 float need = Mathf.Max((y1 - y0) * 1.32f, (x1 - x0) * 1.12f / aspect);
-                if (need <= 16f)
+                if (need <= 19f)
                 {
                     still = true;
                     cam.orthographicSize = Mathf.Max(need * 1.08f, 9.5f) / 2f;
                     Centre = bx * ((x0 + x1) / 2f) + by * ((y0 + y1) / 2f - (y1 - y0) * 0.02f);
+                }
+                else
+                {
+                    // TOO BIG TO SHOW WHOLE: A WIDER VIEW THAN GODOT'S (MORE OF THE ROUTE AHEAD) THAT FOLLOWS THE CUBE
+                    // AND STAYS INSIDE THE LEVEL, SO THE FIRST FRAME ALREADY SHOWS AS MUCH BOARD AS FITS
+                    cam.orthographicSize = Mathf.Clamp(need * 0.5f, 13f, 16f) / 2f;
+                    bounded = true;
+                    Centre = Bound(PointOf(target));
                 }
             }
             Place();
@@ -152,7 +179,7 @@ namespace ThinIce
 
         public void Shake(float strength)
         {
-            if (!Options.On("sacudida")) return;
+            if (!Options.On("sacudida") || GameController.FastMode) return;
             shake = Mathf.Max(shake, strength);
         }
 
@@ -165,7 +192,7 @@ namespace ThinIce
             if (target != null && target.gameObject.activeInHierarchy)
             {
                 // GLIDES TOWARDS THE CUBE (IF IT FALLS INTO THE WATER IT KEEPS LOOKING WHERE IT WAS)
-                var to = PointOf(target);
+                var to = Bound(PointOf(target));
                 if (!still && target.transform.position.y > GameController.WaterY + 1f)
                     Centre = Vector3.Lerp(Centre, to, 1f - Mathf.Exp(-4f * Time.deltaTime));
                 basePos = Centre + DirEdge.normalized * fixedDistance;

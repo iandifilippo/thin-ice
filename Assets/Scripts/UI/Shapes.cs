@@ -52,17 +52,19 @@ namespace ThinIce
     public class RoundIcon : MaskableGraphic, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         public bool Pause;
+        public bool Undo;              // A HOOKED ARROW POINTING BACK
         public event Action Clicked;
         bool over;
 
-        public static RoundIcon Create(Transform parent, bool pause, string key, Action click)
+        public static RoundIcon Create(Transform parent, bool pause, string key, Action click, bool undo = false)
         {
-            var rt = Style.Node(pause ? "Pause" : "Restart", parent);
+            var rt = Style.Node(undo ? "Undo" : pause ? "Pause" : "Restart", parent);
             var le = rt.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = 46; le.preferredHeight = 60;
             rt.gameObject.AddComponent<CanvasRenderer>();
             var ic = rt.gameObject.AddComponent<RoundIcon>();
             ic.Pause = pause;
+            ic.Undo = undo;
             ic.Clicked += click;
             var t = Style.Text(rt, key, 11, Style.Dim.WithAlpha(0.6f), Style.Strong, TMPro.TextAlignmentOptions.Center);
             t.fontSharedMaterial = t.font.material;
@@ -84,7 +86,18 @@ namespace ThinIce
             var col = Style.White.WithAlpha(over ? 0.95f : 0.6f);
             if (over) Shapes.Disc(vh, c, 21, new Color(1, 1, 1, 0.08f));
             Shapes.Arc(vh, c, 21, 0, 360, 48, 1.5f, col.WithAlpha(col.a * 0.6f));
-            if (Pause)
+            if (Undo)
+            {
+                // A HOOK: THE TOP OF A CIRCLE FROM THE RIGHT, ENDING IN AN ARROWHEAD THAT POINTS LEFT
+                Shapes.Arc(vh, c + new Vector2(1, -2), 7, -70, 120, 24, 2.2f, col);
+                Shapes.Quad(vh, new Rect(c.x - 6, c.y + 4, 8, 2.2f), col);
+                int j = vh.currentVertCount;
+                vh.AddVert(new Vector2(c.x - 10, c.y + 5.1f), col, Vector2.zero);
+                vh.AddVert(new Vector2(c.x - 5, c.y + 10), col, Vector2.zero);
+                vh.AddVert(new Vector2(c.x - 5, c.y + 0.2f), col, Vector2.zero);
+                vh.AddTriangle(j, j + 1, j + 2);
+            }
+            else if (Pause)
             {
                 Shapes.Quad(vh, new Rect(c.x - 6, c.y - 7, 4, 14), col);
                 Shapes.Quad(vh, new Rect(c.x + 2, c.y - 7, 4, 14), col);

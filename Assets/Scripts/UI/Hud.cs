@@ -16,7 +16,7 @@ namespace ThinIce
     {
         static readonly Vector2 Margin = new(34, 26);
 
-        public event Action Retry, ToMenu, Next;
+        public event Action Retry, ToMenu, Next, Undo;
 
         TextMeshProUGUI mode, progress, title, count, par, clock, best, prismsLabel, message, help, big;
         readonly List<StarShape> stars = new();
@@ -141,6 +141,7 @@ namespace ThinIce
         {
             var row = Style.At("Icons", root, new Vector2(1, 0), new Vector2(-Margin.x + 6, Margin.y - 8), new Vector2(102, 60));
             Style.Row(row, 10, TextAnchor.LowerRight);
+            RoundIcon.Create(row, false, "Z", () => Undo?.Invoke(), true);
             RoundIcon.Create(row, false, "R", () => Retry?.Invoke());
             RoundIcon.Create(row, true, "Esc", OpenPause);
         }
