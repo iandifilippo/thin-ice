@@ -320,6 +320,20 @@ Regla: **ningún estado del juego se comunica solo con el color**.
 
 **Prueba de diversión obligatoria antes de la red (puerta de la fase 1):** prototipo local contra 15 bots. 10 testers externos juegan 5 partidas cada uno. Se sigue adelante si: ≥ 60 % pide "otra" sin que se lo sugieran; duración mediana de 5–7 min; los testers explican el KO con sus palabras después de 1 partida. Si no se cumple, se itera 3 semanas y se repite. Si vuelve a fallar, la Avalancha pasa a ser un modo secundario y el gancho pasa a la Carrera.
 
+**Prototipo local (hecho, 12 dic 2026).** Menú principal → "Avalancha · 16 jugadores". Código: `Game/Avalanche.cs` (simulación pura, sin Unity en la lógica), `Game/GameController.Avalanche.cs` (integración con el tablero) y `UI/AvalancheHud.cs`. Valores ajustados con 200 partidas simuladas:
+
+| Parámetro | Valor | Nota |
+|---|---|---|
+| Capas de la placa | 10 | Aviso de 4 s antes de que llegue la escarcha; se cancela resolviendo. |
+| Escarcha enviada | +1 en par, +1 rápido (≤ 2 + 1,1·par s), +1 desde la 4.ª resolución seguida | × (1 + 0,25·insignias, máx. 4) |
+| Resolución limpia | **repara 1 capa** | Añadido: sin esto las partidas duraban < 2 min. Caer, reiniciar o deshacer rompe la cadena. |
+| Caer | −1 capa | El reintento sigue siendo de 1 s. |
+| Marea | desde 150 s, cada 20 s → mínimo 8 s | −1 capa a todos; cierra la partida. |
+| KO | +1 insignia (+ la mitad de las del hundido) | Modos de objetivo Q/E: aleatorio, atacantes, KO, insignias. |
+| Microniveles | 461 de los packs (≤ 10×8, par 4–14, sin mecánicas en tiempo real ni textos) | Bandas de par por minuto: 4–8, 6–11, 8–14. Se sustituyen por generados (§8.9). |
+
+Resultado simulado: duración mediana **5,4 min** (p10 4,7; p90 6,1), primer KO a los ~45 s, un jugador medio queda ~7.º. Falta: la prueba con 10 testers externos y medir el % de "otra".
+
 ### 8.3 Ecos y bots
 
 - **Ecos:** bots que imitan a un jugador humano concreto. Se construyen con sus repeticiones: tiempo de resolución por banda de dificultad (distribución log-normal ajustada a sus datos), tasa de caídas, uso de deshacer y preferencia de objetivo. Se muestran como "eco de \<nombre\>", con su avatar. El jugador original recibe una notificación ("tu eco quedó 2.º en 14 partidas hoy"), que es un motivo para volver.

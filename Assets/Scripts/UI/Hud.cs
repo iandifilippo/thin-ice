@@ -340,6 +340,14 @@ namespace ThinIce
             Clear();
         }
 
+        /// <summary>The line above the level name, for modes that are not a pack (Avalanche).</summary>
+        public void SetModeLine(string modeText, string progressText)
+        {
+            mode.text = modeText.ToUpperInvariant();
+            mode.color = new Color(1f, 0.72f, 0.5f);
+            progress.text = progressText;
+        }
+
         /// <summary>The big number is what it has; beside it the par. Over par the number turns amber.</summary>
         public void SetMoves(int moves, int levelPar)
         {

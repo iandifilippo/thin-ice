@@ -18,6 +18,7 @@ namespace ThinIce
         const int PerPage = 30;
 
         public event Action<string, int> Play;
+        public event Action Avalanche;
         public event Action Opened, Closing, LanguageChanged;
         public bool IsOpen => root.gameObject.activeSelf;
         public Showcase Showcase { get; private set; }
@@ -137,6 +138,9 @@ namespace ThinIce
             play.Label.font = Style.Title;
             play.Label.fontSharedMaterial = Style.ShadowMat(Style.Title);
             play.SetTextColor(Style.White);
+            // THE BATTLE ROYALE AGAINST 15 ECHOES (PROTOTYPE OF THE MULTIPLAYER)
+            var av = Entry(v, Texts.T("avalancha_menu"), () => Avalanche?.Invoke(), 24);
+            av.SetTextColor(new Color(1f, 0.72f, 0.5f));
             Entry(v, Texts.T("tutorial"), () => ChooseFamily(Families.Tutorial), 24);
             Entry(v, Texts.T("tienda"), OpenShop, 24);
             Entry(v, Texts.T("creativo"), OpenMine, 24);

@@ -13,7 +13,7 @@ namespace ThinIce
     /// of every tile and decides falls and wins. Includes the EDGE packs: heights, moving platforms, dark cubes, magnets,
     /// pushers and brittle tiles (only the unused mini cube and its tunnels are left out).
     /// </summary>
-    public class GameController : MonoBehaviour
+    public partial class GameController : MonoBehaviour
     {
         public const float WaterY = -5f;            // THE BOARD FLOATS HIGH OVER THE WATER: THE FALL LOOKS LONG (Godot Caida.AGUA)
         bool quickLoad;                    // RETRYING THE SAME LEVEL: NO FADE, NO WAVE
@@ -111,6 +111,7 @@ namespace ThinIce
             hud.Next += () => { if (state == PlayState.Won && !loading) NextLevel(); };
             menu = Menu.Create(cam.GetComponent<Camera>(), transform);
             menu.Play += (p, i) => { if (!loading) StartCoroutine(Play(p, i)); };
+            menu.Avalanche += StartAvalanche;
             menu.Opened += EnterMenu;
             menu.Closing += () => { board.gameObject.SetActive(true); cam.enabled = true; hud.Visible = true; };
             menu.LanguageChanged += hud.Rebuild;
@@ -161,6 +162,7 @@ namespace ThinIce
         // THE MENU COVERS THE GAME: EVERYTHING OF THE LEVEL STOPS AND HIDES; THE SHOWCASE TAKES THE CAMERA
         void EnterMenu()
         {
+            if (match != null) EndAvalanche();
             if (moveRoutine != null) { StopCoroutine(moveRoutine); moveRoutine = null; }
             if (tickRoutine != null) { StopCoroutine(tickRoutine); tickRoutine = null; }
             StopAllCoroutinesExceptLoad();
@@ -179,7 +181,8 @@ namespace ThinIce
         {
             loading = true;
             yield return hud.FadeOut();
-            menu.ShowLevelsOf(pack, index);
+            if (match != null) { EndAvalanche(); menu.ShowMain(); }
+            else menu.ShowLevelsOf(pack, index);
             loading = false;
             yield return hud.FadeIn();
         }
@@ -203,13 +206,14 @@ namespace ThinIce
             if (moveRoutine != null) { StopCoroutine(moveRoutine); moveRoutine = null; }
             if (tickRoutine != null) { StopCoroutine(tickRoutine); tickRoutine = null; }
             if (state == PlayState.Playing || state == PlayState.Won) state = PlayState.Leaving;
-            if (!FastMode && !quick) yield return hud.FadeOut();
+            if (!FastMode && !quick && !noFade) yield return hud.FadeOut();
             StopAllCoroutinesExceptLoad();
-            level = LevelDB.Load(pack)[index];
+            level = match != null ? microLevel : LevelDB.Load(pack)[index];
             SetAmbience(pack);
             BuildBoard();
             loading = false;
             if (quick) { hud.Defeat(""); quickLoad = false; }
+            else if (noFade) { noFade = false; hud.Defeat(""); }
             else if (!FastMode) yield return hud.FadeIn();
             else hud.StartCoroutine(hud.FadeIn(0.01f));
         }
@@ -270,6 +274,7 @@ namespace ThinIce
             cam.Follow(null, null);   // DROPS THE PREVIOUS LEVEL'S TARGET FIRST, SO FOCUS PLACES THE FIXED CAMERA
             cam.Focus(new Vector3(level.Width / 2f, maxH * 0.35f, -level.Depth / 2f), level.Width, level.Depth + maxH * 0.9f);
             if (level.IsEdge) cam.Follow(block, CameraPoints());
+            if (match != null) FocusMicro();
             // THE CAMERA IS SET: THE BLOCK FALLS FROM JUST ABOVE THE EDGE OF THE SCREEN
             if (!FastMode) block.StartCoroutine(quickLoad ? block.Appear(0.02f, 3f) : block.Appear(wave * 0.6f + 0.1f, SpawnHeight()));
             block.Rainbow(level.IsEdge);
@@ -422,9 +427,10 @@ namespace ThinIce
             bool tutorial = pack.StartsWith("tutorial");
             float stay = tutorial ? 0f : 4.5f;
 
-            hud.SetLevel(pack, index, LevelDB.Load(pack).Count, level);
+            hud.SetLevel(pack, index, match != null ? 0 : LevelDB.Load(pack).Count, level);
             hud.SetMoves(0, level.Par);
-            hud.SetBest(Progress.BestMoves(pack, level), Progress.BestTime(pack, level));
+            if (match == null) hud.SetBest(Progress.BestMoves(pack, level), Progress.BestTime(pack, level));
+            else { hud.SetBest(0, 0f); ShowMicroTitle(); }
             prisms = 0;
             prismsTotal = tiles.Values.Count(t => t.HasPrism);
             hud.SetPrisms(0, prismsTotal);
@@ -445,6 +451,7 @@ namespace ThinIce
 
         void Update()
         {
+            if (match != null) AvalancheUpdate();
             var kb = Keyboard.current;
             var gp = Gamepad.current;
             if (kb == null && gp == null) return;
@@ -464,11 +471,12 @@ namespace ThinIce
             // ESC OPENS THE PAUSE; ESC AGAIN LEAVES TO THE MENU (AFTER WINNING OR LOSING IT LEAVES AT ONCE)
             if (esc)
             {
-                if (hud.Paused || state == PlayState.Won || hud.Defeated) { hud.ClosePause(); StartCoroutine(LeaveToMenu()); }
+                if (hud.Paused || state == PlayState.Won || hud.Defeated || matchEnded) { hud.ClosePause(); StartCoroutine(LeaveToMenu()); }
                 else hud.OpenPause();
                 return;
             }
             if (hud.Paused) return;
+            if (match != null && AvalancheKeys(kb, gp)) return;
             if (Pressed(kb?.rKey) || Pressed(gp?.buttonNorth)) { Restart(); return; }
             if (Pressed(kb?.zKey) || Pressed(kb?.backspaceKey) || Pressed(gp?.buttonWest) || Pressed(gp?.leftShoulder)) { UndoMove(); return; }
             if (state == PlayState.Won && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
@@ -1348,11 +1356,13 @@ namespace ThinIce
                 cam.Shake(0.05f);
             });
             fallsHere++;
+            if (match != null) { match.YouFell(); microClean = false; }
             if (!level.IsEdge) hud.Defeat(Texts.T("te_caiste"));   // IN THE EDGE PACKS IT JUST STARTS AGAIN
             // THE BANNER IS READ AND PLAY COMES BACK AT ONCE: NO FADE TO BLACK BETWEEN ATTEMPTS
             // FROM THE FALL TO PLAYING AGAIN IN ABOUT A SECOND: THE SPLASH SAYS WHAT HAPPENED, THE BANNER IS A GLANCE
             if (!FastMode) yield return new WaitForSeconds(level.IsEdge ? 0.05f : 0.3f);
             busy = false;
+            if (match != null && match.You.Out) yield break;   // AVALANCHE: THE LAST LAYER WENT WITH IT, THE MATCH IS OVER
             if (state == PlayState.Fallen && !FastMode) { rescue = WithoutLastMove(history); StartCoroutine(LoadLevel(true)); }
         }
 
@@ -1362,6 +1372,7 @@ namespace ThinIce
 
         void Win()
         {
+            if (match != null) { AvalancheWin(); return; }
             state = PlayState.Won;
             block.StartCoroutine(block.SinkIntoGoal());
             tiles[goal].Celebrate();
@@ -1437,6 +1448,7 @@ namespace ThinIce
         void Restart()
         {
             if (loading || state == PlayState.Menu) return;
+            if (match != null) { if (match.You.Out || state == PlayState.Won) return; match.YouBrokeCombo(); microClean = false; }
             if (history.Count > 0) { rescue = new List<string>(history); rescue.Add("#"); }
             StartCoroutine(LoadLevel(true));
         }
@@ -1457,6 +1469,7 @@ namespace ThinIce
         void UndoMove()
         {
             if (loading || hud.Paused || state == PlayState.Menu || state == PlayState.Won || busy) return;
+            if (match != null) { if (match.You.Out) return; match.YouBrokeCombo(); microClean = false; }
             List<string> target;
             if (history.Count > 0 && state == PlayState.Playing) target = WithoutLastMove(history);
             else if (rescue.Count > 0)

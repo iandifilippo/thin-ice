@@ -1191,6 +1191,114 @@
 "u_page": [
 "Page %d / %d",
 "Página %d / %d"
+],
+"avalancha": [
+"Avalanche",
+"Avalancha"
+],
+"avalancha_menu": [
+"Avalanche  ·  16 players",
+"Avalancha  ·  16 jugadores"
+],
+"tu": [
+"You",
+"Tú"
+],
+"av_banquisa": [
+"Floe",
+"Placa"
+],
+"av_otra": [
+"Again",
+"Otra"
+],
+"av_preparate": [
+"15 echoes against you. The last floe standing wins",
+"15 ecos contra ti. Gana la última placa en pie"
+],
+"av_ya": [
+"GO!",
+"¡YA!"
+],
+"av_enviada": [
+"frost to %s",
+"escarcha a %s"
+],
+"av_cancelada": [
+"frost cancelled",
+"escarcha cancelada"
+],
+"av_reparada": [
+"+1 layer",
+"+1 capa"
+],
+"av_combo": [
+"chain ×%d",
+"cadena ×%d"
+],
+"av_ko_por": [
+"%s sank %s",
+"%s hundió a %s"
+],
+"av_ko": [
+"%s sank",
+"%s se hundió"
+],
+"av_tu_ko": [
+"you sank %s",
+"hundiste a %s"
+],
+"av_te_ataca": [
+"%s → you  ◆%d",
+"%s → tú  ◆%d"
+],
+"av_marea_sube": [
+"The tide rises: −1 layer for all",
+"Sube la marea: −1 capa para todos"
+],
+"av_objetivo": [
+"Target",
+"Objetivo"
+],
+"av_modo_random": [
+"Random",
+"Aleatorio"
+],
+"av_modo_attackers": [
+"Attackers",
+"Atacantes"
+],
+"av_modo_ko": [
+"KO",
+"KO"
+],
+"av_modo_badges": [
+"Badges",
+"Insignias"
+],
+"av_quedan": [
+"%d LEFT",
+"QUEDAN %d"
+],
+"av_marea": [
+"Tide in %ds",
+"Marea en %ds"
+],
+"av_ganaste": [
+"Last floe standing",
+"Última placa en pie"
+],
+"av_hundido": [
+"Your floe sank",
+"Tu placa se hundió"
+],
+"av_resumen": [
+"%d levels  ·  %d KOs  ·  %d frost sent  ·  %s",
+"%d niveles  ·  %d KOs  ·  %d de escarcha  ·  %s"
+],
+"av_nivel": [
+"Level %d",
+"Nivel %d"
 ]
 },
 "levelNamesEn": {
